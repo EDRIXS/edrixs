@@ -518,10 +518,8 @@ def rixs_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
                                 "PETSc KSP linear solve did not converge for "
                                 "omega={}, ig={} (reason={}, iterations={}, "
                                 "residual norm={:.3e}, atol={:.3e}, rtol={:.3e}, "
-                                "max_it={}); continuing with the unconverged "
-                                "solution, so the RIXS spectrum at this incident "
-                                "energy may be inaccurate. Consider increasing "
-                                "linsys_maxiter or relaxing linsys_tol.".format(
+                                "max_it={}). Consider increasing linsys_maxiter "
+                                "or relaxing linsys_tol.".format(
                                     omega, ig, reason, ksp.getIterationNumber(),
                                     ksp.getResidualNorm(), atol, rtol, max_it,
                                 ),
