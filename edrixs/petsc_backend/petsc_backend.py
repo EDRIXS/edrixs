@@ -8,6 +8,8 @@ module stays cheap and side-effect free.
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 
 from .options import OPTIONS, validate_options
@@ -509,11 +511,22 @@ def rixs_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
                         sol = solution
                         sol.zeroEntries()
                         ksp.solve(rhs, sol)
-                        if ksp.getConvergedReason() < 0:
-                            raise RuntimeError(
-                                "KSP did not converge for omega={}, ig={}: reason={}".format(
-                                    omega, ig, ksp.getConvergedReason()
-                                )
+                        reason = ksp.getConvergedReason()
+                        if reason < 0:
+                            rtol, atol, _, max_it = ksp.getTolerances()
+                            warnings.warn(
+                                "PETSc KSP linear solve did not converge for "
+                                "omega={}, ig={} (reason={}, iterations={}, "
+                                "residual norm={:.3e}, atol={:.3e}, rtol={:.3e}, "
+                                "max_it={}); continuing with the unconverged "
+                                "solution, so the RIXS spectrum at this incident "
+                                "energy may be inaccurate. Consider increasing "
+                                "linsys_maxiter or relaxing linsys_tol.".format(
+                                    omega, ig, reason, ksp.getIterationNumber(),
+                                    ksp.getResidualNorm(), atol, rtol, max_it,
+                                ),
+                                RuntimeWarning,
+                                stacklevel=2,
                             )
                         if matrix_lifetime == 'recompute':
                             ksp.destroy()
