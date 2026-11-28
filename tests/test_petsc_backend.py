@@ -267,3 +267,36 @@ def test_shifted_pminres_reuses_workspace_and_reports_true_residual():
         rhs.destroy()
         matrix.destroy()
     assert context._vectors == []
+
+
+@requires_petsc
+def test_shifted_pminres_unitary_rotation_avoids_complex_cancellation():
+    """Regression for #406: delta**2 + beta**2 == 0 on a well-conditioned system.
+
+    For A = [[0.1i, 0.1], [0.1, 0.1i]] and b = e1 the first step has
+    delta = 0.1i and beta = 0.1, so a complex-orthogonal rotation
+    sqrt(delta**2 + beta**2) vanishes although cond(A) == 1.
+    """
+    from petsc4py import PETSc
+    from edrixs.petsc_backend.petsc_shifted_pminres import ShiftedPMINRES
+
+    dense = np.array([[.1j, .1], [.1, .1j]], dtype=complex)
+    assert_allclose(np.linalg.cond(dense), 1.)
+    matrix = _petsc_dense_matrix(dense)
+    rhs = _petsc_vector(matrix, [1., 0.])
+    solution = rhs.duplicate()
+    ksp = PETSc.KSP().createPython(ShiftedPMINRES(), comm=PETSc.COMM_SELF)
+    try:
+        ksp.getPC().setType('none')
+        ksp.setOperators(matrix)
+        ksp.setTolerances(rtol=0, atol=1e-12, max_it=20)
+        ksp.solve(rhs, solution)
+        assert ksp.getConvergedReason() > 0
+        assert ksp.getResidualNorm() <= 1e-12
+        assert_allclose(solution.getArray(), np.linalg.solve(dense, [1., 0.]),
+                        atol=1e-12)
+    finally:
+        ksp.destroy()
+        solution.destroy()
+        rhs.destroy()
+        matrix.destroy()
