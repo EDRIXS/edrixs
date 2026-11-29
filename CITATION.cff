@@ -3,8 +3,8 @@ message: If you use edrixs in your research, please cite it as below.
 title: An open source toolkit for simulating RIXS spectra based on ED
 authors:
   - name: "EDRIXS contributors"
-version: 0.2.0
-date-released: 2026-10-08
+version: 0.3.0
+date-released: 2026-11-29
 url: "https://github.com/EDRIXS/edrixs"
 preferred-citation:
   type: article
