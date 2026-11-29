@@ -1,10 +1,10 @@
 """Reusable PETSc solver for a Hermitian operator plus a scalar imaginary shift."""
 
-import cmath
 import ctypes as ct
 
 import numpy as np
 from petsc4py import PETSc
+from scipy.linalg.lapack import zlartg
 
 
 class ShiftedPMINRES:
@@ -15,7 +15,8 @@ class ShiftedPMINRES:
     zero initial guess are supported; Hermiticity is a caller responsibility.
     Attach one instance to one KSP with ``setPythonContext`` and reuse that
     KSP for successive matrices and right-hand sides of the same layout.
-    The Python recurrence retains five work vectors until reset or destroy.
+    The Python recurrence uses unitary Givens rotations and retains five work
+    vectors until reset or destroy.
 
     Parameters
     ----------
@@ -122,7 +123,7 @@ class ShiftedPMINRES:
         beta = b.norm()
         threshold = max(atol, rtol * beta)
         eta = estimate = beta
-        gamma0 = gamma1 = 1.0 + 0j
+        gamma0 = gamma1 = 1.0
         sigma0 = sigma1 = 0j
         reason = PETSc.KSP.ConvergedReason.DIVERGED_MAX_IT
         iterations = 0
@@ -138,21 +139,23 @@ class ShiftedPMINRES:
                 vprev.axpby(1, -beta, work)
                 vprev.axpy(-alpha, v)
                 beta_next = vprev.norm()
-                delta = gamma0 * alpha - gamma1 * sigma0 * beta
-                rho1 = cmath.sqrt(delta * delta + beta_next * beta_next)
-                if abs(rho1) == 0:
-                    reason = PETSc.KSP.ConvergedReason.DIVERGED_BREAKDOWN
-                    break
+                delta = gamma0 * alpha - gamma1 * sigma0.conjugate() * beta
                 rho2 = sigma0 * alpha + gamma1 * gamma0 * beta
                 rho3 = sigma1 * beta
                 gamma1, sigma1 = gamma0, sigma0
-                gamma0, sigma0 = delta / rho1, beta_next / rho1
+                # Unitary Givens rotation [[c, s], [-conj(s), c]] zeroing beta_next.
+                # Do not use the real-arithmetic sqrt(delta**2 + beta_next**2): for complex
+                # delta it is not norm-preserving and can cancel to zero (delta = 1j*beta_next).
+                gamma0, sigma0, rho1 = zlartg(delta, beta_next)
+                if rho1 == 0:
+                    reason = PETSc.KSP.ConvergedReason.DIVERGED_BREAKDOWN
+                    break
                 # Fuse scaling with addition and fold in the normalization.
                 wprev.axpby(1 / rho1, -rho3 / rho1, v)
                 wprev.axpy(-rho2 / rho1, w)
                 x.axpy(gamma0 * eta, wprev)
                 estimate *= abs(sigma0)
-                eta *= -sigma0
+                eta *= -sigma0.conjugate()
                 if estimate <= threshold or beta_next == 0:
                     matrix.mult(x, work)
                     work.axpy(-1, b)
