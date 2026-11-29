@@ -38,6 +38,7 @@ def finite(z):
 def small(z, scale, tol):
     return not finite(z) or abs(z) <= tol * max(scale, FLOATMIN)
 
+
 __all__ = ['DistributedOps', 'solve_distributed', 'matrix_checks']
 
 
@@ -128,6 +129,7 @@ class DistributedOps:
             Y[:, j] = self.matvec(X[:, j])
         return Y
 
+
 # check to see if the Hamiltonian is suitable for msbicg algorithm
 def matrix_checks(ops):
     """Hermiticity (random probe test) and whether ``H`` is real.
@@ -196,7 +198,7 @@ def _ms_pass(ops, b, z, *, seed=1, mode='bicg', rtol=1e-6, maxiter=1000, breakdo
                 status = "alpha_breakdown"
                 break
             alpha = rho / den
-            rn = r - alpha * v # residual update
+            rn = r - alpha * v  # residual update
             if ops.allmax(0.0 if np.all(np.isfinite(rn)) else 1.0) != 0.0:
                 status = "nonfinite_residual"
                 break
@@ -236,7 +238,7 @@ def _ms_pass(ops, b, z, *, seed=1, mode='bicg', rtol=1e-6, maxiter=1000, breakdo
                 pk = directions[:, kk]
                 _zaxpy(pk, values[:, kk], a=ak[j])        # x_k += a_k p_k
                 _zscal(bk[j], pk)                         # p_k = b_k p_k
-                _zaxpy(wr, pk, a=cn[j])                   #     + c_k r
+                _zaxpy(wr, pk, a=cn[j])                   # + c_k r
             c[k], q[k] = cn, ratio
             new_est = np.abs(cn) * rnorm / bn
             new_est[~np.isfinite(new_est)] = np.inf
