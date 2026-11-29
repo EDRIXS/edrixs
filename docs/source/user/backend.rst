@@ -75,7 +75,7 @@ options documented below.
 MSBiCG RIXS with PETSc operators
 ================================
 
-For a batch of incident energies, :func:`edrixs.rixs_msbicg` shares a
+For a batch of incident energies, :func:`edrixs.rixs_msbicg <edrixs.solvers.rixs_msbicg>` shares a
 multi-shift solve and uses batched Lanczos for the energy-loss spectrum. Build
 operators with ``backend='petsc'`` and obtain eigenvectors with ``ed``. All MPI
 ranks participate. Physical arguments and output match ``rixs``; ``gamma_c``
