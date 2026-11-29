@@ -72,6 +72,32 @@ is unchanged.  Relevant settings include ``tol`` or ``eigval_tol``,
 ``maxiter``, ``blocksize`` or ``ncv``, ``nkryl``, and the RIXS ``linsys_*``
 options documented below.
 
+MSBiCG RIXS with PETSc operators
+================================
+
+For a batch of incident energies, :func:`edrixs.rixs_msbicg` shares a
+multi-shift solve and uses batched Lanczos for the energy-loss spectrum. Build
+operators with ``backend='petsc'`` and obtain eigenvectors with ``ed``. All MPI
+ranks participate. Physical arguments and output match ``rixs``; ``gamma_c``
+must be positive::
+
+    spectrum = edrixs.rixs_msbicg(
+        eval_i, evec_i, hmat_i, hmat_n, trans_ops, ominc, eloss,
+        backend_kws={'batch_size': 16, 'linsys_tol': 1e-10})
+
+The validated ``backend_kws`` are:
+
+* ``mode`` (``'auto'``): ``'auto'``, ``'bicg'``, or ``'cocg'``. COCG requires a real symmetric Hamiltonian and real source.
+* ``linsys_tol`` (``1e-10``): maximum relative true residual for every shifted system; unlike PETSc RIXS, this is relative.
+* ``linsys_maxiter`` (``2000``): maximum iterations per pass; ``max_reseeds`` (``5``) limits additional passes.
+* ``seed`` (``0``): zero chooses the middle shift; a positive value is a one-based position, clamped for short batches.
+* ``breakdown_tol`` (``1e-14``): relative threshold for unsafe recurrence denominators.
+* ``batch_size`` (``16``): incident energies per solve; larger batches need more memory.
+* ``nkryl`` (``200``): maximum final-state Lanczos dimension.
+* ``diagnostics`` (``None``): optionally pass a list to receive a record for each solve, including iterations, passes, and true residuals.
+
+Unconverged intermediate systems raise ``RuntimeError``.
+
 .. _backend-options:
 
 Backend settings reference

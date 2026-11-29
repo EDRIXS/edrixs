@@ -46,7 +46,7 @@ from ._solvers_helpers import (
 
 __all__ = [
     # Backend-neutral staged interface.
-    'build_op', 'get_ops', 'get_ops_disk', 'ed', 'xas', 'rixs',
+    'build_op', 'get_ops', 'get_ops_disk', 'ed', 'xas', 'rixs', 'rixs_msbicg',
 
     # Legacy dense-Python interface.
     'ed_1v1c_py', 'xas_1v1c_py', 'rixs_1v1c_py',
@@ -913,6 +913,30 @@ def xas_1v1c_py(eval_i, eval_n, trans_op, ominc, *, gamma_c=0.1, thin=1.0, phi=0
     print("edrixs >>> XAS Done !")
 
     return xas
+
+
+def rixs_msbicg(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
+                gamma_c=0.1, gamma_f=0.01, thin=1.0, thout=1.0, phi=0.0,
+                pol_type=None, temperature=1.0, scatter_axis=None,
+                skip_gs=False, return_poles=False, backend_kws=None):
+    """Calculate RIXS with PETSc operators and a multi-shift BiCG solver.
+
+    Physical arguments and returns match :func:`rixs`. Construct all operators
+    with ``backend='petsc'`` and obtain eigenvectors from PETSc ED. All MPI
+    ranks must participate. ``gamma_c`` must be positive. Numerical options
+    are documented in the MSBiCG section of the backend reference.
+    """
+    from .msbicg_backend.msbicg_backend import rixs_msbicg_petsc
+
+    if any(getattr(op, 'backend', None) != 'petsc'
+           for op in (hmat_i, hmat_n, *trans_op)):
+        raise ValueError("rixs_msbicg requires operators built with backend='petsc'")
+    return rixs_msbicg_petsc(
+        eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss,
+        gamma_c=gamma_c, gamma_f=gamma_f, thin=thin, thout=thout, phi=phi,
+        pol_type=pol_type, temperature=temperature, scatter_axis=scatter_axis,
+        skip_gs=skip_gs, return_poles=return_poles, backend_kws=backend_kws,
+    )
 
 
 def rixs_1v1c_py(eval_i, eval_n, trans_op, ominc, eloss, *,
