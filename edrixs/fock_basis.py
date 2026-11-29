@@ -6,12 +6,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import itertools
 from math import comb, prod
+from operator import index as _index
 
 import numpy as np
 
 __all__ = [
     'FockBasisSpec', 'FockBasis', 'FockBinByN',
     'build_fock_basis', 'get_fock_basis_int', 'get_fock_basis_combinadic',
+    'restrict_fock_basis',
     'fock_bin', 'get_fock_bin_by_N', 'get_fock_half_N',
     'get_fock_full_N', 'get_fock_basis_by_NLz', 'get_fock_basis_by_NSz',
     'get_fock_basis_by_NJz', 'get_fock_basis_by_N_abelian',
@@ -285,6 +287,63 @@ def build_fock_basis(basis, method='combinadic'):
         args = tuple(value for shape in basis.shapes for value in shape)
         return get_fock_basis_int(*args)
     raise ValueError("basis method must be 'combinadic' or 'explicit'")
+
+
+def restrict_fock_basis(basis, orbitals, min_electrons):
+    """Keep states with at least ``min_electrons`` on selected spin-orbitals.
+
+    Parameters
+    ----------
+    basis : FockBasis or FockBinByN
+        Realized basis to filter. The input is left unchanged.
+    orbitals : iterable of int
+        Zero-based spin-orbital indices. Duplicate indices count only once.
+    min_electrons : int
+        Minimum occupation of the selected orbitals, between zero and the
+        number of distinct selected orbitals, inclusive.
+
+    Returns
+    -------
+    FockBasis
+        Explicit basis in the original state order, with the same ``norbs``
+        and ``spec=None``. If no states qualify, the basis is empty.
+
+    Notes
+    -----
+    All input states are scanned, including for an implicit combinadic basis.
+    Only retained states are materialized in the returned basis.
+
+    Examples
+    --------
+    For ten impurity spin-orbitals followed by ten ligand spin-orbitals,
+    retain at most two ligand holes in a 13-electron basis:
+
+    >>> basis = get_fock_basis_combinadic(20, 13)
+    >>> restricted = restrict_fock_basis(basis, range(10, 20), 8)
+    >>> len(restricted)
+    13560
+    """
+    if not isinstance(basis, (FockBasis, FockBinByN)):
+        raise TypeError("basis must be a realized FockBasis or FockBinByN")
+
+    mask = 0
+    for orbital in orbitals:
+        orbital = _index(orbital)
+        if not 0 <= orbital < basis.norbs:
+            raise ValueError("orbital indices must be between 0 and basis.norbs - 1")
+        mask |= 1 << orbital
+
+    min_electrons = _index(min_electrons)
+    if not 0 <= min_electrons <= mask.bit_count():
+        raise ValueError(
+            "min_electrons must be between 0 and the number of selected orbitals"
+        )
+
+    states = (basis.decode(position) for position in range(len(basis)))
+    return FockBasis(
+        (state for state in states if (state & mask).bit_count() >= min_electrons),
+        basis.norbs,
+    )
 
 
 def fock_bin(n, k):
