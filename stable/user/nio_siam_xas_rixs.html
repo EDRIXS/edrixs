@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NiO Anderson impurity model XAS and RIXS &mdash; EDRIXS 0.2.0 documentation</title>
+  <title>NiO Anderson impurity model XAS and RIXS &mdash; EDRIXS 0.3.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
@@ -20,7 +20,7 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=938c9ccc"></script>
+      <script src="../_static/documentation_options.js?v=e259d695"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -34,7 +34,7 @@
     <link rel="next" title="EDRIXS papers" href="papers.html" />
     <link rel="prev" title="NiO crystal-field \(L_{2,3}\) XAS &amp; RIXS" href="nio_l23_xas.html" />
    
-  <meta name="edrixs-doc-version" content="0.2.0">
+  <meta name="edrixs-doc-version" content="0.3.0">
   <meta name="edrixs-doc-site-root" content="/edrixs/">
 
 </head>
@@ -61,7 +61,7 @@
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
               <ul class="current">
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">EDRIXS User Guide</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="whatisedrixs.html">What is EDRIXS?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="whatisedrixs.html">Start here</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html">Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="usedocker.html">EDRIXS and docker</a></li>
 <li class="toctree-l2"><a class="reference internal" href="devcontainer.html">Dev Container</a></li>
@@ -117,7 +117,10 @@
 <span class="math notranslate nohighlight">\(L_{2,3}\)</span>-edge XAS and RIXS for a NiO Anderson impurity model. The model
 contains a correlated Ni <span class="math notranslate nohighlight">\(3d\)</span> shell and one bath site representing ten
 symmetry-adapted O <span class="math notranslate nohighlight">\(2p\)</span> ligand spin-orbitals. Hybridization allows the
-calculation to include ligand-to-metal charge-transfer configurations.</p>
+calculation to include ligand-to-metal charge-transfer configurations.
+The distributed PETSc/SLEPc backend is used for the many-body operators and
+solvers. The example runs on one process during the documentation build, or it
+can be run in parallel with <code class="docutils literal notranslate"><span class="pre">mpirun</span></code>.</p>
 <p>The nominal impurity occupancy is <code class="docutils literal notranslate"><span class="pre">nd=8</span></code>. The wrapper fixes one full
 bath, so the initial valence sector contains 18 electrons; the intermediate
 sector contains 19 valence electrons and five core electrons. The bath has
@@ -217,8 +220,7 @@ polarization, and lifetime broadening are supplied to the spectrum routines.</p>
 <span class="n">eval_i</span><span class="p">,</span> <span class="n">evec_i</span> <span class="o">=</span> <span class="n">edrixs</span><span class="o">.</span><span class="n">ed</span><span class="p">(</span>
     <span class="n">hmat_i</span><span class="p">,</span> <span class="n">shift</span><span class="o">=</span><span class="n">shift</span><span class="p">,</span>
     <span class="n">num_evals</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
-    <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span>
-    <span class="n">backend_kws</span><span class="o">=</span><span class="p">{</span><span class="s1">'tol'</span><span class="p">:</span> <span class="mf">1e-10</span><span class="p">,</span> <span class="s1">'maxiter'</span><span class="p">:</span> <span class="mi">1000</span><span class="p">,</span> <span class="s1">'seed'</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+
 <span class="p">)</span>
 
 <span class="c1"># Isotropic XAS</span>
@@ -234,8 +236,7 @@ polarization, and lifetime broadening are supplied to the spectrum routines.</p>
     <span class="n">phi</span><span class="o">=</span><span class="n">phi</span><span class="p">,</span>
     <span class="n">pol_type</span><span class="o">=</span><span class="p">[(</span><span class="s1">'isotropic'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)],</span>
     <span class="n">temperature</span><span class="o">=</span><span class="n">temperature</span><span class="p">,</span>
-    <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span>
-    <span class="n">backend_kws</span><span class="o">=</span><span class="p">{</span><span class="s1">'nkryl'</span><span class="p">:</span> <span class="mi">120</span><span class="p">},</span>
+
 <span class="p">)[:,</span> <span class="mi">0</span><span class="p">]</span>
 <span class="n">xas</span> <span class="o">/=</span> <span class="n">xas</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>
 
@@ -257,12 +258,7 @@ polarization, and lifetime broadening are supplied to the spectrum routines.</p>
         <span class="p">(</span><span class="s1">'linear'</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="s1">'linear'</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="mi">2</span><span class="p">),</span>
     <span class="p">],</span>
     <span class="n">temperature</span><span class="o">=</span><span class="n">temperature</span><span class="p">,</span>
-    <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span>
-    <span class="n">backend_kws</span><span class="o">=</span><span class="p">{</span>
-        <span class="s1">'nkryl'</span><span class="p">:</span> <span class="mi">190</span><span class="p">,</span>
-        <span class="s1">'linsys_tol'</span><span class="p">:</span> <span class="mf">1e-10</span><span class="p">,</span>
-        <span class="s1">'linsys_maxiter'</span><span class="p">:</span> <span class="mi">2000</span><span class="p">,</span>
-    <span class="p">},</span>
+
 <span class="p">)</span>
 <span class="n">rixs_spectrum</span> <span class="o">=</span> <span class="n">rixs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">)</span>
 <span class="n">rixs_spectrum</span> <span class="o">/=</span> <span class="n">rixs_spectrum</span><span class="o">.</span><span class="n">max</span><span class="p">()</span>

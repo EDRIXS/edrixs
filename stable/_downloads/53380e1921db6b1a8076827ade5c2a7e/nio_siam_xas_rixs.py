@@ -62,8 +62,7 @@ hmat_i, hmat_n, trans_ops = edrixs.get_ops(*problem, backend=backend)
 eval_i, evec_i = edrixs.ed(
     hmat_i, shift=shift,
     num_evals=3,
-    backend=backend,
-    backend_kws={'tol': 1e-10, 'maxiter': 1000, 'seed': 0},
+
 )
 
 # Isotropic XAS
@@ -79,8 +78,7 @@ xas = edrixs.xas(
     phi=phi,
     pol_type=[('isotropic', 0)],
     temperature=temperature,
-    backend=backend,
-    backend_kws={'nkryl': 120},
+
 )[:, 0]
 xas /= xas.max()
 
@@ -102,12 +100,7 @@ rixs = edrixs.rixs(
         ('linear', 0, 'linear', np.pi / 2),
     ],
     temperature=temperature,
-    backend=backend,
-    backend_kws={
-        'nkryl': 190,
-        'linsys_tol': 1e-10,
-        'linsys_maxiter': 2000,
-    },
+
 )
 rixs_spectrum = rixs[0].sum(axis=-1)
 rixs_spectrum /= rixs_spectrum.max()

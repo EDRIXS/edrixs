@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SciPy keywords &mdash; EDRIXS 0.2.0 documentation</title>
+  <title>SciPy backend settings &mdash; EDRIXS 0.3.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
@@ -20,7 +20,7 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=938c9ccc"></script>
+      <script src="../../_static/documentation_options.js?v=e259d695"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -30,10 +30,10 @@
     <script src="../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
-    <link rel="next" title="Dense keywords" href="dense.html" />
+    <link rel="next" title="Dense backend settings" href="dense.html" />
     <link rel="prev" title="Backend" href="../backend.html" />
    
-  <meta name="edrixs-doc-version" content="0.2.0">
+  <meta name="edrixs-doc-version" content="0.3.0">
   <meta name="edrixs-doc-site-root" content="/edrixs/">
 
 </head>
@@ -60,19 +60,20 @@
         </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
               <ul class="current">
 <li class="toctree-l1 current"><a class="reference internal" href="../index.html">EDRIXS User Guide</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="../whatisedrixs.html">What is EDRIXS?</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../whatisedrixs.html">Start here</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../installation.html">Installation</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../usedocker.html">EDRIXS and docker</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../devcontainer.html">Dev Container</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../introduction.html">Introduction to EDRIXS</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../conventions.html">Conventions</a></li>
 <li class="toctree-l2 current"><a class="reference internal" href="../backend.html">Backend</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="../backend.html#preparing-and-using-operators">Preparing and using operators</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../backend.html#numerical-precision">Numerical precision</a></li>
-<li class="toctree-l3 current"><a class="reference internal" href="../backend.html#backend-keyword-reference">Backend keyword reference</a><ul class="current">
-<li class="toctree-l4 current"><a class="current reference internal" href="#">SciPy keywords</a></li>
-<li class="toctree-l4"><a class="reference internal" href="dense.html">Dense keywords</a></li>
-<li class="toctree-l4"><a class="reference internal" href="fortran.html">Fortran keywords</a></li>
-<li class="toctree-l4"><a class="reference internal" href="petsc.html">PETSc keywords</a></li>
+<li class="toctree-l3 current"><a class="reference internal" href="../backend.html#backend-settings-reference">Backend settings reference</a><ul class="current">
+<li class="toctree-l4 current"><a class="current reference internal" href="#">SciPy backend settings</a></li>
+<li class="toctree-l4"><a class="reference internal" href="dense.html">Dense backend settings</a></li>
+<li class="toctree-l4"><a class="reference internal" href="fortran.html">Fortran backend settings</a></li>
+<li class="toctree-l4"><a class="reference internal" href="petsc.html">PETSc backend settings</a></li>
 </ul>
 </li>
 </ul>
@@ -102,7 +103,7 @@
       <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
           <li class="breadcrumb-item"><a href="../index.html">EDRIXS User Guide</a></li>
           <li class="breadcrumb-item"><a href="../backend.html">Backend</a></li>
-      <li class="breadcrumb-item active">SciPy keywords</li>
+      <li class="breadcrumb-item active">SciPy backend settings</li>
       <li class="wy-breadcrumbs-aside">
             <a href="../../_sources/user/backends/scipy.rst.txt" rel="nofollow"> View page source</a>
       </li>
@@ -112,15 +113,21 @@
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
              
-  <section id="scipy-keywords">
-<span id="scipy-backend-options"></span><h1>SciPy keywords<a class="headerlink" href="#scipy-keywords" title="Link to this heading"></a></h1>
+  <section id="scipy-backend-settings">
+<span id="scipy-backend-options"></span><h1>SciPy backend settings<a class="headerlink" href="#scipy-backend-settings" title="Link to this heading"></a></h1>
 <p><a class="reference internal" href="../backend.html"><span class="doc">Back to the backend overview</span></a></p>
 <section id="about-this-backend">
 <h2>About this backend<a class="headerlink" href="#about-this-backend" title="Link to this heading"></a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">scipy</span></code> backend builds operators as SciPy
 <a class="reference external" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.csr_matrix.html">CSR matrices</a>.
-The solver stages also accept a NumPy array, a SciPy sparse matrix, or a
-matrix-free
+<code class="docutils literal notranslate"><span class="pre">build_op</span></code> and <code class="docutils literal notranslate"><span class="pre">get_ops</span></code> return labeled factories that construct these
+matrices when called. Pass the factories to public <code class="docutils literal notranslate"><span class="pre">ed</span></code>, <code class="docutils literal notranslate"><span class="pre">xas</span></code>, and <code class="docutils literal notranslate"><span class="pre">rixs</span></code>;
+the primary Hamiltonian’s <code class="docutils literal notranslate"><span class="pre">.backend</span></code> label selects SciPy. The backend calls
+each supplied factory at calculation start, including repeated arguments.
+See <a class="reference internal" href="../backend.html#lazy-operators"><span class="std std-ref">Preparing and using operators</span></a>.</p>
+<p>The backend-specific <code class="docutils literal notranslate"><span class="pre">ed_scipy</span></code>, <code class="docutils literal notranslate"><span class="pre">xas_scipy</span></code>, and <code class="docutils literal notranslate"><span class="pre">rixs_scipy</span></code> functions
+also require factories. These can return NumPy arrays, SciPy sparse matrices,
+or a matrix-free
 <a class="reference external" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.linalg.LinearOperator.html">LinearOperator</a>.
 ED uses SciPy’s
 <a class="reference external" href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.linalg.lobpcg.html">LOBPCG eigensolver</a>;
@@ -176,7 +183,7 @@ eigensolver tolerance accepted by <code class="docutils literal notranslate"><sp
 <td><p>LOBPCG convergence tolerance.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">maxiter</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">200</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1000</span></code></p></td>
 <td><p>Maximum LOBPCG iterations.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">seed</span></code></p></td>
@@ -227,11 +234,11 @@ eigensolver tolerance accepted by <code class="docutils literal notranslate"><sp
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">linsys_tol</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">1e-09</span></code></p></td>
-<td><p>GMRES convergence tolerance.</p></td>
+<td><p>GMRES relative convergence tolerance (rtol; tol in older SciPy).</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">linsys_maxiter</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">50000</span></code></p></td>
-<td><p>Maximum GMRES iterations.</p></td>
+<td><p>Maximum GMRES restart cycles.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">linsys_restart</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">200</span></code></p></td>
@@ -239,6 +246,9 @@ eigensolver tolerance accepted by <code class="docutils literal notranslate"><sp
 </tr>
 </tbody>
 </table>
+<p><code class="docutils literal notranslate"><span class="pre">linsys_tol</span></code> sets GMRES’s relative tolerance, passed as <code class="docutils literal notranslate"><span class="pre">rtol</span></code> (or <code class="docutils literal notranslate"><span class="pre">tol</span></code>
+in older SciPy). With the <code class="docutils literal notranslate"><span class="pre">rtol</span></code> API, EDRIXS sets the absolute tolerance
+<code class="docutils literal notranslate"><span class="pre">atol</span></code> to zero.</p>
 </section>
 </section>
 
@@ -247,7 +257,7 @@ eigensolver tolerance accepted by <code class="docutils literal notranslate"><sp
           </div>
           <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
         <a href="../backend.html" class="btn btn-neutral float-left" title="Backend" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
-        <a href="dense.html" class="btn btn-neutral float-right" title="Dense keywords" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+        <a href="dense.html" class="btn btn-neutral float-right" title="Dense backend settings" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
     </div>
 
   <hr/>

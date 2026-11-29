@@ -35,12 +35,12 @@ The sections below follow the figure box by box.  The :ref:`backend` that
 carries out the linear algebra for the last three stages is described on its
 own page.  The units, naming, orbital orderings, single-particle bases,
 Fock-basis encoding and spectral conventions are collected separately on the
-:ref:`conventions` page, and the :ref:`pedagogical examples <examples>` work
+:ref:`conventions` page, and the :doc:`/auto_examples/index` work
 through the same material in more physical detail.
 
 If you prefer to begin with a complete calculation, skip ahead to either the
-:ref:`NiO crystal-field example <nio-l23-xas>` or the
-:ref:`NiO Anderson impurity example <nio-siam-xas-rixs>` and return to this
+:ref:`nio-l23-xas` or
+:ref:`nio-siam-xas-rixs` and return to this
 overview as needed.
 
 .. _physical-model:
@@ -48,19 +48,47 @@ overview as needed.
 The physical model
 ==================
 
-There are (so far) three ``edrixs.models`` constructors:
+There are four ``edrixs.models`` constructors:
 
 * :func:`~edrixs.models.model_1v1c` -- one valence shell and one core shell
   (for example, Cu :math:`3d` and :math:`2p`).
 * :func:`~edrixs.models.model_2v1c` -- two valence shells and one core shell.
 * :func:`~edrixs.models.model_siam` -- an Anderson impurity model.
+* :func:`~edrixs.models.model_siam_2d1p` -- a commonly used special case of the
+  Anderson impurity model with one :math:`d` impurity shell, one bath shell,
+  and one :math:`p` core shell (for L-edge spectroscopy).
 
-Each returns a description of the problem, building no operators itself:
+These are conveniences for common spectroscopy models. You can also supply
+your own ``emat``, ``umat``, and Fock basis to :func:`~edrixs.solvers.build_op`,
+for example to study a Hamiltonian without core electrons or calculate
+observables without computing spectra. See the
+:ref:`sphx_glr_auto_examples_example_00_ed_calculator.py` example.
+
+Each constructor returns eight values describing the model, without building
+many-body operators:
 
 * the one-body matrices ``emat_i`` / ``emat_n``,
 * the Coulomb tensors ``umat_i`` / ``umat_n``,
-* compact Fock-basis specifications ``basis_i`` / ``basis_n``, and
-* the Cartesian photon transition matrices ``trans_mat``.
+* compact Fock-basis specifications ``basis_i`` / ``basis_n``,
+* the photon transition matrices ``trans_mat``, and
+* the filled-core energy offset ``shift`` used to improve ED precision.
+
+The examples collect the first seven values in a Python list called
+``problem``::
+
+    *problem, shift = edrixs.model_1v1c(('d', 'p'), v_noccu=8)
+    hmat_i, hmat_n, trans_ops = edrixs.get_ops(*problem, backend='scipy')
+    eval_i, evec_i = edrixs.ed(hmat_i, shift=shift, num_evals=3)
+
+Here ``problem`` is an ordinary list of model inputs; ``*problem`` unpacks it
+into the seven arguments of ``get_ops``. It contains no many-body matrices or
+eigenstates.
+
+In the NiO example, ``edge_shift`` sets the photon-energy reference through
+``shell_level=(0.0, -edge_shift)``. Lowering the core level by this amount
+raises the absorption energies by the same amount. This empirical alignment
+parameter differs from the numerical ``shift`` returned by the constructor;
+see :ref:`conventions`.
 
 The ``_i`` suffix marks the initial and final states, which have no core hole,
 and ``_n`` the intermediate state, which has one.
@@ -105,26 +133,33 @@ Many-body operators
 The second stage picks the many-body Fock basis :math:`\lvert \Phi \rangle`
 defined above and evaluates the Hamiltonian in it.
 
-:func:`~edrixs.solvers.build_op` builds one many-body operator:
+:func:`~edrixs.solvers.build_op` prepares one many-body operator:
 
 * ``emat``, ``umat`` -- the one- and two-body coefficients from the first
   stage.  Pass ``None`` for whichever of the two is absent.
 * ``basis`` -- a Fock-basis specification, or a realized basis.
 * ``backend`` -- the representation the operator is returned in.
 
-It returns the matrix :math:`\langle \Phi_l \rvert \hat{H} \lvert \Phi_r
-\rangle` of the one- and two-body terms above.
+It returns a zero-argument callable with a ``.backend`` label. Calling it builds
+the matrix :math:`\langle \Phi_l \rvert \hat{H} \lvert \Phi_r
+\rangle` of the one- and two-body terms above. Each call builds a fresh matrix.
 
 :func:`~edrixs.solvers.get_ops` is the spectroscopy-oriented wrapper, which
-builds everything a XAS or RIXS calculation needs in one call:
+prepares everything an XAS or RIXS calculation needs in one call:
 
 * ``emat_i``, ``umat_i``, ``basis_i`` and their ``_n`` counterparts -- the two
   Fock spaces, without and with a core hole.
 * ``trans_mat`` -- the Cartesian photon transition matrices from the model.
 
-It returns ``hmat_i``, ``hmat_n`` and the many-body transition operators
-``trans_ops``.  Because XAS and RIXS connect states with no core hole to states
-with exactly one core hole, keeping the two Hamiltonians separate avoids the need to generate a Hamiltonain that spans both spaces and makes
+It returns ``hmat_i``, ``hmat_n`` and ``trans_ops`` as instructions for building
+the many-body matrices when a solver needs them. These callable objects are
+also called *operator factories*. Fortran uses handles to input files instead.
+Pass the returned objects directly to ``ed``, ``xas``, and ``rixs``; their
+``.backend`` labels select the backend automatically. These solver functions
+do not accept a ``backend`` keyword. Because XAS and RIXS connect states with
+no core hole to states with exactly one core hole, keeping the two Hamiltonians
+separate avoids the
+need to generate a Hamiltonian that spans both spaces and makes
 the calculation more efficient.
 
 The Fock-basis encoding and the valence-before-core orbital ordering that both
@@ -143,10 +178,10 @@ The third stage finds the low-energy eigenstates of the many-body Hamiltonian.
 * ``eval_i`` is a 1D real array ordered by increasing energy.
 * For the ``dense`` and ``scipy`` backends ``evec_i`` is a 2D complex array; the
   eigenvector belonging to ``eval_i[k]`` is the column ``evec_i[:, k]``.
-* The ``petsc`` backend is currently an interface stub.  Requesting it raises
-  ``NotImplementedError`` rather than returning eigenvectors.
+* For the ``petsc`` backend ``evec_i`` is a list of distributed PETSc vectors,
+  one for each value in ``eval_i``.
 
-Dense and SciPy ED accept ``shift=shift``, where ``shift`` is the eighth
+Dense, SciPy, and PETSc ED accept ``shift=shift``, where ``shift`` is the eighth
 output of a model constructor. They diagonalize :math:`H - \mathrm{shift} I`
 and restore the offset in ``eval_i``. The Hamiltonian supplied by the caller
 remains unchanged, so XAS and RIXS continue using the same energy reference.
@@ -181,11 +216,9 @@ resolution width ``gamma_f``, and 4-tuple
 different emitted polarizations and sum them, since this is what happens for
 RIXS with no scattered-polarization analysis.
 
-See :ref:`sphx_glr_auto_examples_example_02_single_atom_RIXS.py` for a fully
-worked calculation of the
-:func:`~edrixs.models.model_1v1c` model including plotting the
-incident-energy / energy-loss map. Other models have more parameters
-to pay attention to but are, in most ways, not fundamentally more complicated.
+See :ref:`nio-l23-xas` to continue the ionic Ni calculation through RIXS at
+the XAS maximum, or :ref:`nio-siam-xas-rixs` for a NiO incident-energy /
+energy-loss map including ligand hybridization.
 
 Where to go next
 ================
