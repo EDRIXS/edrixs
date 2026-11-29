@@ -6,7 +6,7 @@
 
 Computation times
 =================
-**00:04.089** total execution time for 11 files **from auto_examples**:
+**00:05.979** total execution time for 11 files **from auto_examples**:
 
 .. container::
 
@@ -33,35 +33,35 @@ Computation times
      - Time
      - Mem (MB)
    * - :ref:`sphx_glr_auto_examples_example_02_single_atom_RIXS.py` (``example_02_single_atom_RIXS.py``)
-     - 00:00.863
+     - 00:01.268
      - 0.0
    * - :ref:`sphx_glr_auto_examples_example_00_ed_calculator.py` (``example_00_ed_calculator.py``)
-     - 00:00.769
+     - 00:01.077
      - 0.0
    * - :ref:`sphx_glr_auto_examples_example_10_geometry.py` (``example_10_geometry.py``)
-     - 00:00.673
+     - 00:01.017
      - 0.0
    * - :ref:`sphx_glr_auto_examples_example_08_Hunds_interactions.py` (``example_08_Hunds_interactions.py``)
-     - 00:00.609
+     - 00:00.935
      - 0.0
    * - :ref:`sphx_glr_auto_examples_example_07_transitions.py` (``example_07_transitions.py``)
-     - 00:00.300
+     - 00:00.454
      - 0.0
    * - :ref:`sphx_glr_auto_examples_example_04_GS_analysis.py` (``example_04_GS_analysis.py``)
-     - 00:00.271
+     - 00:00.369
      - 0.0
    * - :ref:`sphx_glr_auto_examples_example_03_AIM_XAS.py` (``example_03_AIM_XAS.py``)
-     - 00:00.216
-     - 0.0
-   * - :ref:`sphx_glr_auto_examples_example_05_charge_transfer.py` (``example_05_charge_transfer.py``)
-     - 00:00.148
+     - 00:00.306
      - 0.0
    * - :ref:`sphx_glr_auto_examples_example_09_Coulomb.py` (``example_09_Coulomb.py``)
-     - 00:00.139
+     - 00:00.210
+     - 0.0
+   * - :ref:`sphx_glr_auto_examples_example_05_charge_transfer.py` (``example_05_charge_transfer.py``)
+     - 00:00.192
      - 0.0
    * - :ref:`sphx_glr_auto_examples_example_06_Hubbard_dimer.py` (``example_06_Hubbard_dimer.py``)
-     - 00:00.062
+     - 00:00.089
      - 0.0
    * - :ref:`sphx_glr_auto_examples_example_01_crystal_field.py` (``example_01_crystal_field.py``)
-     - 00:00.040
+     - 00:00.062
      - 0.0
