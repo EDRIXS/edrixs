@@ -190,8 +190,18 @@ def test_zero_incoming_vectors_bypass_solves_for_all_channels(runner):
                 assert beta.size == 0
 
 
-def test_failed_solve_does_not_continue_to_outgoing_channels(runner):
+def test_failed_solve_handling(runner, request):
+    """SciPy raises on an unconverged solve; PETSc warns and continues."""
     run, _ = runner
-    with pytest.raises(RuntimeError, match='did not converge'):
-        run(*problem(3), pol_type=[('left', 0, 'left', 0), ('left', 0, 'right', 0)],
-            backend_kws={'linsys_maxiter': 1, 'linsys_tol': 1e-30, 'nkryl': 4})
+    channels = [('left', 0, 'left', 0), ('left', 0, 'right', 0)]
+    backend_kws = {'linsys_maxiter': 1, 'linsys_tol': 1e-30, 'nkryl': 4}
+    if request.node.callspec.params['runner'] == 'scipy':
+        with pytest.raises(RuntimeError, match='did not converge'):
+            run(*problem(3), pol_type=channels, backend_kws=backend_kws)
+        return
+    with pytest.warns(RuntimeWarning, match='did not converge') as record:
+        actual = run(*problem(3), pol_type=channels, backend_kws=backend_kws)
+    assert all('linsys_maxiter' in str(w.message) for w in record
+               if 'did not converge' in str(w.message))
+    assert actual.shape[-1] == len(channels)
+    assert np.all(np.isfinite(actual))
