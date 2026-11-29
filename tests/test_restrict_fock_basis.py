@@ -67,16 +67,47 @@ def test_rejects_unrealized_basis(basis):
         restrict_fock_basis(basis, [0], 1)
 
 
-@pytest.mark.parametrize("orbitals, minimum, error", [
-    ([-1], 0, ValueError), ([4], 0, ValueError),
-    ([1.0], 0, TypeError), (["1"], 0, TypeError),
-    ([0], 1.5, TypeError), ([0], -1, ValueError),
-    ([0], 2, ValueError), ([0, 0], 2, ValueError),
-    ([], 1, ValueError),
+@pytest.mark.parametrize("orbitals, minimum, maximum, error", [
+    ([-1], 0, None, ValueError), ([4], 0, None, ValueError),
+    ([1.0], 0, None, TypeError), (["1"], 0, None, TypeError),
+    ([0], 1.5, None, TypeError), ([0], -1, None, ValueError),
+    ([0], 2, None, ValueError), ([0, 0], 2, None, ValueError),
+    ([], 1, None, ValueError),
+    ([0], 0, 0.5, TypeError), ([0], 0, -1, ValueError),
+    ([0], 0, 2, ValueError), ([0, 0], 0, 2, ValueError),
+    ([0, 1], 2, 1, ValueError),
 ])
-def test_invalid_restrictions(orbitals, minimum, error):
+def test_invalid_restrictions(orbitals, minimum, maximum, error):
     with pytest.raises(error):
-        restrict_fock_basis(FockBasis([3, 5], 4), orbitals, minimum)
+        restrict_fock_basis(FockBasis([3, 5], 4), orbitals, minimum, maximum)
+
+
+@pytest.mark.parametrize("method", ["explicit", "combinadic"])
+def test_max_electrons_matches_complementary_min(method):
+    basis = build_fock_basis(FockBasisSpec.from_args(20, 13), method=method)
+    by_max = restrict_fock_basis(basis, range(10), max_electrons=5)
+    by_min = restrict_fock_basis(basis, range(10, 20), 8)
+    assert by_max.basis_int == by_min.basis_int
+    assert len(by_max) == 13560
+
+
+@pytest.mark.parametrize("method", ["explicit", "combinadic"])
+def test_occupation_window(method):
+    basis = build_fock_basis(FockBasisSpec.from_args(8, 4), method=method)
+    original = [basis.decode(i) for i in range(len(basis))]
+    restricted = restrict_fock_basis(basis, [1, 3, 4, 6], 1, 2)
+    mask = 0b1011010
+    expected = [s for s in original if 1 <= (s & mask).bit_count() <= 2]
+    assert restricted.basis_int == expected
+    assert len(expected) == sum(comb(4, n) * comb(4, 4 - n) for n in (1, 2))
+    exact = restrict_fock_basis(basis, [1, 3, 4, 6], 2, 2)
+    assert all((s & mask).bit_count() == 2 for s in exact.basis_int)
+    assert len(exact) == comb(4, 2) ** 2
+
+
+def test_default_bounds_keep_everything():
+    basis = FockBasis([0b1001, 0b0110, 0b0011], 4)
+    assert restrict_fock_basis(basis, [0, 1]).basis_int == basis.basis_int
 
 
 @pytest.mark.parametrize("use_numba", [False, True])

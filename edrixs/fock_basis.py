@@ -289,8 +289,8 @@ def build_fock_basis(basis, method='combinadic'):
     raise ValueError("basis method must be 'combinadic' or 'explicit'")
 
 
-def restrict_fock_basis(basis, orbitals, min_electrons):
-    """Keep states with at least ``min_electrons`` on selected spin-orbitals.
+def restrict_fock_basis(basis, orbitals, min_electrons=0, max_electrons=None):
+    """Keep states whose occupation of selected spin-orbitals lies in a range.
 
     Parameters
     ----------
@@ -298,9 +298,12 @@ def restrict_fock_basis(basis, orbitals, min_electrons):
         Realized basis to filter. The input is left unchanged.
     orbitals : iterable of int
         Zero-based spin-orbital indices. Duplicate indices count only once.
-    min_electrons : int
-        Minimum occupation of the selected orbitals, between zero and the
-        number of distinct selected orbitals, inclusive.
+    min_electrons : int, optional
+        Minimum occupation of the selected orbitals. Default is zero.
+    max_electrons : int or None, optional
+        Maximum occupation of the selected orbitals. ``None`` (the default)
+        means the number of distinct selected orbitals. The bounds must
+        satisfy ``0 <= min_electrons <= max_electrons <= len(set(orbitals))``.
 
     Returns
     -------
@@ -322,6 +325,11 @@ def restrict_fock_basis(basis, orbitals, min_electrons):
     >>> restricted = restrict_fock_basis(basis, range(10, 20), 8)
     >>> len(restricted)
     13560
+
+    Equivalently, allow at most five impurity electrons:
+
+    >>> len(restrict_fock_basis(basis, range(10), max_electrons=5))
+    13560
     """
     if not isinstance(basis, (FockBasis, FockBinByN)):
         raise TypeError("basis must be a realized FockBasis or FockBinByN")
@@ -332,18 +340,26 @@ def restrict_fock_basis(basis, orbitals, min_electrons):
         if not 0 <= orbital < basis.norbs:
             raise ValueError("orbital indices must be between 0 and basis.norbs - 1")
         mask |= 1 << orbital
+    nselected = mask.bit_count()
 
     min_electrons = _index(min_electrons)
-    if not 0 <= min_electrons <= mask.bit_count():
+    max_electrons = nselected if max_electrons is None else _index(max_electrons)
+    if not 0 <= min_electrons <= max_electrons <= nselected:
         raise ValueError(
-            "min_electrons must be between 0 and the number of selected orbitals"
+            "electron bounds must satisfy 0 <= min_electrons <= max_electrons "
+            "<= number of selected orbitals"
         )
 
-    states = (basis.decode(position) for position in range(len(basis)))
+    if isinstance(basis, FockBasis):
+        states = basis.basis_int
+    else:
+        states = (basis.decode(position) for position in range(len(basis)))
     return FockBasis(
-        (state for state in states if (state & mask).bit_count() >= min_electrons),
+        (state for state in states
+         if min_electrons <= (state & mask).bit_count() <= max_electrons),
         basis.norbs,
     )
+
 
 
 def fock_bin(n, k):
