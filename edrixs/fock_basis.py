@@ -361,7 +361,6 @@ def restrict_fock_basis(basis, orbitals, min_electrons=0, max_electrons=None):
     )
 
 
-
 def fock_bin(n, k):
     """
     Return all the possible :math:`n`-length binary

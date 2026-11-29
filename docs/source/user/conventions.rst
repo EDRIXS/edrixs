@@ -173,8 +173,9 @@ allow no more than two ligand holes::
 This keeps ligand occupations of 8, 9, or 10 while preserving the total
 electron count. Because the total is fixed, the same space follows from an
 upper bound on the impurity, ``restrict_fock_basis(basis, range(10),
-max_electrons=5)``; ``max_electrons`` is also the natural way to limit, for
-example, core holes. Pass both bounds to keep an occupation window.
+max_electrons=5)``. To limit core holes, impose a minimum electron count on
+the core spin-orbitals: for six core spin-orbitals, ``min_electrons=5`` allows
+at most one core hole. Pass both bounds to keep an occupation window.
 
 The function accepts explicit or combinadic bases and returns a new explicit
 :class:`~edrixs.fock_basis.FockBasis` in the original state order, leaving
