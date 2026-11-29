@@ -143,9 +143,9 @@ class ShiftedPMINRES:
                 rho2 = sigma0 * alpha + gamma1 * gamma0 * beta
                 rho3 = sigma1 * beta
                 gamma1, sigma1 = gamma0, sigma0
-                # Unitary QR rotation [[c, s], [-conj(s), c]]. Unlike the
-                # complex-orthogonal sqrt(delta**2 + beta_next**2), LAPACK's
-                # scaled rotation cannot cancel for nonzero inputs.
+                # Unitary Givens rotation [[c, s], [-conj(s), c]] zeroing beta_next.
+                # Do not use the real-arithmetic sqrt(delta**2 + beta_next**2): for complex
+                # delta it is not norm-preserving and can cancel to zero (delta = 1j*beta_next).
                 gamma0, sigma0, rho1 = zlartg(delta, beta_next)
                 if rho1 == 0:
                     reason = PETSc.KSP.ConvergedReason.DIVERGED_BREAKDOWN
