@@ -50,25 +50,18 @@ Follow these steps to use the image:
    Your directory is mounted at ``/home/rixs`` inside the container, so files
    you save there persist after the container stops. The ``user`` line runs the
    container with your user and group IDs so that it can write to the
+   directory. On Linux, if ``id -u`` is not 1000, run
+   ``echo "UID=$(id -u)" > .env; echo "GID=$(id -g)" >> .env`` in the same
    directory.
 
-3. **Linux only:** if your user or group ID is not 1000 (check with
-   ``id -u`` and ``id -g``), record them in a ``.env`` file next to
-   ``docker-compose.yml``::
-
-       echo "UID=$(id -u)" > .env
-       echo "GID=$(id -g)" >> .env
-
-   This is not needed with Docker Desktop on macOS or Windows.
-
-4. Start JupyterLab::
+3. Start JupyterLab::
 
        docker compose up edrixs-jupyter
 
    Open the ``http://127.0.0.1:8888/lab?token=...`` URL that it prints to
    connect to the Jupyter session. Stop it with ``Ctrl+C``.
 
-5. To open a bash shell in the container instead, run::
+4. To open a bash shell in the container instead, run::
 
        docker compose run --rm edrixs-shell
 
