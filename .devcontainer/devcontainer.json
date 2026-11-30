@@ -4,7 +4,7 @@
   "features": {
     "ghcr.io/devcontainers/features/git:1": {}
   },
-  "postCreateCommand": "pixi install --locked",
+  "postCreateCommand": "pixi install --locked && pixi install --locked -e docs && pixi install --locked -e lint && pixi run -e lint lint-install",
   "remoteEnv": {
     "LANG": "C.UTF-8",
     "LC_ALL": "C.UTF-8",

@@ -97,10 +97,6 @@ jobs:
           export REPOSITORY_NAME=${GITHUB_REPOSITORY#*/}  # just the repo, as opposed to org/repo
           echo "REPOSITORY_NAME=${REPOSITORY_NAME}" >> $GITHUB_ENV
 
-          python_version="${{ matrix.python-version }}"
-          export PYTHON_VERSION_NODOT="${python_version//\./}"
-          echo "PYTHON_VERSION_NODOT=${PYTHON_VERSION_NODOT}" >> $GITHUB_ENV
-
           if [[ "${{ github.event_name }}" == "release" ]]; then
             docs_version="${GITHUB_REF_NAME#v}"
           elif [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
@@ -118,15 +114,8 @@ jobs:
           echo "OMPI_MCA_pml=ob1" >> "$GITHUB_ENV"
           echo "OMPI_MCA_btl=self,sm,tcp" >> "$GITHUB_ENV"
 
-      - name: Set MacOS Deployment Target
-        if: runner.os == 'macOS'
-        run: |
-          export MACOSX_DEPLOYMENT_TARGET="10.15"
-          echo "MACOSX_DEPLOYMENT_TARGET=${MACOSX_DEPLOYMENT_TARGET}" >> $GITHUB_ENV
-
       - name: Install micromamba with build dependencies
         uses: mamba-org/setup-micromamba@v3
-        # if: runner.os == 'macOS'
         with:
           micromamba-version: '2.8.1-1'
           init-shell: bash
@@ -141,37 +130,14 @@ jobs:
             slepc=*=complex_*
             slepc4py
 
-      # - name: Set up Python ${{ matrix.python-version }}
-      #   # if: matrix.host-os != 'macos-latest'
-      #   if: runner.os != 'macOS'
-      #   uses: actions/setup-python@v5
-      #   with:
-      #     python-version: ${{ matrix.python-version }}
-
-      - name: Install MacOS dependencies
-        if: runner.os == 'macOS'
-        run: |
-          set -vxeuo pipefail
-          brew install tree
-      #     python -m pip install delocate
-
       - name: Install dependencies
         run: |
           set -vxeuo pipefail
           bash ./scripts/install-deps.sh
-          tree .
-          ls -Al .
-          ls -Al ./dist/
 
       - name: Verify the MPI and PETSc environment
         run: |
           python -c 'from mpi4py import MPI; from petsc4py import PETSc; from slepc4py import SLEPc; assert MPI.COMM_WORLD.Get_size() == PETSc.COMM_WORLD.getSize() == 1; print(MPI.Get_library_version(), PETSc.Sys.getVersion(), SLEPc.Sys.getVersion())'
-
-      # - name: Delocate wheels for MacOS
-      #   if: runner.os == '.'
-      #   run: |
-      #     set -vxeuo pipefail
-      #     delocate-wheelpython -v ./dist/${{ env.REPOSITORY_NAME }}-*-cp${PYTHON_VERSION_NODOT}*.whl
 
       - uses: actions/upload-artifact@v7
         with:
@@ -184,6 +150,7 @@ jobs:
           bash ./scripts/run-tests.sh
 
       - name: Build Docs
+        if: matrix.host-os == 'ubuntu-latest' && matrix.python-version == '3.12'
         env:
           EDRIXS_DOCS_RERUN_EXAMPLES: ${{ (github.event_name == 'release' || github.event_name == 'workflow_dispatch') && '1' || '0' }}
         run: |
@@ -191,6 +158,7 @@ jobs:
           bash ./scripts/build-docs.sh
 
       - uses: actions/upload-artifact@v7
+        if: matrix.host-os == 'ubuntu-latest' && matrix.python-version == '3.12'
         with:
           name: ${{ env.REPOSITORY_NAME }}-${{ matrix.python-version }}-${{ matrix.host-os }}-docs
           path: docs/build/html/
@@ -348,7 +316,6 @@ jobs:
         env:
           STABLE_VERSION: ${{ needs.docs-publish-plan.outputs.stable_version }}
         run: |
-          echo "PYTHON_VERSION_NODOT=312" >> $GITHUB_ENV
           echo "EDRIXS_DOCS_VERSION=${STABLE_VERSION}" >> $GITHUB_ENV
 
       - name: Configure Open MPI transport for Linux runners

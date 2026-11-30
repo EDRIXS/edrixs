@@ -77,16 +77,16 @@ Ready to contribute? Here's how to set up ``edrixs`` for local development.
 
    Now you can make your changes locally.
 
-5. Install the pre-commit hooks::
+5. Install the pre-commit hooks, which run the lint checks on each commit::
 
-    $ pre-commit install
+    $ pixi run -e lint lint-install
 
-6. When you are done making changes, run the checks used for local
-   development::
+6. When you are done making changes, run the lint checks, tests, and
+   documentation build::
 
-    $ pre-commit run --all-files
-    $ pytest -s -vv
-    $ make -C docs html
+    $ pixi run -e lint lint
+    $ pixi run test
+    $ pixi run -e docs docs
 
 7. Commit your changes and push your branch to GitHub::
 

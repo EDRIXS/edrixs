@@ -2,7 +2,3 @@
 # as project extras in pyproject.toml. Run pip from the repository root:
 # '.' resolves against the current directory.
 .[docs,test]
-pytest-codecov
-coverage
-flake8
-pre-commit

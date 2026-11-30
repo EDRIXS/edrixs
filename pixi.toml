@@ -41,6 +41,13 @@ twine = "*"
 build-dist = "python -m build"
 check-dist = "python -m twine check dist/*"
 
+[feature.lint.dependencies]
+pre-commit = "*"
+
+[feature.lint.tasks]
+lint = "pre-commit run --all-files"
+lint-install = "pre-commit install"
+
 [feature.container.dependencies]
 python = "3.14.*"
 pip = "*"
@@ -64,6 +71,7 @@ petsc = { features = ["test", "petsc"], solve-group = "petsc" }
 container = { features = ["petsc", "container"] }
 docs = { features = ["petsc", "docs"] }
 release = { features = ["release"], no-default-feature = true }
+lint = { features = ["lint"], no-default-feature = true }
 
 [tasks]
 test = "pytest"
