@@ -11,7 +11,7 @@ uses conda-forge packages and is published for Linux AMD64 and ARM64.
 
 - `latest` is the most recent stable GitHub release.
 - `vX.Y.Z` identifies one release and is the recommended form for reproducible
-  work, for example `edrixs/edrixs:v0.1.3`.
+  work, for example `edrixs/edrixs:v0.3.0`.
 - Pre-release images receive their version tag but do not update `latest`.
 
 The old `edrixs/edrixs_base` and `edrixs/edrixs_interactive` repositories are
