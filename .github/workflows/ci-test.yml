@@ -135,6 +135,7 @@ jobs:
             python=${{ matrix.python-version }}
             ${{ matrix.numpy-spec }}
             openmpi=5
+            mpi4py
             petsc=*=complex_*
             petsc4py
             slepc=*=complex_*
@@ -161,6 +162,10 @@ jobs:
           tree .
           ls -Al .
           ls -Al ./dist/
+
+      - name: Verify the MPI and PETSc environment
+        run: |
+          python -c 'from mpi4py import MPI; from petsc4py import PETSc; from slepc4py import SLEPc; assert MPI.COMM_WORLD.Get_size() == PETSc.COMM_WORLD.getSize() == 1; print(MPI.Get_library_version(), PETSc.Sys.getVersion(), SLEPc.Sys.getVersion())'
 
       # - name: Delocate wheels for MacOS
       #   if: runner.os == '.'
@@ -351,6 +356,7 @@ jobs:
             arpack=*=mpi_openmpi*
             gfortran
             openmpi=5
+            mpi4py
             petsc=*=complex_*
             petsc4py
             slepc=*=complex_*
