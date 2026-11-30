@@ -15,7 +15,7 @@ __all__ = [
     'fock_bin', 'get_fock_bin_by_N', 'get_fock_half_N',
     'get_fock_full_N', 'get_fock_basis_by_NLz', 'get_fock_basis_by_NSz',
     'get_fock_basis_by_NJz', 'get_fock_basis_by_N_abelian',
-    'get_fock_basis_by_N_LzSz', 'write_fock_dec_by_N',
+    'get_fock_basis_by_N_LzSz',
 ]
 
 
@@ -623,40 +623,3 @@ def get_fock_basis_by_N_LzSz(norb, N, lz_list, sz_list):
         sz = sum(sz_list[index] for index in occupied)
         basis[(lz, sz)].append(state)
     return basis
-
-
-def write_fock_dec_by_N(N, r, fname='fock_i.in'):
-    """
-    Get decimal digitals to represent Fock states, sort them by
-    ascending order and then write them to file.
-
-    Parameters
-    ----------
-    N: int
-       Number of orbitals.
-    r: int
-        Number of occuancy.
-    fname: string
-        File name.
-
-    Returns
-    -------
-    ndim: int
-        The dimension of the Hilbert space.
-
-    Examples
-    --------
-    >>> import edrixs
-    >>> edrixs.write_fock_dec_by_N(4, 2, 'fock_i.in')
-    6
-
-    The first line of ``fock_i.in`` is the total number of Fock states,
-    followed by the states in decimal form: ``3, 5, 6, 9, 10, 12``.
-    """
-    result = get_fock_full_N(N, r)
-    result.sort()
-    with open(fname, 'w') as stream:
-        print(len(result), file=stream)
-        for item in result:
-            print(item, file=stream)
-    return len(result)

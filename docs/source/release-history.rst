@@ -18,9 +18,9 @@ Unreleased: Fortran removal
   Function backend defaults are unchanged. The conda-forge EDRIXS recipe must
   be updated separately before it can provide this release.
 * Remove the Fortran input/output helpers ``write_emat``, ``write_umat``,
-  ``write_config``, ``read_poles_from_file``, and ``write_spectrum`` from the
-  ``edrixs`` namespace. ``ed_1v1c_py`` with ``verbose > 0`` now writes only
-  ``eval_i.dat`` and ``eval_n.dat``.
+  ``write_config``, ``read_poles_from_file``, ``write_spectrum``, and
+  ``write_fock_dec_by_N`` from the ``edrixs`` namespace. ``ed_1v1c_py`` with
+  ``verbose > 0`` now writes only ``eval_i.dat`` and ``eval_n.dat``.
 * Expose the installed package version as ``edrixs.__version__``.
 
 v0.3.0 (2026-11-29)
