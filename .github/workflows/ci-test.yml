@@ -228,6 +228,21 @@ jobs:
           path: dist/
       - run: python -m pip install twine
       - run: bash scripts/verify-distributions.sh dist
+      - name: Test versioning from a tagged Git archive
+        run: |
+          source_commit="$(git rev-parse HEAD)"
+          git clone --quiet --no-hardlinks --no-tags --no-checkout . "$RUNNER_TEMP/archive-fixture"
+          git -C "$RUNNER_TEMP/archive-fixture" tag v999.0.0 "$source_commit"
+          git -C "$RUNNER_TEMP/archive-fixture" archive --format=tar.gz \
+            --prefix=edrixs-999.0.0/ --output="$RUNNER_TEMP/edrixs-fixture.tar.gz" v999.0.0
+          bash scripts/verify-source-archive.sh "$RUNNER_TEMP/edrixs-fixture.tar.gz" v999.0.0
+      - name: Verify the tagged upstream source archive
+        if: github.event_name == 'release'
+        run: |
+          curl --fail --location --retry 3 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/archive/refs/tags/$GITHUB_REF_NAME.tar.gz" \
+            --output "$RUNNER_TEMP/edrixs-release-source.tar.gz"
+          bash scripts/verify-source-archive.sh "$RUNNER_TEMP/edrixs-release-source.tar.gz" "$GITHUB_REF_NAME"
 
   windows-core:
     name: Windows Dense and SciPy

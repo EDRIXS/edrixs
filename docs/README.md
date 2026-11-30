@@ -49,6 +49,12 @@ pixi run -e release check-dist
 The build frontend creates an isolated environment for the backend dependencies
 declared in `pyproject.toml`.
 
+Release distributions are built from the tagged upstream checkout. GitHub
+source archives derive development versions from tags present in the repository
+hosting the archive; a fork missing upstream tags can therefore produce a
+different version for the same commit. Use the upstream release archive or
+published source distribution when an authoritative release version is needed.
+
 ## Published versions
 
 GitHub Pages uses these paths:

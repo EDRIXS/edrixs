@@ -66,7 +66,7 @@ Ready to contribute? Here's how to set up ``edrixs`` for local development.
 
 3. Install `Pixi <https://pixi.sh>`_ and create the locked development
    environment, following the `development instructions
-   <https://edrixs.github.io/edrixs/user/installation.html#pixidev>`_::
+   <https://edrixs.github.io/edrixs/dev/user/installation.html#pixidev>`_::
 
     $ pixi install --locked
     $ pixi run test

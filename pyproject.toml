@@ -16,7 +16,8 @@ dependencies = [
   "scipy",
   "numba",
   "sympy",
-  # SymPy 1.14 uses mpmath APIs deprecated in 1.4; keep in sync with pixi.toml.
+  # Remove this cap when supported SymPy versions work with mpmath 1.4;
+  # keep it in sync with pixi.toml until then.
   "mpmath>=1.1,<1.4",
   "matplotlib",
 ]
