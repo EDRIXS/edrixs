@@ -23,12 +23,11 @@ sys.path.insert(0, str(source_dir / '_ext'))
 
 try:
     import edrixs
-    import edrixs.fedrixs
     edrixs_version = distribution_version("edrixs")
 except (ImportError, PackageNotFoundError) as exc:
     raise RuntimeError(
         "Building the EDRIXS documentation requires an installed EDRIXS "
-        "package with the native fedrixs extension."
+        "package."
     ) from exc
 
 print(

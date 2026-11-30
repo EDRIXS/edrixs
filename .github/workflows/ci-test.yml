@@ -88,6 +88,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
+          fetch-depth: 0
 
       - name: Set env vars
         env:
@@ -133,8 +134,6 @@ jobs:
           create-args: >-
             python=${{ matrix.python-version }}
             ${{ matrix.numpy-spec }}
-            arpack=*=mpi_openmpi*
-            gfortran
             openmpi=5
             petsc=*=complex_*
             petsc4py
@@ -180,6 +179,8 @@ jobs:
           bash ./scripts/run-tests.sh
 
       - name: Build Docs
+        env:
+          EDRIXS_DOCS_RERUN_EXAMPLES: ${{ (github.event_name == 'release' || github.event_name == 'workflow_dispatch') && '1' || '0' }}
         run: |
           set -vxeuo pipefail
           bash ./scripts/build-docs.sh
@@ -204,6 +205,55 @@ jobs:
             false \
             .
           python -m json.tool docs/build/versioned-test/versions.json > /dev/null
+
+  artifact-validation:
+    name: Validate release distributions
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ github.event.repository.name }}-3.12-ubuntu-latest-wheel
+          path: dist/
+      - run: python -m pip install twine
+      - run: bash scripts/verify-distributions.sh dist
+
+  windows-core:
+    name: Windows Dense and SciPy
+    runs-on: windows-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ github.event.repository.name }}-3.12-ubuntu-latest-wheel
+          path: dist/
+      - name: Install the release wheel
+        shell: pwsh
+        run: |
+          $wheel = Get-ChildItem -Path dist -Filter '*.whl'
+          if (@($wheel).Count -ne 1) { throw 'Expected one release wheel' }
+          python -m pip install $wheel.FullName pytest
+      - name: Copy tests outside the checkout
+        shell: pwsh
+        run: Copy-Item -Recurse tests "${{ runner.temp }}/edrixs-tests"
+      - name: Verify installed package and atomic data
+        working-directory: ${{ runner.temp }}
+        run: python -I -c "import edrixs, sysconfig; from pathlib import Path; assert Path(edrixs.__file__).resolve().is_relative_to(Path(sysconfig.get_path('purelib')).resolve()); edrixs.get_atom_data('Ni', '3d', 8)"
+      - name: Test the installed wheel
+        working-directory: ${{ runner.temp }}
+        run: python -I -m pytest edrixs-tests/test_dense_backend.py edrixs-tests/test_scipy_backend.py edrixs-tests/test_basis_representation_routes.py edrixs-tests/test_petsc_backend.py -q
 
   docs-publish-plan:
     if: >-
@@ -517,17 +567,10 @@ jobs:
     #   - https://github.com/Lightning-AI/lightning/blob/master/.github/workflows/release-pypi.yml
     if: github.event_name == 'release'
     name: Publish to PyPI
-    needs: test
+    needs: [test, windows-core, artifact-validation]
     runs-on: ubuntu-latest
     permissions:
       id-token: write
-    strategy:
-      matrix:
-        # host-os: ["ubuntu-latest", "macos-13", "macos-14"]
-        host-os: ["ubuntu-latest"]
-        python-version: ["3.11", "3.12", "3.13", "3.14"]
-      fail-fast: false
-
     steps:
       - name: Set env vars
         run: |
@@ -539,29 +582,20 @@ jobs:
       - name: Download wheels from GitHub artifacts
         uses: actions/download-artifact@v8
         with:
-          name: ${{ env.REPOSITORY_NAME }}-${{ matrix.python-version }}-${{ matrix.host-os }}-wheel
+          name: ${{ env.REPOSITORY_NAME }}-3.12-ubuntu-latest-wheel
           path: dist/
-
-      - name: Select distributions to publish
-        run: |
-          mkdir -p publish-dist
-          cp dist/*.whl publish-dist/
-          # Every build includes an sdist; publish it from only one matrix job.
-          if [[ "${{ matrix.python-version }}" == "3.12" ]]; then
-            cp dist/*.tar.gz publish-dist/
-          fi
 
       - name: Publish distributions to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          packages-dir: ./publish-dist/
+          packages-dir: ./dist/
           # Allow retries after a release has been partially or fully uploaded.
           skip-existing: true
 
   publish-docker:
     if: github.event_name == 'release' && github.event.action == 'published' && github.repository == 'EDRIXS/edrixs'
     name: Publish Docker image
-    needs: test
+    needs: [test, artifact-validation]
     permissions:
       contents: read
     uses: ./.github/workflows/docker-build.yml

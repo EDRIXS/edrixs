@@ -14,10 +14,6 @@ calling ``build_op`` or ``get_ops``:
   problems, reference calculations, and pedagogy.
 * ``'scipy'`` builds SciPy CSR matrices and uses LOBPCG, Lanczos, and GMRES.
   It is the default backend.
-* ``'fortran'`` uses the native MPI solvers and communicates through files in
-  the current working directory.  We provide the function
-  :func:`edrixs.get_ops_disk <edrixs.solvers.get_ops_disk>` to load the setup
-  from disk if desired.
 * ``'petsc'`` uses distributed PETSc matrices, SLEPc eigensolvers, and PETSc
   Krylov solvers.  It is intended for larger Hilbert spaces and MPI runs.
 
@@ -47,9 +43,6 @@ they are callables (functions you can call with no arguments), also called
 a fresh matrix. This lets the backend release large matrices and reconstruct
 them later. PETSc offers a memory-versus-computation choice through
 ``matrix_lifetime``; see :doc:`backends/petsc`.
-
-Fortran instead uses handles to solver input files. Pass those handles to the
-same solver functions; see :doc:`backends/fortran` for its file-based workflow.
 
 For matrix arithmetic or direct access to matrix methods, call the factory
 explicitly::
@@ -81,17 +74,14 @@ Choose the backend whose solver and matrix settings you need:
 
 * :doc:`backends/scipy`
 * :doc:`backends/dense`
-* :doc:`backends/fortran`
 * :doc:`backends/petsc`
 
 These references apply to the staged ``get_ops`` / ``ed`` / ``xas`` / ``rixs``
-interface.  The legacy ``ed_*_fort``, ``xas_*_fort``, and ``rixs_*_fort``
-functions retain their existing explicit parameters.
+interface.
 
 .. toctree::
    :hidden:
 
    backends/scipy
    backends/dense
-   backends/fortran
    backends/petsc

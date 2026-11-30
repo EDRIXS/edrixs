@@ -8,8 +8,6 @@ and each transition component. ``ed`` and ``rixs`` dispatch using
 factories unchanged. All staged backend solvers require factories.
 Dense, SciPy, and PETSc ED construct all inputs at calculation start.
 PETSc XAS and RIXS accept ``matrix_lifetime`` in ``backend_kws``.
-Fortran disk handles are callable, returning themselves; native Fortran manages
-actual matrix construction.
 
 Call a numerical factory explicitly to obtain a concrete matrix for arithmetic.
 

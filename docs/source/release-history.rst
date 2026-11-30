@@ -6,6 +6,18 @@ This page summarizes the user-visible changes in each tagged release.  See the
 `GitHub releases page <https://github.com/EDRIXS/edrixs/releases>`_ for the
 complete release notes and downloadable artifacts.
 
+Unreleased: Fortran removal
+---------------------------
+
+* Remove the Fortran backend, native extension, file-based solver workflows,
+  and ``ed.x``, ``xas.x``, ``rixs.x``, and ``opavg.x`` executables. Migrate
+  calculations to model constructors and the staged ``get_ops``, ``ed``,
+  ``xas``, and ``rixs`` interface with Dense, SciPy, or PETSc.
+* Distribute a pure-Python EDRIXS package. Linux and macOS users can install
+  complex PETSc/SLEPc through conda-forge; Dense and SciPy also work on Windows.
+  Function backend defaults are unchanged. The conda-forge EDRIXS recipe must
+  be updated separately before it can provide this release.
+
 v0.3.0 (2026-11-29)
 --------------------
 

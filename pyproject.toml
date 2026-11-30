@@ -1,12 +1,33 @@
 [build-system]
-requires = [
-  "setuptools>=42",
-  "wheel",
-  "cmake",
-  "ninja; platform_system!='Windows'",
-  "numpy>=2.0",
-]
+requires = ["setuptools>=77", "setuptools-scm>=8"]
 build-backend = "setuptools.build_meta"
+
+[project]
+name = "edrixs"
+dynamic = ["version"]
+description = "An open source toolkit for simulating RIXS spectra based on ED"
+readme = "README.rst"
+requires-python = ">=3.10"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{name = "Brookhaven National Lab", email = "mdean@bnl.gov"}]
+dependencies = ["numpy>=1.26", "scipy", "numba", "sympy", "matplotlib"]
+
+[project.optional-dependencies]
+docs = ["sphinx", "ipython", "numpydoc", "Pillow", "sphinx-copybutton", "sphinx_rtd_theme", "sphinx-gallery"]
+test = ["pytest"]
+
+[project.urls]
+Homepage = "https://github.com/EDRIXS/edrixs"
+
+[tool.setuptools_scm]
+
+[tool.setuptools.packages.find]
+include = ["edrixs*"]
+exclude = ["edrixs.fortran_backend*"]
+
+[tool.setuptools.package-data]
+edrixs = ["atom_data/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

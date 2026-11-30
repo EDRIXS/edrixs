@@ -18,10 +18,7 @@ def get_spectra_from_poles(poles_dict, omega_mesh, gamma_mesh, temperature):
     Parameters
     ----------
     poles_dict: dict
-        Dict containing information of poles, which are calculated from
-        xas_fsolver and rixs_fsolver.
-        The private Fortran I/O helper ``read_poles_from_file`` constructs
-        this dictionary from native pole files.
+        Dictionary of continued-fraction poles returned by XAS or RIXS.
     omega_mesh: 1d float array
         Energy grid.
     gamma_mesh: 1d float array
@@ -65,8 +62,7 @@ def merge_pole_dicts(list_pole_dict):
     Parameters
     ----------
     list_pole_dict:  list of dict
-        Dict containing information of poles, which are calculated from
-        xas_fsolver and rixs_fsolver.
+        Dictionaries containing pole information to merge.
 
     Returns
     -------

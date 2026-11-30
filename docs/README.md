@@ -1,13 +1,30 @@
 # Building the EDRIXS documentation
 
-The documentation imports the compiled `edrixs.fedrixs` extension. Install the
-package and documentation dependencies before running Sphinx:
+From a source checkout on Linux or macOS, use Pixi to install the documentation
+dependencies and complex PETSc/SLEPc stack and build the HTML:
 
 ```bash
-python -m pip install -r requirements-dev.txt
-python -m pip install .
+pixi run -e docs docs
+```
+
+Sphinx-Gallery reuses unchanged example output. To rerun every gallery example,
+as the release documentation build does, use:
+
+```bash
+pixi run -e docs docs-fresh
+```
+
+Alternatively, in an environment with compatible complex PETSc/SLEPc and MPI,
+install the package's documentation extra and build with Sphinx:
+
+```bash
+python -m pip install '.[docs]'
 bash scripts/build-docs.sh
 ```
+
+Set `EDRIXS_DOCS_RERUN_EXAMPLES=1` when running the script to rerun every
+gallery example. Pixi's docs environment requires Linux or macOS because it
+includes the PETSc feature.
 
 The HTML output is written to `docs/build/html`. To preview it locally, run:
 
@@ -18,6 +35,19 @@ python -m http.server --directory docs/build/html 8000
 and open <http://localhost:8000>. A standalone build displays the installed
 package version. The version dropdown is populated only when the build is part
 of an assembled versioned site.
+
+## Building distributions
+
+Pixi also provides a separate environment for the build and metadata-checking
+frontends:
+
+```bash
+pixi run -e release build-dist
+pixi run -e release check-dist
+```
+
+The build frontend creates an isolated environment for the backend dependencies
+declared in `pyproject.toml`.
 
 ## Published versions
 

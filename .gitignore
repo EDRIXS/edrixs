@@ -83,6 +83,7 @@ examples/notebooks/
 
 # pytest
 .pytest_cache/
+.pixi/
 
 # PyBuilder
 target/

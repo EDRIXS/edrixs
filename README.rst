@@ -54,14 +54,13 @@ If you are using the EDRIXS code to do some studies and would like to publish yo
 
 Usage
 -----
-For Linux and macOS, we recommend installing the released edrixs package with
-Mamba in a separate environment:
+For Linux and macOS, install the published conda-forge package::
 
-  .. code-block:: bash
+    conda create -n edrixs -c conda-forge --strict-channel-priority edrixs
+    conda activate edrixs
 
-     mamba create --name edrixs_env -c conda-forge --strict-channel-priority \
-         edrixs matplotlib
-     conda activate edrixs_env
+The conda-forge release may lag behind the source checkout.
 
-For Windows, we recommend Docker. See https://edrixs.github.io/edrixs for the
-complete installation, verification, requirements, and Docker instructions.
+For a lighter Dense and SciPy installation on Linux, macOS, or Windows, use
+``python -m pip install edrixs`` in a Python virtual environment. See the
+`installation guide <https://edrixs.github.io/edrixs/stable/user/installation.html>`_ for details.
