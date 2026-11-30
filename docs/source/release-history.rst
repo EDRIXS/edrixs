@@ -21,6 +21,7 @@ Unreleased: Fortran removal
   ``write_config``, ``read_poles_from_file``, and ``write_spectrum`` from the
   ``edrixs`` namespace. ``ed_1v1c_py`` with ``verbose > 0`` now writes only
   ``eval_i.dat`` and ``eval_n.dat``.
+* Expose the installed package version as ``edrixs.__version__``.
 
 v0.3.0 (2026-11-29)
 --------------------

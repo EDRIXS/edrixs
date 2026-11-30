@@ -1,3 +1,12 @@
+from importlib.metadata import PackageNotFoundError as _PackageNotFoundError
+from importlib.metadata import version as _version
+
+try:
+    __version__ = _version("edrixs")
+except _PackageNotFoundError:  # running from a source tree without installation
+    __version__ = "0.0.0+unknown"
+del _PackageNotFoundError, _version
+
 from .angular_momentum import *
 from .basis_transform import *
 from .coulomb_utensor import *
