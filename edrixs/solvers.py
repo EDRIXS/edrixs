@@ -544,8 +544,8 @@ def ed_1v1c_py(shell_name, *, shell_level=None, v_soc=None, c_soc=0,
 
         It will be an identity matrix if not provided.
     verbose: int
-        Level of writing data to files. Hopping matrices, Coulomb tensors, eigenvalues
-        will be written if verbose > 0.
+        Level of writing data to files. The eigenvalues (``eval_i.dat`` and
+        ``eval_n.dat``) will be written if verbose > 0.
 
     Returns
     -------

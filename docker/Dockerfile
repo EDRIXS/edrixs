@@ -20,6 +20,11 @@ RUN useradd --create-home --shell /bin/bash mambauser
 COPY --from=build /app/.pixi/envs/container /app/.pixi/envs/container
 COPY --from=build --chmod=0755 /tmp/entrypoint /usr/local/bin/edrixs-entrypoint
 COPY --from=build --chown=mambauser:mambauser /app/examples /home/mambauser/examples
+# Keep the environment usable without the entrypoint (docker exec, Dev
+# Containers, and RUN steps in images built FROM this one).
+ENV CONDA_PREFIX=/app/.pixi/envs/container \
+    PATH=/app/.pixi/envs/container/bin:$PATH \
+    OMPI_MCA_smsc=^cma
 USER mambauser
 WORKDIR /home/mambauser
 ENTRYPOINT ["/usr/local/bin/edrixs-entrypoint"]

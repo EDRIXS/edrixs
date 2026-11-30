@@ -49,7 +49,7 @@ class FockBasis:
     """
     Integer-encoded Fock basis with constant-time state lookup.
 
-    Orbital zero is stored as the least significant bit, as in native Fortran.
+    Orbital zero is stored as the least significant bit.
     Orbital ``i`` has mask ``1 << i``; occupation lists remain in orbital
     order, with orbital zero first.
 

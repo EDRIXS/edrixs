@@ -20682,6 +20682,7 @@ packages:
   - scipy
   - numba
   - sympy
+  - mpmath>=1.1,<1.4
   - matplotlib
   - sphinx ; extra == 'docs'
   - ipython ; extra == 'docs'

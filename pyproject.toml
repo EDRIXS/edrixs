@@ -11,7 +11,15 @@ requires-python = ">=3.10"
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
 authors = [{name = "Brookhaven National Lab", email = "mdean@bnl.gov"}]
-dependencies = ["numpy>=1.26", "scipy", "numba", "sympy", "matplotlib"]
+dependencies = [
+  "numpy>=1.26",
+  "scipy",
+  "numba",
+  "sympy",
+  # SymPy 1.14 uses mpmath APIs deprecated in 1.4; keep in sync with pixi.toml.
+  "mpmath>=1.1,<1.4",
+  "matplotlib",
+]
 
 [project.optional-dependencies]
 docs = ["sphinx", "ipython", "numpydoc", "Pillow", "sphinx-copybutton", "sphinx_rtd_theme", "sphinx-gallery"]
@@ -21,6 +29,7 @@ test = ["pytest"]
 Homepage = "https://github.com/EDRIXS/edrixs"
 
 [tool.setuptools_scm]
+fallback_version = "0.0.0+unknown"
 
 [tool.setuptools.packages.find]
 include = ["edrixs*"]

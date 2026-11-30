@@ -64,8 +64,12 @@ Ready to contribute? Here's how to set up ``edrixs`` for local development.
     $ git clone git@github.com:your_name_here/edrixs.git
     $ cd edrixs
 
-3. Follow the `source-compilation instructions
-   <https://edrixs.github.io/edrixs/user/installation.html#sourceinstall>`_.
+3. Install `Pixi <https://pixi.sh>`_ and create the locked development
+   environment, following the `development instructions
+   <https://edrixs.github.io/edrixs/user/installation.html#pixidev>`_::
+
+    $ pixi install --locked
+    $ pixi run test
 
 4. Create a branch for local development::
 

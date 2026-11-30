@@ -41,6 +41,8 @@ With the environment activated, check that EDRIXS can read its atomic data::
 
     python -c "import edrixs; edrixs.get_atom_data('Ni', '3d', 8); print('EDRIXS OK')"
 
+.. _pixidev:
+
 Development with Pixi
 ---------------------
 

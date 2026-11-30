@@ -7,8 +7,10 @@ EDRIXS and docker
 Run EDRIXS in a docker container
 --------------------------------
 
-To make life easier, we have built a Docker image based on Ubuntu Linux 24.04
-for EDRIXS, so you do not need to install its compiler toolchain yourself.
+To make life easier, we publish a Docker image containing EDRIXS, OpenMPI,
+complex PETSc/SLEPc, IPython, and JupyterLab from a locked conda-forge
+environment, so you do not need to install them yourself. The container runs
+as the unprivileged user ``mambauser``.
 The image is published for both AMD64 and ARM64 systems.
 The ``latest`` tag tracks the latest stable release. For reproducible work,
 pin a release tag such as ``edrixs/edrixs:v0.1.3``.
@@ -27,7 +29,7 @@ Follow these steps to use the docker image:
           working_dir: /home/rixs
           ports:
             - 8888:8888
-          command: "jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root"
+          command: "jupyter lab --ip=0.0.0.0 --port=8888 --no-browser"
       edrixs-ipython:
           image: edrixs/edrixs
           volumes:
