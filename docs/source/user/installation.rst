@@ -37,25 +37,11 @@ Use ``backend='petsc'`` when building operators for the PETSc backend.
 Lighter pip installation without PETSc
 --------------------------------------
 
-For a lighter installation on Linux or macOS::
-
-    python3 -m venv .venv
-    source .venv/bin/activate
-    python -m pip install edrixs
-
 On Windows, in PowerShell::
 
     py -m venv .venv
     .venv\Scripts\Activate.ps1
     python -m pip install edrixs
-
-Verify the installation
------------------------
-
-After a conda or pip installation, activate the environment and check that
-EDRIXS can read its atomic data::
-
-    python -c "import edrixs; edrixs.get_atom_data('Ni', '3d', 8); print('EDRIXS OK')"
 
 .. _pixidev:
 
