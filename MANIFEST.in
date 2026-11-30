@@ -1,6 +1,0 @@
-include AUTHORS.rst
-include CONTRIBUTING.rst
-include requirements.txt
-
-recursive-include docs *.rst conf.py Makefile make.bat
-include docs/source/_ext/backend_options_directive.py

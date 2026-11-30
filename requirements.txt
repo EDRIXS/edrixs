@@ -1,3 +1,0 @@
-# Install from the checkout; runtime dependencies are defined in pyproject.toml.
-# Run pip from the repository root: '.' resolves against the current directory.
-.

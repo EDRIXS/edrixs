@@ -10,8 +10,7 @@ repos:
         exclude: ^docs/
       - id: trailing-whitespace
         exclude: ^docs/
-  - repo: https://github.com/PyCQA/flake8.git
-    rev: 7.5.0
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.4
     hooks:
-      - id: flake8
-        exclude: ^examples/
+      - id: ruff-check

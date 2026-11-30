@@ -45,3 +45,18 @@ markers = [
   "integration: marks tests that exercise integration between solver components",
   "parallel: check that starts multiple worker processes",
 ]
+
+[tool.ruff]
+line-length = 115
+extend-exclude = ["docs/source/auto_examples", "docs/source/conf.py", "examples"]
+# Apply the excludes to files that pre-commit passes explicitly.
+force-exclude = true
+
+[tool.ruff.lint]
+# pycodestyle errors and warnings plus Pyflakes, matching the previous flake8 checks.
+select = ["E", "W", "F"]
+# ``l`` is the conventional name for orbital angular momentum.
+ignore = ["E741"]
+
+[tool.ruff.lint.per-file-ignores]
+"edrixs/__init__.py" = ["F401", "F403"]

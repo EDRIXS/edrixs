@@ -1,5 +1,0 @@
-[flake8]
-exclude = .git,.pixi,__pycache__,build,dist,docs/source/auto_examples,docs/source/conf.py,examples/
-max-line-length = 115
-per-file-ignores =
-    edrixs/__init__.py: F401, F403
