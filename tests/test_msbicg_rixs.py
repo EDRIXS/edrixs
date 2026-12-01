@@ -4,19 +4,20 @@ import pytest
 from numpy.testing import assert_allclose
 
 import edrixs
-from edrixs.msbicg_backend.options import validate_options
+from edrixs.petsc_backend.msbicg_options import validate_options
 from operator_factories import operator_factory, operator_factories
 from test_rixs_solve_reuse import problem
 
 
 def test_options_and_operator_validation():
     assert validate_options('rixs', {'seed': 0, 'batch_size': 3}) == {'seed': 0, 'batch_size': 3}
-    for bad in ({'unknown': 1}, {'batch_size': 0}, {'linsys_tol': 1},
+    assert validate_options('rixs', {'linsys_tol': 2.}) == {'linsys_tol': 2.}
+    for bad in ({'unknown': 1}, {'batch_size': 0}, {'linsys_tol': 0},
                 {'mode': 'bad'}, {'diagnostics': ()}, {'max_reseeds': -1}):
         with pytest.raises((TypeError, ValueError)):
             validate_options('rixs', bad)
     with pytest.raises(ValueError, match='petsc'):
-        edrixs.rixs_msbicg([], [], None, None, [], [], [])
+        edrixs.rixs([], [], None, None, [], [], [], method='msbicg')
 
 
 @pytest.mark.parametrize('skip_gs', [False, True])
@@ -24,6 +25,7 @@ def test_options_and_operator_validation():
 def test_msbicg_matches_petsc(skip_gs, batch):
     PETSc = pytest.importorskip('petsc4py.PETSc')
     energies, vectors, hi, hn, transitions, ominc, eloss = problem(3)
+    ominc = [*ominc, 2.4]  # Include a partial final batch when batch_size=2.
     objects = []
 
     def matrix(array):
@@ -49,15 +51,17 @@ def test_msbicg_matches_petsc(skip_gs, batch):
         args = (energies, states, operator_factory(initial, 'petsc'),
                 operator_factory(intermediate, 'petsc'), operator_factories(ops, 'petsc'),
                 ominc, eloss)
-        opts = dict(gamma_c=[.125, .25], gamma_f=np.full(len(eloss), .05),
+        opts = dict(gamma_c=[.125, .25, .2], gamma_f=np.full(len(eloss), .05),
                     pol_type=[('left', 0., 'right', 0.), ('left', 0., 'linear', .4)],
                     temperature=3000., skip_gs=skip_gs, return_poles=True)
         diagnostics = []
-        actual, poles = edrixs.rixs_msbicg(
-            *args, **opts, backend_kws={'nkryl': 4, 'batch_size': batch,
-                                        'linsys_tol': 1e-12, 'diagnostics': diagnostics})
+        actual, poles = edrixs.rixs(
+            *args, **opts, method='msbicg',
+            backend_kws={'nkryl': 4, 'batch_size': batch, 'linsys_tol': 1e-12,
+                         'diagnostics': diagnostics})
         expected, expected_poles = edrixs.rixs(
-            *args, **opts, backend_kws={'nkryl': 4, 'linsys_tol': 1e-12, 'ksp_type': 'gmres'})
+            *args, **opts, method='pminres' if batch == 1 else 'gmres',
+            backend_kws={'nkryl': 4, 'linsys_tol': 1e-12})
         assert_allclose(actual, expected, rtol=1e-8, atol=1e-9)
         assert len(poles) == len(expected_poles) == len(ominc)
         for incident, channels in enumerate(poles):
@@ -65,12 +69,55 @@ def test_msbicg_matches_petsc(skip_gs, batch):
                 reconstructed = edrixs.get_spectra_from_poles(
                     pole, eloss, np.full(len(eloss), .05), 3000.)
                 assert_allclose(reconstructed, actual[incident, :, channel], rtol=1e-8, atol=1e-9)
-        assert diagnostics and max(d['max_true_relative'] for d in diagnostics) < 1e-12
+        assert diagnostics and max(d['max_true_absolute'] for d in diagnostics) < 1e-12
         with pytest.raises(ValueError, match='gamma_c'):
-            edrixs.rixs_msbicg(*args, gamma_c=0)
+            edrixs.rixs(*args, method='msbicg', gamma_c=0)
         with pytest.raises(RuntimeError, match='residual'):
-            edrixs.rixs_msbicg(*args, backend_kws={'linsys_maxiter': 1,
-                               'max_reseeds': 0, 'linsys_tol': 1e-14})
+            edrixs.rixs(*args, method='msbicg',
+                        backend_kws={'linsys_maxiter': 1, 'max_reseeds': 0, 'linsys_tol': 1e-14})
+        with pytest.raises(ValueError, match='Conflicting'):
+            edrixs.rixs(*args, method='msbicg', backend_kws={'ksp_type': 'gmres'})
     finally:
         for obj in reversed(objects):
             obj.destroy()
+
+
+def test_absolute_residual_and_independent_lanczos_columns():
+    PETSc = pytest.importorskip('petsc4py.PETSc')
+    from edrixs.petsc_backend.batched_lanczos import batched_lanczos_distributed
+    from edrixs.petsc_backend.msbicg import DistributedOps, column, solve_distributed
+
+    diagonal = np.array([1., 2., 4., 8.])
+    h = PETSc.Mat().createAIJ((4, 4), comm=PETSc.COMM_WORLD)
+    h.setUp()
+    lo, hi = h.getOwnershipRange()
+    for row in range(lo, hi):
+        h[row, row] = diagonal[row]
+    h.assemble()
+    ops = DistributedOps(h)
+    try:
+        shifts = np.array([1j, 2+1j])
+        for scale, atol in [(0, 1.), (.25, 1.), (.25, 1e-10), (100., 1e-8)]:
+            b = np.full(hi - lo, scale, dtype=complex)
+            result = solve_distributed(ops, b, shifts, real_h=True, atol=atol)
+            for j, z in enumerate(shifts):
+                residual = ops.norm(b - (z - diagonal[lo:hi]) * result.values[:, j])
+                assert residual <= atol
+                assert_allclose(result.true_absolute[j], residual, atol=1e-12)
+            if 2 * scale <= atol:
+                assert result.iterations == 0
+        # Relative residual after one iteration is below one for this shift,
+        # while the absolute residual of the scaled source still exceeds one.
+        with pytest.raises(RuntimeError, match='residual'):
+            solve_distributed(ops, b, [10j], real_h=True, atol=1., maxiter=1, max_reseeds=1)
+        seeds = np.column_stack((np.arange(lo, hi) == 0, np.ones(hi - lo), np.zeros(hi - lo)))
+        with ops.block(3) as block:
+            for i in range(3):
+                with column(block, i) as vec:
+                    vec.getArray()[:] = seeds[:, i]
+            _, _, lengths, weights = batched_lanczos_distributed(ops, block, 4)
+        assert list(lengths) == [1, 4, 1]
+        assert weights[2] == 0
+    finally:
+        ops.destroy()
+        h.destroy()

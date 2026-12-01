@@ -7,25 +7,20 @@ Solves, for a whole family of complex energies ``z_k`` at once,
 where ``H`` is a Hermitian PETSc ``Mat`` (AIJ, possibly distributed over MPI)
 and ``b`` is given by the local rows of a PETSc ``Vec``.
 
-* every vector is stored as this process's rows (a NumPy array); all vector
-  updates are local and done in place with BLAS ``zaxpy``/``zscal``;
-* every global scalar (dot products, norms, maxima) is formed by gathering the
-  per-process partial values on rank 0, adding them in rank order and
-  broadcasting the result, so every process gets bitwise-identical scalars and
-  takes the same branches;
-* products with ``H`` go through PETSc (``MatMult`` for one vector, ``MatMatMult``
-  with a dense block for many).
+Shift-dependent vectors are stored in SLEPc basis-vector blocks.
+The seed recurrence uses local arrays and global scalar reductions.
 
 Reference: P. Sharma, L. Xu, F. Xue and Y. Wang, Phys. Rev. B 112, 115113 (2025).
 """
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from math import isfinite
 from types import SimpleNamespace
 
 import numpy as np
-from scipy.linalg.blas import zaxpy as _zaxpy, zscal as _zscal
+from slepc4py import SLEPc
 
 FLOATMIN = np.finfo(np.float64).tiny    # tiny positive lower bound in denominator checks
 EPS = np.finfo(np.float64).eps          # detects an exhausted seed residual
@@ -46,8 +41,6 @@ class DistributedOps:
     """Global operations for vectors held as local rows of the layout of ``H``."""
 
     def __init__(self, H):
-        from petsc4py import PETSc
-        self._PETSc = PETSc
         self.H = H
         self.comm = H.getComm()
         self.size = self.comm.getSize()
@@ -57,30 +50,26 @@ class DistributedOps:
         self.y = H.createVecLeft()
         self.nlocal = self.x.getLocalSize()
         self.nglobal = self.x.getSize()
-        self._matmat_ok = True
 
     def destroy(self):
         self.x.destroy()
         self.y.destroy()
 
     def allsum(self, partials):
-        partials = np.atleast_1d(np.asarray(partials))
+        partials = np.ascontiguousarray(partials)
         if self.mpi is None:
             return partials
-        gathered = self.mpi.gather(partials, root=0)
-        total = None
-        if self.rank == 0:
-            total = gathered[0].copy()
-            for part in gathered[1:]:
-                total = total + part
-        return self.mpi.bcast(total, root=0)
+        total = np.empty_like(partials)
+        self.mpi.Allreduce(partials, total)
+        return total
 
     def allmax(self, value):
-        value = float(value)
         if self.mpi is None:
-            return value
-        gathered = self.mpi.gather(value, root=0)
-        return self.mpi.bcast(max(gathered) if self.rank == 0 else None, root=0)
+            return float(value)
+        from mpi4py import MPI
+        total = np.empty(1)
+        self.mpi.Allreduce(np.array([value], dtype=float), total, op=MPI.MAX)
+        return float(total[0])
 
     def dot(self, x, y):                      # x^dagger y
         return complex(self.allsum(np.vdot(x, y))[0])
@@ -91,43 +80,30 @@ class DistributedOps:
     def norm(self, x):
         return float(np.sqrt(self.allsum(np.vdot(x, x).real)[0]))
 
-    def col_dots(self, X, Y):                 # column-wise X[:, j]^dagger Y[:, j]
-        return self.allsum(np.einsum('ij,ij->j', X.conj(), Y))
-
-    def col_norms(self, X):
-        return np.sqrt(self.allsum(np.einsum('ij,ij->j', X.conj(), X).real).real)
-
-    # --- products with H -----------------------------------------------------
     def matvec(self, p):
         self.x.setArray(p)
         self.H.mult(self.x, self.y)
         return self.y.getArray(readonly=True).copy()
 
-    def matmat(self, X):
-        """``H @ X`` for a local block ``X`` (nlocal x k): one MatMatMult."""
-        k = X.shape[1]
-        if k == 0:
-            return np.zeros_like(X)
-        if self._matmat_ok:
-            PETSc = self._PETSc
-            block = np.asfortranarray(X, dtype=PETSc.ScalarType)
-            Xm = Ym = None
-            try:
-                Xm = PETSc.Mat().createDense(((self.nlocal, self.nglobal), (PETSc.DECIDE, k)),
-                                             array=block, comm=self.comm)
-                Ym = self.H.matMult(Xm)
-                return np.array(Ym.getDenseArray(), dtype=complex, order='F', copy=True)
-            except Exception:
-                # Matrix types without MatMatMult support: fall back to MatMult per column.
-                self._matmat_ok = False
-            finally:
-                for M in (Xm, Ym):
-                    if M is not None:
-                        M.destroy()
-        Y = np.empty_like(X, order='F')
-        for j in range(k):
-            Y[:, j] = self.matvec(X[:, j])
-        return Y
+    @contextmanager
+    def block(self, width):
+        """Allocate a distributed BV with the Hamiltonian's vector layout."""
+        bv = SLEPc.BV().create(comm=self.comm)
+        try:
+            bv.setType(SLEPc.BV.Type.MAT)
+            bv.setSizesFromVec(self.x, width)
+            yield bv
+        finally:
+            bv.destroy()
+
+
+@contextmanager
+def column(bv, index):
+    vec = bv.getColumn(index)
+    try:
+        yield vec
+    finally:
+        bv.restoreColumn(index, vec)
 
 
 # check to see if the Hamiltonian is suitable for msbicg algorithm
@@ -164,9 +140,9 @@ def _select_mode(real_h, b, ops, mode):
     return ('cocg' if real_h and real_b else 'bicg') if mode == 'auto' else mode
 
 
-def _ms_pass(ops, b, z, *, seed=1, mode='bicg', rtol=1e-6, maxiter=1000, breakdown_tol=1e-14):
+def _ms_pass(ops, b, z, values, directions, *, seed=1, mode='bicg', atol=1e-6, maxiter=1000, breakdown_tol=1e-14):
     """One MSBiCG pass (full-vector mode): vectors are local rows, scalars global."""
-    ns, n = len(z), len(b)
+    ns = len(z)
     r, p = b.copy(), b.copy()
     empty = np.zeros(0, complex)
     rt, pt = (b.copy(), b.copy()) if mode == 'bicg' else (empty, empty)
@@ -174,9 +150,12 @@ def _ms_pass(ops, b, z, *, seed=1, mode='bicg', rtol=1e-6, maxiter=1000, breakdo
 
     c, q = np.ones(ns, complex), np.ones(ns, complex)
     active = np.ones(ns, bool)
-    est = np.ones(ns, float)
-    values = np.zeros((n, ns), complex, order='F')
-    directions = np.asfortranarray(np.repeat(b[:, None], ns, axis=1))
+    est = np.full(ns, ops.norm(b))
+    ops.x.setArray(b)
+    for j in range(ns):
+        with column(values, j) as x:
+            x.set(0)
+        directions.insertVec(j, ops.x)
 
     bn = ops.norm(b)
     aprev, bprev = 1.0 + 0j, 0.0 + 0j
@@ -233,20 +212,20 @@ def _ms_pass(ops, b, z, *, seed=1, mode='bicg', rtol=1e-6, maxiter=1000, breakdo
                 est[k[bad]] = np.inf
                 good = ~bad
                 k, ratio, cn, ak, bk = k[good], ratio[good], cn[good], ak[good], bk[good]
-            # In-place BLAS updates of the local rows (columns are contiguous, order='F').
+            ops.x.setArray(wr)
             for j, kk in enumerate(k):
-                pk = directions[:, kk]
-                _zaxpy(pk, values[:, kk], a=ak[j])        # x_k += a_k p_k
-                _zscal(bk[j], pk)                         # p_k = b_k p_k
-                _zaxpy(wr, pk, a=cn[j])                   # + c_k r
+                with column(directions, kk) as pk, column(values, kk) as xk:
+                    xk.axpy(ak[j], pk)
+                    pk.scale(bk[j])
+                    pk.axpy(cn[j], ops.x)
             c[k], q[k] = cn, ratio
-            new_est = np.abs(cn) * rnorm / bn
+            new_est = np.abs(cn) * rnorm
             new_est[~np.isfinite(new_est)] = np.inf
             est[k] = new_est
-            active[k[new_est <= rtol]] = False
+            active[k[new_est <= atol]] = False
             iterations = iteration
             if not np.any(active):
-                status = "estimated_converged" if np.all(est <= rtol) else "shift_breakdown"
+                status = "estimated_converged" if np.all(est <= atol) else "shift_breakdown"
                 break
             if rnorm <= EPS * bn:
                 status = "seed_exhausted"
@@ -257,24 +236,24 @@ def _ms_pass(ops, b, z, *, seed=1, mode='bicg', rtol=1e-6, maxiter=1000, breakdo
                 rt = rtn
             r, rho = rn, rhonew
             aprev, bprev = alpha, beta
-    return SimpleNamespace(values=values, estimated=est, iterations=iterations,
+    return SimpleNamespace(estimated=est, iterations=iterations,
                            matvecs=matvecs, status=status)
 
 
-def solve_distributed(ops, b, shifts, *, real_h, seed=0, mode='auto', rtol=1e-10,
+def solve_distributed(ops, b, shifts, *, real_h, seed=0, mode='auto', atol=1e-10,
                       maxiter=3000, max_reseeds=5, breakdown_tol=1e-14):
     """MSBiCG with reseeding for the local rows ``b`` of a distributed source.
 
-    Every shift is accepted only on its recomputed TRUE relative residual
-    ``||b - (z_k I - H) x_k|| / ||b|| <= rtol``. Returns local solution rows in
+    Every shift is accepted only on its recomputed true absolute residual
+    ``||b - (z_k I - H) x_k|| <= atol``. Returns local solution rows in
     ``result.values`` (one column per shift).
     """
     b = np.asarray(b, dtype=complex).reshape(-1)
     z = np.asarray(shifts, dtype=complex).reshape(-1)
     if not (len(z) > 0 and np.all(np.isfinite(z)) and np.all(np.imag(z) > 0)):
         raise ValueError("shifts must be finite, nonempty, with Im(z)>0")
-    if not 0 < rtol < 1:
-        raise ValueError("require 0<rtol<1")
+    if not np.isfinite(atol) or atol <= 0:
+        raise ValueError("atol must be finite and positive")
     if not (maxiter > 0 and max_reseeds >= 0):
         raise ValueError("invalid iteration/reseed limits")
     if not 0 <= seed <= len(z):
@@ -285,38 +264,43 @@ def solve_distributed(ops, b, shifts, *, real_h, seed=0, mode='auto', rtol=1e-10
     estimates, residuals = np.full(ns, np.inf), np.full(ns, np.inf)
     passes, iterations, matvecs = [], 0, 0
     bn = ops.norm(b)
-    if bn == 0:
-        return SimpleNamespace(values=values, estimated=np.zeros(ns), true_relative=np.zeros(ns),
+    if bn <= atol:
+        return SimpleNamespace(values=values, estimated=np.full(ns, bn), true_absolute=np.full(ns, bn),
                                iterations=0, matvecs=0, mode=selected, passes=passes,
                                acceptance="true_residual")
     for attempt in range(0, max_reseeds + 1):
-        unresolved = np.flatnonzero(residuals > rtol)
+        unresolved = np.flatnonzero(residuals > atol)
         if len(unresolved) == 0:
             break
         local_seed = ((-(-len(unresolved) // 2) if seed == 0 else seed) if attempt == 0
                       else int(np.argmax(residuals[unresolved])) + 1)
-        pass_ = _ms_pass(ops, b, z[unresolved], seed=local_seed, mode=selected,
-                         rtol=0.1 * rtol, maxiter=maxiter, breakdown_tol=breakdown_tol)
-        values[:, unresolved] = pass_.values
+        width = len(unresolved)
+        with ops.block(width) as X, ops.block(width) as work:
+            pass_ = _ms_pass(ops, b, z[unresolved], X, work, seed=local_seed,
+                             mode=selected, atol=0.1 * atol, maxiter=maxiter,
+                             breakdown_tol=breakdown_tol)
+            X.matMult(ops.H, work)
+            ops.x.setArray(b)
+            true = np.empty(width)
+            for j, index in enumerate(unresolved):
+                with column(work, j) as residual, column(X, j) as solution:
+                    values[:, index] = solution.getArray(readonly=True)
+                    residual.axpy(-z[index], solution)
+                    residual.axpy(1, ops.x)
+                true[j] = work.normColumn(j)
         estimates[unresolved] = pass_.estimated
         iterations += pass_.iterations
         matvecs += pass_.matvecs
-        # True residuals of all shifts of the pass with ONE H x block product.
-        X = pass_.values
-        with np.errstate(all='ignore'):
-            R = ops.matmat(X) - X * z[unresolved]
-            R += b[:, None]
-            true = ops.col_norms(R) / bn
         true[~np.isfinite(true)] = np.inf
         residuals[unresolved] = true
         matvecs += len(unresolved)
         passes.append({"attempt": attempt, "seed_index": int(unresolved[local_seed - 1]) + 1,
                        "nshifts": len(unresolved), "iterations": pass_.iterations,
                        "recurrence_matvecs": pass_.matvecs, "status": pass_.status})
-    if not np.all(residuals <= rtol):
+    if not np.all(residuals <= atol):
         raise RuntimeError(
-            "MSBiCG failed true residual acceptance: worst={}, rtol={}; passes={}".format(
-                np.max(residuals), rtol, passes))
-    return SimpleNamespace(values=values, estimated=estimates, true_relative=residuals,
+            "MSBiCG failed true residual acceptance: worst={}, atol={}; passes={}".format(
+                np.max(residuals), atol, passes))
+    return SimpleNamespace(values=values, estimated=estimates, true_absolute=residuals,
                            iterations=iterations, matvecs=matvecs, mode=selected,
                            passes=passes, acceptance="true_residual")

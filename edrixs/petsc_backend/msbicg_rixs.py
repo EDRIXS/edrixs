@@ -5,20 +5,18 @@ from __future__ import annotations
 import numpy as np
 
 from .._solvers_helpers import _expand_broadening, _group_rixs_incoming
-from ..petsc_backend.petsc_backend import (
-    _rixs_polarization_vectors,
-)
+from .petsc_backend import _rixs_polarization_vectors
 from ..utils import boltz_dist
 from .batched_lanczos import batched_lanczos_distributed, continued_fraction_spectra
-from .msbicg import DistributedOps, matrix_checks, solve_distributed
-from .options import OPTIONS, validate_options
+from .msbicg import DistributedOps, column, matrix_checks, solve_distributed
+from .msbicg_options import OPTIONS, validate_options
 
 __all__ = ['rixs_msbicg_petsc']
 
 # backend_kws name -> keyword of solve_distributed
 _SOLVER_KEYS = {
     'mode': 'mode',
-    'linsys_tol': 'rtol',
+    'linsys_tol': 'atol',
     'linsys_maxiter': 'maxiter',
     'max_reseeds': 'max_reseeds',
     'breakdown_tol': 'breakdown_tol',
@@ -34,10 +32,10 @@ def _defaults(operation, backend_kws):
 def _record(result, **fields):
     """One diagnostics dictionary per MSBiCG recurrence (format of the SciPy backend)."""
     d = {'mode': result.mode, 'iterations': result.iterations, 'matvecs': result.matvecs,
-         'acceptance': result.acceptance, 'max_estimated': float(np.max(result.estimated)),
-         'passes': result.passes, 'estimated': result.estimated.tolist(),
-         'true_relative': result.true_relative.tolist(),
-         'max_true_relative': float(np.max(result.true_relative))}
+         'acceptance': result.acceptance, 'max_estimated_absolute': float(np.max(result.estimated)),
+         'passes': result.passes, 'estimated_absolute': result.estimated.tolist(),
+         'true_absolute': result.true_absolute.tolist(),
+         'max_true_absolute': float(np.max(result.true_absolute))}
     d.update(fields)
     return d
 
@@ -55,7 +53,7 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
     list of PETSc ``Vec`` returned by ``ed``).
 
     backend_kws
-        MSBiCG controls ``mode``, ``linsys_tol`` (relative true residual of
+        MSBiCG controls ``mode``, ``linsys_tol`` (absolute true residual of
         every intermediate state), ``linsys_maxiter`` (iterations per pass),
         ``max_reseeds``, ``seed``, ``breakdown_tol`` and ``batch_size``;
         ``nkryl``, the maximum Krylov dimension of the batched energy-loss
@@ -63,6 +61,8 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
         recurrence.
         ``gamma_c`` must be positive.
     """
+    if any(getattr(op, 'backend', None) != 'petsc' for op in (hmat_i, hmat_n, *trans_op)):
+        raise ValueError("msbicg requires operators built with backend='petsc'")
     kws = _defaults('rixs', backend_kws)
     batch = kws['batch_size']
     nkryl = kws['nkryl']
@@ -127,8 +127,6 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
                 term_i = centered_i.createVecRight()
             return ops_i
 
-        gs_local = [vec.getArray(readonly=True).copy() for vec in evec_i] if skip_gs else []
-
         for ig in range(num_gs):
             energy = relative_evals[ig]
             for igroup, (polvec_i, channels) in enumerate(incoming_groups):
@@ -172,41 +170,33 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
                                 incoming_group=igroup, incident_start=lo))
 
                     for ip, polvec_f in channels:
-                        # Emission for every incident energy of the batch: S[:, j] = D_out' x_j.
-                        S = None
                         if X is not None:
                             fops = final_ops()
-                            S = np.zeros((fops.nlocal, hi - lo), complex, order='F')
-                            for j in range(hi - lo):
-                                sol.setArray(X[:, j])
-                                for index, coefficient in enumerate(np.conj(polvec_f)):
-                                    if coefficient == 0:
-                                        continue
-                                    transition(index).multHermitian(sol, term_i)
-                                    S[:, j] += coefficient * term_i.getArray(readonly=True)
-                            if skip_gs:
-                                for g in gs_local:
-                                    S -= np.outer(g, fops.allsum(g.conj() @ S))
-                        seed_norms = fops.col_norms(S) if S is not None else np.zeros(hi - lo)
-                        nonzero = np.flatnonzero(seed_norms)
-
-                        # Energy loss: one batched Lanczos for every nonzero seed of the batch.
-                        coefficients = {}
-                        if len(nonzero):
-                            alphas, betas, npoles, norms = batched_lanczos_distributed(
-                                fops, S[:, nonzero], nkryl)
+                            with fops.block(hi - lo) as seeds:
+                                for j in range(hi - lo):
+                                    sol.setArray(X[:, j])
+                                    with column(seeds, j) as seed_vec:
+                                        seed_vec.set(0)
+                                        for index, coefficient in enumerate(np.conj(polvec_f)):
+                                            if coefficient != 0:
+                                                transition(index).multHermitian(sol, term_i)
+                                                seed_vec.axpy(coefficient, term_i)
+                                        if skip_gs:
+                                            for g in evec_i:
+                                                seed_vec.axpy(-seed_vec.dot(g), g)
+                                alphas, betas, npoles, norms = batched_lanczos_distributed(
+                                    fops, seeds, nkryl)
                             spectra = continued_fraction_spectra(
                                 alphas, betas, npoles, norms, eloss + 1j * gamma_final + energy)
-                            spectrum[lo + nonzero, :, ip] += weights[ig] * spectra
-                            coefficients = {
-                                int(col): (alphas[row, :npoles[row]],
-                                           betas[row, :npoles[row] - 1], norms[row])
-                                for row, col in enumerate(nonzero)}
+                            spectrum[lo:hi, :, ip] += weights[ig] * spectra
                         if return_poles:
                             for j in range(hi - lo):
-                                a_, b_, n_ = coefficients.get(
-                                    j, (np.array([0.0]), np.array([]), 0.0))
-                                _append(poles_all[lo + j][ip], energy, a_, b_, n_)
+                                if X is None:
+                                    _append(poles_all[lo + j][ip], energy, np.zeros(1), np.empty(0), 0.)
+                                else:
+                                    count = npoles[j]
+                                    _append(poles_all[lo + j][ip], energy, alphas[j, :count],
+                                            betas[j, :count - 1], norms[j])
 
         if return_poles:
             for incident_poles in poles_all:

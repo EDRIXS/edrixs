@@ -75,28 +75,36 @@ options documented below.
 MSBiCG RIXS with PETSc operators
 ================================
 
-For a batch of incident energies, :func:`edrixs.rixs_msbicg <edrixs.solvers.rixs_msbicg>` shares a
-multi-shift solve and uses batched Lanczos for the energy-loss spectrum. Build
-operators with ``backend='petsc'`` and obtain eigenvectors with ``ed``. All MPI
-ranks participate. Physical arguments and output match ``rixs``; ``gamma_c``
-must be positive::
+Use the ``method`` argument of :func:`edrixs.solvers.rixs` to select the
+intermediate solver for PETSc operators. Shifted PMINRES is the default.
+MSBiCG shares a solve across incident energies and uses SLEPc basis vectors
+for the batched final-state Lanczos calculation. All ranks participate and
+MSBiCG requires positive core-hole broadening (``gamma_c``)::
 
-    spectrum = edrixs.rixs_msbicg(
-        eval_i, evec_i, hmat_i, hmat_n, trans_ops, ominc, eloss,
-        backend_kws={'batch_size': 16, 'linsys_tol': 1e-10})
+    args = (eval_i, evec_i, hmat_i, hmat_n, trans_ops, ominc, eloss)
+    spectrum = edrixs.rixs(*args, method='pminres')
+    spectrum = edrixs.rixs(*args, method='msbicg',
+                           backend_kws={'batch_size': 16, 'linsys_tol': 1e-10})
 
-The validated ``backend_kws`` are:
+For MSBiCG, ``linsys_tol`` (default ``1e-10``) bounds the absolute Euclidean
+norm of the recomputed residual for **each** shifted system.
+``linsys_maxiter`` (2000) limits iterations per pass and ``nkryl`` (200)
+limits the final-state Lanczos dimension. Increasing ``batch_size`` (16)
+shares the seed recurrence across more energies and increases vector memory
+in proportion to the batch width.
 
-* ``mode`` (``'auto'``): ``'auto'``, ``'bicg'``, or ``'cocg'``. COCG requires a real symmetric Hamiltonian and real source.
-* ``linsys_tol`` (``1e-10``): maximum relative true residual for every shifted system; unlike PETSc RIXS, this is relative.
-* ``linsys_maxiter`` (``2000``): maximum iterations per pass; ``max_reseeds`` (``5``) limits additional passes.
-* ``seed`` (``0``): zero chooses the middle shift; a positive value is a one-based position, clamped for short batches.
-* ``breakdown_tol`` (``1e-14``): relative threshold for unsafe recurrence denominators.
-* ``batch_size`` (``16``): incident energies per solve; larger batches need more memory.
-* ``nkryl`` (``200``): maximum final-state Lanczos dimension.
-* ``diagnostics`` (``None``): optionally pass a list to receive a record for each solve, including iterations, passes, and true residuals.
+Advanced MSBiCG options
+-----------------------
 
-Unconverged intermediate systems raise ``RuntimeError``.
+* ``mode`` defaults to ``'auto'``; explicit choices are ``'bicg'`` and ``'cocg'``.
+  COCG requires a real symmetric Hamiltonian and a real source.
+* ``max_reseeds`` (5) limits additional passes on unresolved shifts.
+  Failure to meet the absolute tolerance raises ``RuntimeError``.
+* ``seed`` (0) chooses the middle shift. A positive value selects a one-based
+  position, clamped for a shorter final batch.
+* ``breakdown_tol`` (1e-14) is the relative threshold for unsafe recurrence denominators.
+* Pass a list as ``diagnostics`` to collect iteration counts, passes and absolute
+  residual norms (``estimated_absolute`` and ``true_absolute``) per solve.
 
 .. _backend-options:
 

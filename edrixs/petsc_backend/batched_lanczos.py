@@ -1,11 +1,9 @@
 """Batched energy-loss Lanczos on PETSc matrices (the RIXS final-state solver of
-``rixs_msbicg``).
+``rixs(method="msbicg")``).
 
 The final-state Hamiltonian ``H_i`` is the same for every incident energy; only
 the emitted seed ``s(omega)`` changes. Every seed of an incident batch is
-advanced in the same loop, and each step is ONE PETSc ``MatMatMult`` of ``H_i``
-with a dense block holding all seeds (instead of one ``MatMult`` per seed and
-per step).
+advanced in the same loop, using one SLEPc ``BV.matMult`` call per step.
 
 Every column is still an independent Lanczos run with its own alpha and beta.
 The recurrence and the lucky-breakdown rule follow
@@ -19,20 +17,22 @@ from __future__ import annotations
 
 import numpy as np
 
+from .msbicg import column
+
 
 __all__ = ['batched_lanczos_distributed', 'continued_fraction_spectra']
 
 
-def batched_lanczos_distributed(ops, S, m):
-    """Independent Lanczos runs of ``ops.H`` for every column of the local block ``S``.
+def batched_lanczos_distributed(ops, seeds, m):
+    """Independent Lanczos runs of ``ops.H`` for every column of ``seeds``.
 
     Parameters
     ----------
     ops : DistributedOps
         Operations for the (centered) final-state Hamiltonian ``ops.H``.
-    S : (nlocal, k) complex array
-        Local rows of the seed vectors, one per column; every column must have
-        nonzero global norm.
+    seeds : SLEPc.BV
+        Distributed seeds, overwritten during iteration. A zero seed
+        produces a single pole of zero weight.
     m : int
         Maximum Krylov dimension (clipped to the global dimension).
 
@@ -43,42 +43,40 @@ def batched_lanczos_distributed(ops, S, m):
         (k,) the number of valid steps of each run, ``norms`` (k,) the squared
         seed norms. Identical on every process.
     """
-    S = np.asarray(S)
-    if S.ndim != 2 or S.shape[0] != ops.nlocal:
-        raise ValueError("S must have shape (local rows of H, k)")
-    k = S.shape[1]
+    k = seeds.getSizes()[1]
     m = min(int(m), ops.nglobal)
     if m < 1:
         raise ValueError("m must be a positive integer")
-    seed_norms = ops.col_norms(S)
-    if np.any(seed_norms == 0):
-        raise ValueError("every seed must have nonzero norm")
-
-    V = np.asfortranarray(S.astype(complex) / seed_norms)
-    V_old = np.zeros_like(V)
+    seed_norms = np.array([seeds.normColumn(i) for i in range(k)])
+    live = seed_norms != 0
     alphas = np.zeros((k, m))
-    betas = np.zeros((k, max(m - 1, 0)))
-    npoles = np.full(k, m)
-    live = np.ones(k, dtype=bool)
-
-    for j in range(m):
-        W = ops.matmat(V)                                # one product for all seeds
-        if j > 0:
-            W -= betas[:, j - 1] * V_old
-        alpha = ops.col_dots(V, W).real
-        alphas[live, j] = alpha[live]
-        W -= alpha * V
-        if j == m - 1:
-            break
-        beta = ops.col_norms(W)
-        stopped = live & (beta == 0)                     # lucky breakdown of a column
-        npoles[stopped] = j + 1
-        live &= ~stopped
-        if not np.any(live):
-            break
-        betas[live, j] = beta[live]
-        V_old = V
-        V = np.asfortranarray(np.where(live, W / np.where(live, beta, 1.0), 0.0))
+    betas = np.zeros((k, m - 1))
+    npoles = np.where(live, m, 1)
+    V = seeds
+    for i in np.flatnonzero(live):
+        V.scaleColumn(i, 1 / seed_norms[i])
+    with ops.block(k) as previous, ops.block(k) as W:
+        for j in range(m):
+            if not np.any(live):
+                break
+            V.matMult(ops.H, W)
+            for i in np.flatnonzero(live):
+                with column(W, i) as w, column(V, i) as v:
+                    if j:
+                        with column(previous, i) as old:
+                            w.axpy(-betas[i, j - 1], old)
+                    alphas[i, j] = w.dot(v).real
+                    w.axpy(-alphas[i, j], v)
+                if j + 1 == m:
+                    continue
+                beta = W.normColumn(i)
+                if beta == 0:
+                    live[i] = False
+                    npoles[i] = j + 1
+                else:
+                    betas[i, j] = beta
+                    W.scaleColumn(i, 1 / beta)
+            previous, V, W = V, W, previous
     return alphas, betas, npoles, seed_norms ** 2
 
 

@@ -7,7 +7,7 @@ from __future__ import annotations
 from math import isfinite
 from numbers import Integral, Real
 
-from .._backend_options import OptionSpec, positive_integer, validate_backend_kws
+from .._backend_options import OptionSpec, positive_integer, positive_real, validate_backend_kws
 
 
 def _fraction(value, label):
@@ -48,10 +48,8 @@ RIXS_OPTIONS = {
     ),
     'linsys_tol': OptionSpec(
         1e-10,
-        'Accepted TRUE relative residual ||b - (z - H) x|| / ||b|| of every '
-        'intermediate state (relative, unlike the absolute linsys_tol of the '
-        'PETSc backend).',
-        _fraction,
+        'Maximum absolute residual norm for every shifted system.',
+        positive_real,
     ),
     'linsys_maxiter': OptionSpec(
         2000, 'Maximum MSBiCG iterations in one pass.', positive_integer,
@@ -79,7 +77,7 @@ RIXS_OPTIONS = {
     'nkryl': OptionSpec(
         200,
         'Maximum Krylov dimension of the batched energy-loss Lanczos (all '
-        'incident energies of a batch advance together, one MatMatMult per step).',
+        'incident energies of a batch advance together, one BV.matMult per step).',
         positive_integer,
     ),
     'diagnostics': OptionSpec(
