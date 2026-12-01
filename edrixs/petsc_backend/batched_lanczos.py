@@ -17,19 +17,19 @@ from __future__ import annotations
 
 import numpy as np
 
-from .msbicg import column
+from .msbicg import basis_block, column
 
 
 __all__ = ['batched_lanczos_distributed', 'continued_fraction_spectra']
 
 
-def batched_lanczos_distributed(ops, seeds, m):
-    """Independent Lanczos runs of ``ops.H`` for every column of ``seeds``.
+def batched_lanczos_distributed(H, seeds, m):
+    """Independent Lanczos runs of ``H`` for every column of ``seeds``.
 
     Parameters
     ----------
-    ops : DistributedOps
-        Operations for the (centered) final-state Hamiltonian ``ops.H``.
+    H : PETSc.Mat
+        Centered final-state Hamiltonian.
     seeds : SLEPc.BV
         Distributed seeds, overwritten during iteration. A zero seed
         produces a single pole of zero weight.
@@ -44,7 +44,7 @@ def batched_lanczos_distributed(ops, seeds, m):
         seed norms. Identical on every process.
     """
     k = seeds.getSizes()[1]
-    m = min(int(m), ops.nglobal)
+    m = min(int(m), H.getSize()[0])
     if m < 1:
         raise ValueError("m must be a positive integer")
     seed_norms = np.array([seeds.normColumn(i) for i in range(k)])
@@ -55,11 +55,11 @@ def batched_lanczos_distributed(ops, seeds, m):
     V = seeds
     for i in np.flatnonzero(live):
         V.scaleColumn(i, 1 / seed_norms[i])
-    with ops.block(k) as previous, ops.block(k) as W:
+    with basis_block(H, k) as previous, basis_block(H, k) as W:
         for j in range(m):
             if not np.any(live):
                 break
-            V.matMult(ops.H, W)
+            V.matMult(H, W)
             for i in np.flatnonzero(live):
                 with column(W, i) as w, column(V, i) as v:
                     if j:

@@ -8,7 +8,7 @@ from .._solvers_helpers import _expand_broadening, _group_rixs_incoming
 from .petsc_backend import _rixs_polarization_vectors
 from ..utils import boltz_dist
 from .batched_lanczos import batched_lanczos_distributed, continued_fraction_spectra
-from .msbicg import DistributedOps, column, matrix_checks, solve_distributed
+from .msbicg import basis_block, column, matrix_checks, solve_distributed
 from .msbicg_options import OPTIONS, validate_options
 
 __all__ = ['rixs_msbicg_petsc']
@@ -109,7 +109,7 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
 
     matrices = [None] * ntrans
     centered_n = centered_i = None
-    ops_n = ops_i = None
+    rhs = None
     sol = term_i = None
     real_h = None
     try:
@@ -118,20 +118,10 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
                 matrices[index] = trans_op[index]()
             return matrices[index]
 
-        def final_ops():
-            nonlocal centered_i, ops_i, term_i
-            if centered_i is None:
-                centered_i = hmat_i()
-                centered_i.shift(-energy_ref)
-                ops_i = DistributedOps(centered_i)
-                term_i = centered_i.createVecRight()
-            return ops_i
-
         for ig in range(num_gs):
             energy = relative_evals[ig]
             for igroup, (polvec_i, channels) in enumerate(incoming_groups):
                 # Absorption: b = D_in |g>, common to every incident energy.
-                rhs = None
                 for index, coefficient in enumerate(polvec_i):
                     if coefficient == 0:
                         continue
@@ -144,25 +134,20 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
                     else:
                         rhs.axpy(1.0, term)
                         term.destroy()
-                b = None
-                if rhs is not None:
-                    if rhs.norm() != 0:
-                        b = rhs.getArray(readonly=True).copy()
-                    rhs.destroy()
-                if b is not None and centered_n is None:
+                has_source = rhs is not None and rhs.norm() != 0
+                if has_source and centered_n is None:
                     centered_n = hmat_n()
                     centered_n.shift(-(energy_ref + omega_ref))
-                    ops_n = DistributedOps(centered_n)
-                    real_h = matrix_checks(ops_n)
+                    real_h = matrix_checks(centered_n)
                     sol = centered_n.createVecRight()
 
                 for lo in range(0, ninc, batch):
                     hi = min(ninc, lo + batch)
                     X = None
-                    if b is not None:
+                    if has_source:
                         shifts = (ominc[lo:hi] - omega_ref) + energy + 1j * gamma_core[lo:hi]
                         opts = dict(solver_opts, seed=min(kws['seed'], len(shifts)))
-                        result = solve_distributed(ops_n, b, shifts, real_h=real_h, **opts)
+                        result = solve_distributed(centered_n, rhs, shifts, real_h=real_h, **opts)
                         X = result.values
                         if diagnostics is not None:
                             diagnostics.append(_record(
@@ -171,8 +156,11 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
 
                     for ip, polvec_f in channels:
                         if X is not None:
-                            fops = final_ops()
-                            with fops.block(hi - lo) as seeds:
+                            if centered_i is None:
+                                centered_i = hmat_i()
+                                centered_i.shift(-energy_ref)
+                                term_i = centered_i.createVecRight()
+                            with basis_block(centered_i, hi - lo) as seeds:
                                 for j in range(hi - lo):
                                     sol.setArray(X[:, j])
                                     with column(seeds, j) as seed_vec:
@@ -185,7 +173,7 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
                                             for g in evec_i:
                                                 seed_vec.axpy(-seed_vec.dot(g), g)
                                 alphas, betas, npoles, norms = batched_lanczos_distributed(
-                                    fops, seeds, nkryl)
+                                    centered_i, seeds, nkryl)
                             spectra = continued_fraction_spectra(
                                 alphas, betas, npoles, norms, eloss + 1j * gamma_final + energy)
                             spectrum[lo:hi, :, ip] += weights[ig] * spectra
@@ -198,6 +186,10 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
                                     _append(poles_all[lo + j][ip], energy, alphas[j, :count],
                                             betas[j, :count - 1], norms[j])
 
+                if rhs is not None:
+                    rhs.destroy()
+                    rhs = None
+
         if return_poles:
             for incident_poles in poles_all:
                 for poles in incident_poles:
@@ -207,10 +199,7 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
             return spectrum, poles_all
         return spectrum
     finally:
-        for obj in (ops_n, ops_i):
-            if obj is not None:
-                obj.destroy()
-        for obj in [sol, term_i, centered_n, centered_i] + matrices:
+        for obj in [rhs, sol, term_i, centered_n, centered_i] + matrices:
             if obj is not None:
                 obj.destroy()
 

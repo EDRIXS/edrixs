@@ -85,7 +85,7 @@ def test_msbicg_matches_petsc(skip_gs, batch):
 def test_absolute_residual_and_independent_lanczos_columns():
     PETSc = pytest.importorskip('petsc4py.PETSc')
     from edrixs.petsc_backend.batched_lanczos import batched_lanczos_distributed
-    from edrixs.petsc_backend.msbicg import DistributedOps, column, solve_distributed
+    from edrixs.petsc_backend.msbicg import basis_block, column, solve_distributed
 
     diagonal = np.array([1., 2., 4., 8.])
     h = PETSc.Mat().createAIJ((4, 4), comm=PETSc.COMM_WORLD)
@@ -94,14 +94,16 @@ def test_absolute_residual_and_independent_lanczos_columns():
     for row in range(lo, hi):
         h[row, row] = diagonal[row]
     h.assemble()
-    ops = DistributedOps(h)
+    b = h.createVecRight()
+    residual_vec = b.duplicate()
     try:
         shifts = np.array([1j, 2+1j])
         for scale, atol in [(0, 1.), (.25, 1.), (.25, 1e-10), (100., 1e-8)]:
-            b = np.full(hi - lo, scale, dtype=complex)
-            result = solve_distributed(ops, b, shifts, real_h=True, atol=atol)
+            b.set(scale)
+            result = solve_distributed(h, b, shifts, real_h=True, atol=atol)
             for j, z in enumerate(shifts):
-                residual = ops.norm(b - (z - diagonal[lo:hi]) * result.values[:, j])
+                residual_vec.getArray()[:] = scale - (z - diagonal[lo:hi]) * result.values[:, j]
+                residual = residual_vec.norm()
                 assert residual <= atol
                 assert_allclose(result.true_absolute[j], residual, atol=1e-12)
             if 2 * scale <= atol:
@@ -109,15 +111,48 @@ def test_absolute_residual_and_independent_lanczos_columns():
         # Relative residual after one iteration is below one for this shift,
         # while the absolute residual of the scaled source still exceeds one.
         with pytest.raises(RuntimeError, match='residual'):
-            solve_distributed(ops, b, [10j], real_h=True, atol=1., maxiter=1, max_reseeds=1)
+            solve_distributed(h, b, [10j], real_h=True, atol=1., maxiter=1, max_reseeds=1)
         seeds = np.column_stack((np.arange(lo, hi) == 0, np.ones(hi - lo), np.zeros(hi - lo)))
-        with ops.block(3) as block:
+        with basis_block(h, 3) as block:
             for i in range(3):
                 with column(block, i) as vec:
                     vec.getArray()[:] = seeds[:, i]
-            _, _, lengths, weights = batched_lanczos_distributed(ops, block, 4)
+            _, _, lengths, weights = batched_lanczos_distributed(h, block, 4)
         assert list(lengths) == [1, 4, 1]
         assert weights[2] == 0
     finally:
-        ops.destroy()
+        residual_vec.destroy()
+        b.destroy()
         h.destroy()
+
+
+@pytest.mark.parametrize('mode', ['bicg', 'cocg'])
+def test_seed_recurrence_against_direct_solve(mode):
+    PETSc = pytest.importorskip('petsc4py.PETSc')
+    from edrixs.petsc_backend.msbicg import matrix_checks, solve_distributed
+
+    H = np.diag([1., 2., 3., 4.]).astype(complex)
+    coupling = .25j if mode == 'bicg' else .25
+    H += np.diag(np.full(3, coupling), 1) + np.diag(np.full(3, coupling.conjugate()), -1)
+    source = np.array([1., -.5, 2., .75], dtype=complex)
+    if mode == 'bicg':
+        source[1] += 1j
+    A = PETSc.Mat().createAIJ(H.shape, comm=PETSc.COMM_WORLD)
+    A.setUp()
+    lo, hi = A.getOwnershipRange()
+    for i in range(lo, hi):
+        A.setValues(i, np.arange(4, dtype=PETSc.IntType), H[i])
+    A.assemble()
+    b = A.createVecRight()
+    try:
+        b.getArray()[:] = source[lo:hi]
+        shifts = [1 + .5j, 3 + .25j]
+        result = solve_distributed(A, b, shifts, real_h=matrix_checks(A), atol=1e-12)
+        assert result.mode == mode
+        for j, shift in enumerate(shifts):
+            expected = np.linalg.solve(shift * np.eye(4) - H, source)
+            assert_allclose(result.values[:, j], expected[lo:hi], rtol=1e-11, atol=1e-12)
+        assert_allclose(b.getArray(readonly=True), source[lo:hi])
+    finally:
+        b.destroy()
+        A.destroy()
