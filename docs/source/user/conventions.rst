@@ -132,9 +132,9 @@ list indexed by orbital, the same state is ``[1, 0, 1, 0]``: such a list starts
 with orbital 0 on the left. The integer labels a configuration; its position
 in the basis determines the corresponding matrix row or column.
 
-When a model contains core orbitals, all valence spin-orbitals precede them
-in orbital index. The initial basis includes a filled core, and the
-intermediate basis includes one core hole.
+The EDRIXS convention is to list the valence orbitals before the core orbitals.
+The initial basis includes a filled core, and the intermediate basis includes
+one core hole.
 
 :class:`~edrixs.fock_basis.FockBasisSpec` describes the allowed configurations
 without listing them. Supply ``(norb, nocc)`` pairs to ``from_args``, one per
@@ -150,20 +150,24 @@ can move between them; it uses two pairs (combined valence, core), rather than
 three independently fixed shell occupations. Anderson impurity models likewise
 group impurity and bath orbitals together.
 
-For a single group, :func:`~edrixs.fock_basis.get_fock_basis_int` returns the
-integer-encoded basis directly. :func:`~edrixs.solvers.build_op` and
-:func:`~edrixs.solvers.get_ops` accept either a specification or a realized basis.
+You can pass a :class:`~edrixs.fock_basis.FockBasisSpec` directly to
+:func:`~edrixs.solvers.build_op`. With the default
+``basis_method='combinadic'``, the basis computes the mapping between state
+integers and matrix indices on demand, without storing a list of all states.
 
 In some calculations, the Fock space contains many high-energy configurations
 whose contribution to the quantities of interest is negligible. Excluding
 these configurations can reduce the computational cost; check convergence
 as the restriction is relaxed to establish the accuracy of this approximation.
-Pass a :class:`~edrixs.fock_basis.FockBasisSpec` to
-:func:`~edrixs.fock_basis.restrict_fock_basis` to generate states with a minimum
-and/or maximum electron count on selected spin-orbitals. For ten
-impurity spin-orbitals (indices 0--9), ten ligand spin-orbitals (indices
-10--19), and 13 total electrons, require at least eight ligand electrons to
-allow no more than two ligand holes::
+
+Pass the specification to :func:`~edrixs.fock_basis.restrict_fock_basis` to
+set a minimum, a maximum, or both on the number of electrons in selected
+spin-orbitals. The result is a :class:`~edrixs.fock_basis.FockBasis` with an
+explicit list of the states that satisfy the bounds.
+
+For example, consider 13 electrons in ten impurity spin-orbitals (indices
+0--9) and ten ligand spin-orbitals (indices 10--19). To allow at most two
+ligand holes, require at least eight ligand electrons::
 
     basis = edrixs.FockBasisSpec.from_args(20, 13)
     restricted = edrixs.restrict_fock_basis(
@@ -174,16 +178,13 @@ allow no more than two ligand holes::
 This keeps ligand occupations of 8, 9, or 10 while preserving the total
 electron count. Because the total is fixed, the same space follows from an
 upper bound on the impurity, ``restrict_fock_basis(basis, range(10),
-max_electrons=5)``. To limit core holes, impose a minimum electron count on
-the core spin-orbitals: for six core spin-orbitals, ``min_electrons=5`` allows
-at most one core hole. Pass both bounds to keep an occupation window.
+max_electrons=5)``.
 
 With a specification, generation skips partial configurations that cannot
 satisfy the bounds. You can also pass an existing explicit or combinadic
-basis to filter its states in their current order. Both paths return an
-explicit :class:`~edrixs.fock_basis.FockBasis` containing only the retained
-states. Pass it to ``build_op`` or ``get_ops`` to construct operators in the
-restricted space.
+basis to filter its states in their current order. Pass the restricted basis
+to :func:`~edrixs.solvers.build_op` or :func:`~edrixs.solvers.get_ops` to
+construct operators in that space.
 
 Spectral conventions
 ====================
