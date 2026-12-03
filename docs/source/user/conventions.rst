@@ -158,13 +158,14 @@ In some calculations, the Fock space contains many high-energy configurations
 whose contribution to the quantities of interest is negligible. Excluding
 these configurations can reduce the computational cost; check convergence
 as the restriction is relaxed to establish the accuracy of this approximation.
-Use :func:`~edrixs.fock_basis.restrict_fock_basis` on a realized basis to impose
-a minimum and/or maximum electron count on selected spin-orbitals. For ten
+Pass a :class:`~edrixs.fock_basis.FockBasisSpec` to
+:func:`~edrixs.fock_basis.restrict_fock_basis` to generate states with a minimum
+and/or maximum electron count on selected spin-orbitals. For ten
 impurity spin-orbitals (indices 0--9), ten ligand spin-orbitals (indices
 10--19), and 13 total electrons, require at least eight ligand electrons to
 allow no more than two ligand holes::
 
-    basis = edrixs.get_fock_basis_combinadic(20, 13)
+    basis = edrixs.FockBasisSpec.from_args(20, 13)
     restricted = edrixs.restrict_fock_basis(
         basis, range(10, 20), min_electrons=8
     )
@@ -177,11 +178,12 @@ max_electrons=5)``. To limit core holes, impose a minimum electron count on
 the core spin-orbitals: for six core spin-orbitals, ``min_electrons=5`` allows
 at most one core hole. Pass both bounds to keep an occupation window.
 
-The function accepts explicit or combinadic bases and returns a new explicit
-:class:`~edrixs.fock_basis.FockBasis` in the original state order, leaving
-the input unchanged. It scans all input states and stores only those
-retained. Pass the returned basis to ``build_op`` or ``get_ops`` to construct
-operators in the restricted space.
+With a specification, generation skips partial configurations that cannot
+satisfy the bounds. You can also pass an existing explicit or combinadic
+basis to filter its states in their current order. Both paths return an
+explicit :class:`~edrixs.fock_basis.FockBasis` containing only the retained
+states. Pass it to ``build_op`` or ``get_ops`` to construct operators in the
+restricted space.
 
 Spectral conventions
 ====================

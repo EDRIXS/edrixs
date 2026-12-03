@@ -1,4 +1,4 @@
-"""Occupancy restrictions on realized Fock bases."""
+"""Direct generation and filtering of occupancy-restricted Fock bases."""
 
 from math import comb
 
@@ -61,9 +61,9 @@ def test_empty_input():
     assert restricted.lookup == {}
 
 
-@pytest.mark.parametrize("basis", [FockBasisSpec.from_args(4, 2), [3, 5], None])
-def test_rejects_unrealized_basis(basis):
-    with pytest.raises(TypeError, match="realized"):
+@pytest.mark.parametrize("basis", [[3, 5], None])
+def test_rejects_unknown_basis(basis):
+    with pytest.raises(TypeError, match="basis"):
         restrict_fock_basis(basis, [0], 1)
 
 
@@ -110,10 +110,33 @@ def test_default_bounds_keep_everything():
     assert restrict_fock_basis(basis, [0, 1]).basis_int == basis.basis_int
 
 
+@pytest.mark.parametrize("args, orbitals", [
+    ((), []), ((6, 3), [1, 3, 3, 5]),
+    ((4, 2, 3, 1), [0, 3, 4, 6]), ((0, 0, 3, 3, 2, 0), [0, 3]),
+])
+def test_direct_generation_matches_filter_for_all_windows(args, orbitals):
+    spec = FockBasisSpec.from_args(*args)
+    parent = build_fock_basis(spec)
+    for minimum in range(len(set(orbitals)) + 1):
+        for maximum in range(minimum, len(set(orbitals)) + 1):
+            direct = restrict_fock_basis(spec, iter(orbitals), minimum, maximum)
+            filtered = restrict_fock_basis(parent, orbitals, minimum, maximum)
+            assert direct.basis_int == filtered.basis_int
+            assert direct.norbs == parent.norbs
+            assert direct.spec is None
+
+
+def test_direct_generation_prunes_large_parent_sector():
+    spec = FockBasisSpec.from_args(40, 20)
+    assert restrict_fock_basis(spec, range(20), 20).basis_int == [(1 << 20) - 1]
+
+
 @pytest.mark.parametrize("use_numba", [False, True])
 def test_restricted_operator_matches_full_submatrix(use_numba):
-    basis = build_fock_basis(FockBasisSpec.from_args(4, 2))
-    restricted = restrict_fock_basis(basis, [2, 3], 1)
+    spec = FockBasisSpec.from_args(4, 2)
+    basis = build_fock_basis(spec)
+    restricted = restrict_fock_basis(spec, [2, 3], 1)
+    filtered = restrict_fock_basis(basis, [2, 3], 1)
     # Hopping connects both retained states and states across the cutoff.
     emat = np.array([[0.1, 0.2, 0.3j, 0.4],
                      [0.2, 0.5, 0.6, 0.7j],
@@ -121,5 +144,7 @@ def test_restricted_operator_matches_full_submatrix(use_numba):
                      [0.4, -0.7j, 0.9, 1.0]])
     full = build_op(emat, None, basis, use_numba=use_numba)().toarray()
     actual = build_op(emat, None, restricted, use_numba=use_numba)().toarray()
+    expected = build_op(emat, None, filtered, use_numba=use_numba)().toarray()
+    np.testing.assert_allclose(actual, expected)
     indices = [basis.encode(state) for state in restricted.basis_int]
     np.testing.assert_allclose(actual, full[np.ix_(indices, indices)])
