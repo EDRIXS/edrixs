@@ -22,7 +22,7 @@ from .photon_transition import (
     dipole_polvec_rixs, unit_wavevector,
 )
 from .coulomb_utensor import get_umat_slater
-from .manybody_operator import two_fermion, four_fermion
+from .manybody_operator import _two_fermion, _four_fermion
 from .fock_basis import (
     build_fock_basis, get_fock_bin_by_N
 )
@@ -675,10 +675,10 @@ def ed_1v1c_py(shell_name, *, shell_level=None, v_soc=None, c_soc=0,
     print("edrixs >>> Building Many-body Hamiltonians ...")
     hmat_i = np.zeros((ncfg_i, ncfg_i), dtype=complex)
     hmat_n = np.zeros((ncfg_n, ncfg_n), dtype=complex)
-    hmat_i[:, :] += two_fermion(emat_i, basis_i, basis_i)
-    hmat_i[:, :] += four_fermion(umat_i, basis_i)
-    hmat_n[:, :] += two_fermion(emat_n, basis_n, basis_n)
-    hmat_n[:, :] += four_fermion(umat_n, basis_n)
+    hmat_i[:, :] += _two_fermion(emat_i, basis_i, basis_i)
+    hmat_i[:, :] += _four_fermion(umat_i, basis_i)
+    hmat_n[:, :] += _two_fermion(emat_n, basis_n, basis_n)
+    hmat_n[:, :] += _four_fermion(umat_n, basis_n)
     print("edrixs >>> Done !")
 
     # Do exact-diagonalization to get eigenvalues and eigenvectors
@@ -721,7 +721,7 @@ def ed_1v1c_py(shell_name, *, shell_level=None, v_soc=None, c_soc=0,
     trans_op = np.zeros((npol, ncfg_n, ncfg_i), dtype=complex)
     for i in range(npol):
         tmp2[i, 0:v_norb, v_norb:ntot] = tmp_g[i]
-        trans_op[i] = two_fermion(tmp2[i], basis_n, basis_i)
+        trans_op[i] = _two_fermion(tmp2[i], basis_n, basis_i)
         trans_op[i] = cb_op2(trans_op[i], evec_n, evec_i)
 
     print("edrixs >>> ED Done !")

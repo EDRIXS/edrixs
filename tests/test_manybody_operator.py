@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 import scipy.linalg
 import edrixs
 from edrixs.manybody_operator import (
@@ -222,7 +223,10 @@ def test_two_fermion_single_hop_exact_matrix_element():
     emat[0, 1] = 2.0 + 0.5j
     expected = np.zeros((3, 3), dtype=complex)
     expected[0, 1] = emat[0, 1]
-    assert np.allclose(two_fermion(emat, basis), expected)
+    with pytest.warns(DeprecationWarning, match="two_fermion is deprecated.*build_op") as caught:
+        result = two_fermion(emat, basis)
+    assert caught[0].filename == __file__
+    assert np.allclose(result, expected)
 
 
 def test_density_matrix_offdiagonal_exact_sign_and_destination():
@@ -240,7 +244,10 @@ def test_four_fermion_exact_single_matrix_element():
     umat[2, 3, 1, 0] = 1.75
     expected = np.zeros((len(basis), len(basis)), dtype=complex)
     expected[-1, 0] = 1.75
-    assert np.allclose(four_fermion(umat, basis), expected)
+    with pytest.warns(DeprecationWarning, match="four_fermion is deprecated.*build_op") as caught:
+        result = four_fermion(umat, basis)
+    assert caught[0].filename == __file__
+    assert np.allclose(result, expected)
 
 
 def test_known_diagonal_one_body_spectrum():
