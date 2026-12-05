@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>edrixs.utils &mdash; EDRIXS 0+untagged.1.g1172e7d documentation</title>
+  <title>edrixs.utils &mdash; EDRIXS 0+untagged.1.gefa54b7 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
@@ -19,7 +19,7 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=f40313fe"></script>
+      <script src="../../_static/documentation_options.js?v=5caa3c71"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -865,9 +865,19 @@
 <span class="sd">    valence shells and the x-ray resonant edge.</span>
 
 <span class="sd">    The Slater integrals and spin-orbit coupling are calculated by Cowan's code</span>
-<span class="sd">    (https://github.com/mretegan/atomic-parameters) based on Hartree-Fock</span>
-<span class="sd">    approximation. These numbers are just initial guess and serve as a start point,</span>
-<span class="sd">    you need to rescale them to reproduce your XAS or RIXS spectra.</span>
+<span class="sd">    (rcn31) in the relativistic Hartree-Fock approximation for the free ion.</span>
+<span class="sd">    These numbers are just initial guess and serve</span>
+<span class="sd">    as a start point, you need to rescale them (typically to 70-90% for the</span>
+<span class="sd">    valence Slater integrals) to reproduce your XAS or RIXS spectra. Free-ion</span>
+<span class="sd">    values for low charge states (e.g. +1 in the early transition metals) come</span>
+<span class="sd">    from very diffuse orbitals and are a poor guide for a solid.</span>
+
+<span class="sd">    If the first valence shell holds fewer than two electrons, its Slater</span>
+<span class="sd">    integrals are those of the same configuration with two electrons in it, and</span>
+<span class="sd">    if it is empty, its spin-orbit coupling is that of one electron in it. This</span>
+<span class="sd">    gives usable values for impurity models with :math:`d^n, d^{n+1}L, ...`</span>
+<span class="sd">    configurations. In the alkali metals (K, Rb, Cs, Fr) these borrowed values</span>
+<span class="sd">    would come from a negative ion and are left at zero.</span>
 
 <span class="sd">    NOTE: F0 is not calculated by Cowan's code, they are all set to be zero, you need to</span>
 <span class="sd">    set F0 by yourself.</span>
@@ -950,24 +960,24 @@
 <span class="sd">    &gt;&gt;&gt; import edrixs</span>
 <span class="sd">    &gt;&gt;&gt; res = edrixs.get_atom_data('Ni', v_name='3d', v_noccu=8)</span>
 <span class="sd">    &gt;&gt;&gt; res</span>
-<span class="sd">    {'slater_i': [('F0_11', 0.0), ('F2_11', 13.886), ('F4_11', 8.67)],</span>
-<span class="sd">     'v_soc_i': [0.112]}</span>
+<span class="sd">    {'slater_i': [('F0_11', 0.0), ('F2_11', 12.234), ('F4_11', 7.598)],</span>
+<span class="sd">     'v_soc_i': [0.083]}</span>
 <span class="sd">    &gt;&gt;&gt; name, slater = [list(i) for i in zip(*res['slater_i'])]</span>
 <span class="sd">    &gt;&gt;&gt; name</span>
 <span class="sd">    ['F0_11', 'F2_11', 'F4_11']</span>
 <span class="sd">    &gt;&gt;&gt; slater</span>
-<span class="sd">    [0.0, 13.886, 8.67]</span>
+<span class="sd">    [0.0, 12.234, 7.598]</span>
 <span class="sd">    &gt;&gt;&gt; slater = [i * 0.8 for i in slater]</span>
 <span class="sd">    &gt;&gt;&gt; slater[0] = edrixs.get_F0('d', slater[1], slater[2])</span>
 <span class="sd">    &gt;&gt;&gt; slater</span>
-<span class="sd">    [0.5728507936507936, 11.1088, 6.936]</span>
+<span class="sd">    [0.5036698412698413, 9.7872, 6.0784]</span>
 
 <span class="sd">    &gt;&gt;&gt; import edrixs</span>
 <span class="sd">    &gt;&gt;&gt; res=edrixs.get_atom_data('Ni', v_name='3d', v_noccu=8, edge='L3', label=('d', 'p'))</span>
 <span class="sd">    &gt;&gt;&gt; res</span>
 <span class="sd">    {'slater_i': [('F0_dd', 0.0), ('F2_dd', 12.234), ('F4_dd', 7.598)],</span>
 <span class="sd">     'v_soc_i': [0.083],</span>
-<span class="sd">     'slater_n': [('F0_dd', 0.0), ('F2_dd', 12.234), ('F4_dd', 7.598),</span>
+<span class="sd">     'slater_n': [('F0_dd', 0.0), ('F2_dd', 13.006), ('F4_dd', 8.084),</span>
 <span class="sd">      ('F0_dp', 0.0), ('F2_dp', 7.721), ('G1_dp', 5.787), ('G3_dp', 3.291),</span>
 <span class="sd">      ('F0_pp', 0.0), ('F2_pp', 0.0)],</span>
 <span class="sd">     'v_soc_n': [0.102],</span>
@@ -983,11 +993,11 @@
 <span class="sd">    &gt;&gt;&gt; name_n</span>
 <span class="sd">    ['F0_dd', 'F2_dd', 'F4_dd', 'F0_dp', 'F2_dp', 'G1_dp', 'G3_dp', 'F0_pp', 'F2_pp']</span>
 <span class="sd">    &gt;&gt;&gt; slater_n</span>
-<span class="sd">    [0.0, 12.234, 7.598, 0.0, 7.721, 5.787, 3.291, 0.0, 0.0]</span>
+<span class="sd">    [0.0, 13.006, 8.084, 0.0, 7.721, 5.787, 3.291, 0.0, 0.0]</span>
 <span class="sd">    &gt;&gt;&gt; slater_n[0] = edrixs.get_F0('d', slater_n[1], slater_n[2])</span>
 <span class="sd">    &gt;&gt;&gt; slater_n[3] = edrixs.get_F0('dp', slater_n[5], slater_n[6])</span>
 <span class="sd">    &gt;&gt;&gt; slater_n</span>
-<span class="sd">    [0.6295873015873016, 12.234, 7.598, 0.5268428571428572, 7.721, 5.787, 3.291, 0.0, 0.0]</span>
+<span class="sd">    [0.6695238095238094, 13.006, 8.084, 0.5268428571428572, 7.721, 5.787, 3.291, 0.0, 0.0]</span>
 
 <span class="sd">    &gt;&gt;&gt; import edrixs</span>
 <span class="sd">    &gt;&gt;&gt; import collections</span>
@@ -1023,10 +1033,8 @@
 <span class="sd">    """</span>
     <span class="n">c_norb</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'s'</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s1">'p'</span><span class="p">:</span> <span class="mi">6</span><span class="p">,</span> <span class="s1">'d'</span><span class="p">:</span> <span class="mi">10</span><span class="p">,</span> <span class="s1">'f'</span><span class="p">:</span> <span class="mi">14</span><span class="p">}</span>
     <span class="n">atom</span> <span class="o">=</span> <span class="n">atom</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-    <span class="n">avail_atoms</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'Ti'</span><span class="p">,</span> <span class="s1">'V'</span><span class="p">,</span> <span class="s1">'Cr'</span><span class="p">,</span> <span class="s1">'Mn'</span><span class="p">,</span> <span class="s1">'Fe'</span><span class="p">,</span> <span class="s1">'Co'</span><span class="p">,</span> <span class="s1">'Ni'</span><span class="p">,</span> <span class="s1">'Cu'</span><span class="p">,</span>
-                   <span class="s1">'Re'</span><span class="p">,</span> <span class="s1">'Os'</span><span class="p">,</span> <span class="s1">'Ir'</span><span class="p">,</span>
-                   <span class="s1">'Sm'</span><span class="p">,</span>
-                   <span class="s1">'U'</span><span class="p">,</span> <span class="s1">'Pu'</span><span class="p">]</span>
+    <span class="n">avail_atoms</span> <span class="o">=</span> <span class="p">[</span><span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="p">[:</span><span class="o">-</span><span class="mi">5</span><span class="p">]</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">files</span><span class="p">(</span><span class="s1">'edrixs.atom_data'</span><span class="p">)</span><span class="o">.</span><span class="n">iterdir</span><span class="p">()</span>
+                   <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s1">'.json'</span><span class="p">)]</span>
     <span class="n">avail_shells</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'1s'</span><span class="p">,</span> <span class="s1">'2s'</span><span class="p">,</span> <span class="s1">'2p'</span><span class="p">,</span> <span class="s1">'3s'</span><span class="p">,</span> <span class="s1">'3p'</span><span class="p">,</span> <span class="s1">'3d'</span><span class="p">,</span> <span class="s1">'4s'</span><span class="p">,</span> <span class="s1">'4p'</span><span class="p">,</span> <span class="s1">'4d'</span><span class="p">,</span> <span class="s1">'4f'</span><span class="p">,</span>
                     <span class="s1">'5s'</span><span class="p">,</span> <span class="s1">'5p'</span><span class="p">,</span> <span class="s1">'5d'</span><span class="p">,</span> <span class="s1">'5f'</span><span class="p">,</span> <span class="s1">'6s'</span><span class="p">,</span> <span class="s1">'6p'</span><span class="p">,</span> <span class="s1">'6d'</span><span class="p">]</span>
 
