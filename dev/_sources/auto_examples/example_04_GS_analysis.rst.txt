@@ -54,7 +54,7 @@ We start by obtaining all eigenvectors of the previous Hamiltonian.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 37-44
+.. GENERATED FROM PYTHON SOURCE LINES 37-45
 
 Number of d electrons
 ------------------------------------------------------------------------------
@@ -63,8 +63,9 @@ operator :code:`single_particle_Nd` with ones on the diagonal at the nickel
 :math:`d`-shell orbitals and zeros elsewhere. :func:`~edrixs.solvers.build_op`
 transforms this into the many-body operator :code:`O`, whose expectation value
 in each eigenvector is the :math:`d`-electron count of that state.
+:func:`~edrixs.solvers.expectation` computes it for every eigenvector.
 
-.. GENERATED FROM PYTHON SOURCE LINES 44-63
+.. GENERATED FROM PYTHON SOURCE LINES 45-60
 
 .. code-block:: Python
 
@@ -75,11 +76,7 @@ in each eigenvector is the :math:`d`-electron count of that state.
     O = edrixs.build_op(single_particle_Nd, None, basis_i, backend=backend)()
     comm = O.getComm().tompi4py()
 
-    work = O.createVecLeft()
-    nd_expect = np.empty(len(evec_i))
-    for k, psi in enumerate(evec_i):
-        O.mult(psi, work)
-        nd_expect[k] = work.dot(psi).real
+    nd_expect = edrixs.expectation(O, evec_i)
 
     if comm.rank == 0:
         fig, ax = plt.subplots()
@@ -99,7 +96,7 @@ in each eigenvector is the :math:`d`-electron count of that state.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 64-70
+.. GENERATED FROM PYTHON SOURCE LINES 61-67
 
 Configuration weights alpha, beta, gamma
 ------------------------------------------------------------------------------
@@ -108,7 +105,7 @@ in the Fock basis. :code:`O.getDiagonal()` therefore gives the :math:`d`-electro
 count of each Fock-basis component, in the same order as the amplitudes of the
 eigenvectors returned by :func:`~edrixs.solvers.ed`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 70-98
+.. GENERATED FROM PYTHON SOURCE LINES 67-95
 
 .. code-block:: Python
 
@@ -162,7 +159,7 @@ eigenvectors returned by :func:`~edrixs.solvers.ed`.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.279 seconds)
+   **Total running time of the script:** (0 minutes 0.353 seconds)
 
 
 .. _sphx_glr_download_auto_examples_example_04_GS_analysis.py:
