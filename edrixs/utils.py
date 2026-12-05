@@ -389,7 +389,7 @@ def _master_energy_level_eq():
 def CT_imp_bath(U_dd, Delta, n):
     """
     Compute energies of the impurity and bath for an
-    Anderson impurity or charge-transfer model
+    Anderson impurity or cge-transfer model
     appropriate for a :math:`d`-shell transition metal compound.
     Core hole potential effects are omitted from this calculation
     because one typically performs the ground state
@@ -400,7 +400,7 @@ def CT_imp_bath(U_dd, Delta, n):
     U_dd: float
         Coulomb interaction :math:`U_{dd}`
     Delta: float
-        Charge-transfer energy :math:`\\Delta`
+        Cge-transfer energy :math:`\\Delta`
     n : integer
         Number of electrons in the :math:`d`-shell
 
@@ -720,12 +720,8 @@ def get_atom_data(atom, v_name, v_noccu, edge=None, trans_to_which=1, label=None
     valence shells and the x-ray resonant edge.
 
     The Slater integrals and spin-orbit coupling are calculated by Cowan's code
-    (rcn31) in the relativistic Hartree-Fock approximation for the free ion, with
-    the same settings as Crispy (https://github.com/mretegan/crispy).
-    Data are available for the 3d (Sc-Cu), 4d (Y-Ag), 5d (Hf-Au), 4f (La-Yb)
-    and 5f (Ac-Cf) elements, for ionic charges +1 to +8, every core level below
-    the valence shell, and a second valence shell (4p, 5p, 6p, 5d or 6d for the
-    3d, 4d, 5d, 4f or 5f elements). These numbers are just initial guess and serve
+    (rcn31) in the relativistic Hartree-Fock approximation for the free ion.
+    These numbers are just initial guess and serve
     as a start point, you need to rescale them (typically to 70-90% for the
     valence Slater integrals) to reproduce your XAS or RIXS spectra.
 
