@@ -46,7 +46,7 @@ from ._solvers_helpers import (
 
 __all__ = [
     # Backend-neutral staged interface.
-    'build_op', 'get_ops', 'get_ops_disk', 'ed', 'xas', 'rixs',
+    'build_op', 'get_ops', 'get_ops_disk', 'ed', 'expectation', 'xas', 'rixs',
 
     # Legacy dense-Python interface.
     'ed_1v1c_py', 'xas_1v1c_py', 'rixs_1v1c_py',
@@ -284,6 +284,63 @@ def ed(hmat_i, num_evals=1, *, shift=0.0, backend_kws=None):
         shift=shift,
         backend_kws=backend_kws,
     )
+
+
+def expectation(op, evecs):
+    """
+    Compute the expectation value of an operator in each of a set of states.
+
+    .. math::
+
+        \\langle O \\rangle_k = \\langle v_k | O | v_k \\rangle
+
+    The operator is applied to the states directly, so the full
+    :math:`v^{\\dagger} O v` matrix is never formed and sparse and distributed
+    operators are never converted to dense arrays.
+
+    Parameters
+    ----------
+    op : factory or matrix
+        The operator, either as a factory returned by :func:`build_op` or as a
+        concrete matrix: a NumPy array, a SciPy sparse matrix or array, a SciPy
+        ``LinearOperator``, or a ``petsc4py.PETSc.Mat``. A factory is called
+        once, and a PETSc matrix it builds is destroyed before returning.
+        The operator is assumed to be Hermitian.
+    evecs : ndarray or list of petsc4py.PETSc.Vec
+        The states, as returned by :func:`ed`: an ``(N, k)`` array whose
+        columns are states, a 1-D array holding a single state, or a list of
+        PETSc vectors for a PETSc operator.
+
+    Returns
+    -------
+    values : 1d float ndarray
+        The real part of :math:`\\langle v_k | O | v_k \\rangle` for each state,
+        in the order the states were given. The states are not normalized
+        here; eigenvectors from :func:`ed` already are.
+    """
+    is_factory = callable(op) and hasattr(op, 'backend')
+    matrix = op() if is_factory else op
+    try:
+        if hasattr(matrix, 'createVecLeft'):  # petsc4py.PETSc.Mat
+            if hasattr(evecs, 'getSize'):  # a single PETSc.Vec
+                evecs = [evecs]
+            values = np.empty(len(evecs))
+            work = matrix.createVecLeft()
+            try:
+                for k, psi in enumerate(evecs):
+                    matrix.mult(psi, work)
+                    values[k] = work.dot(psi).real  # dot gives psi^H (O psi)
+            finally:
+                work.destroy()
+            return values
+
+        vectors = np.asarray(evecs)
+        if vectors.ndim == 1:
+            vectors = vectors[:, np.newaxis]
+        return np.real(np.sum(vectors.conj() * (matrix @ vectors), axis=0))
+    finally:
+        if is_factory and hasattr(matrix, 'destroy'):
+            matrix.destroy()
 
 
 def xas(eval_i, evec_i, hmat_n, trans_op, ominc, *,

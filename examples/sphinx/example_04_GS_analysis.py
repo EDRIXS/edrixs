@@ -41,6 +41,7 @@ eval_i = eval_i - eval_i.min()
 # :math:`d`-shell orbitals and zeros elsewhere. :func:`~edrixs.solvers.build_op`
 # transforms this into the many-body operator :code:`O`, whose expectation value
 # in each eigenvector is the :math:`d`-electron count of that state.
+# :func:`~edrixs.solvers.expectation` computes it for every eigenvector.
 
 single_particle_Nd = np.zeros_like(emat_i)
 single_particle_Nd[:norb_d, :norb_d] = np.eye(norb_d)
@@ -48,11 +49,7 @@ single_particle_Nd[:norb_d, :norb_d] = np.eye(norb_d)
 O = edrixs.build_op(single_particle_Nd, None, basis_i, backend=backend)()
 comm = O.getComm().tompi4py()
 
-work = O.createVecLeft()
-nd_expect = np.empty(len(evec_i))
-for k, psi in enumerate(evec_i):
-    O.mult(psi, work)
-    nd_expect[k] = work.dot(psi).real
+nd_expect = edrixs.expectation(O, evec_i)
 
 if comm.rank == 0:
     fig, ax = plt.subplots()
