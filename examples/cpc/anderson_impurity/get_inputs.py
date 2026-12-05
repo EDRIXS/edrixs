@@ -143,7 +143,7 @@ def get_transop():
     tmp = edrixs.get_trans_oper('t2gp')
     dipole = np.zeros((3, 28, 28), dtype=complex)
     for i in range(3):
-        tmp[i] = edrixs.cb_op2(tmp[i], edrixs.tmat_c2j(1), edrixs.tmat_c2j(1))
+        tmp[i] = edrixs.cb_op(tmp[i], edrixs.tmat_c2j(1))
         dipole[i, 0:6, 24:28] = tmp[i, 0:6, 2:6]
 
     # for RIXS

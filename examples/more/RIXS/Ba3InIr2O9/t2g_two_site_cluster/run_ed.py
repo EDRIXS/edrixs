@@ -152,7 +152,7 @@ if __name__ == "__main__":
     print("edrixs >>> building transition operators ...")
     tran_ptod = edrixs.get_trans_oper('t2gp')
     for i in range(3):
-        tran_ptod[i, :, :] = edrixs.cb_op2(
+        tran_ptod[i, :, :] = edrixs.cb_op(
             tran_ptod[i], edrixs.tmat_c2r('t2g', True), edrixs.tmat_c2r('p', True))
     dipole_n = np.zeros((2, 3, norbs, norbs), dtype=np.complex128)
     dipole_n[0, :, 0:6, 12:18] = tran_ptod
@@ -161,7 +161,7 @@ if __name__ == "__main__":
     for i in range(2):
         for j in range(3):
             trop_n[i, j] = edrixs.two_fermion(dipole_n[i, j], basis_n[i], basis_i)
-            trop_n[i, j] = edrixs.cb_op2(trop_n[i, j], evec_n[i], evec_i)
+            trop_n[i, j] = edrixs.cb_op(trop_n[i, j], evec_n[i], evec_i)
 
     Ir_trop = np.zeros((2, 3, ncfgs_n, ncfgs_i), dtype=np.complex128)
     for i in range(2):
