@@ -29,7 +29,7 @@ from .manybody_operator import two_fermion, four_fermion
 from .fock_basis import (
     FockBasis, build_fock_basis, get_fock_bin_by_N, write_fock_dec_by_N
 )
-from .basis_transform import cb_op2, tmat_r2c, cb_op
+from .basis_transform import tmat_r2c, cb_op
 from .utils import info_atomic_shell, slater_integrals_name, boltz_dist
 from .rixs_utils import scattering_mat
 from .poles import get_spectra_from_poles, merge_pole_dicts
@@ -851,7 +851,7 @@ def ed_1v1c_py(shell_name, *, shell_level=None, v_soc=None, c_soc=0,
     for i in range(npol):
         tmp2[i, 0:v_norb, v_norb:ntot] = tmp_g[i]
         trans_op[i] = two_fermion(tmp2[i], basis_n, basis_i)
-        trans_op[i] = cb_op2(trans_op[i], evec_n, evec_i)
+        trans_op[i] = cb_op(trans_op[i], evec_n, evec_i)
 
     print("edrixs >>> ED Done !")
 

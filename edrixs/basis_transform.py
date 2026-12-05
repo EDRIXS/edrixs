@@ -1,6 +1,8 @@
 __all__ = ['cb_op', 'cb_op2', 'tmat_c2r', 'tmat_r2c', 'tmat_r2cub_f',
            'tmat_cub2r_f', 'tmat_c2j', 'transform_utensor', 'fourier_hr2hk']
 
+import warnings
+
 import numpy as np
 
 
@@ -35,7 +37,10 @@ def cb_op(oper_O, TL, TR=None):
 
         :math:`TR_{ij} = <\\psi^{A}_{i}|\\phi^{B}_{j}>`.
 
-        if TR = None, TR = TL
+        if TR = None, TR = TL. Pass a different ``TR`` when the operator
+        maps between two different spaces, for example to put a transition
+        operator into the eigenbases of the initial and intermediate states
+        with ``cb_op(T, evec_n, evec_i)``.
 
     Returns
     -------
@@ -68,6 +73,11 @@ def cb_op2(oper_O, TL, TR):
 
         O^{\\prime} = (T_L)^{\\dagger} O (T_R),
 
+    .. warning::
+
+        ``cb_op2`` is deprecated and will be removed in a future release. It
+        is identical to :func:`cb_op` with an explicit ``TR``; use
+        ``cb_op(oper_O, TL, TR)`` instead.
 
     Parameters
     ----------
@@ -90,20 +100,12 @@ def cb_op2(oper_O, TL, TR):
     res: same shape as oper_O
         The matrices form of operators :math:`\\hat{O}` in new basis.
     """
-    oper_O = np.array(oper_O, order='C')
-    dim = oper_O.shape
-    if len(dim) < 2:
-        raise Exception("Dimension of oper_O should be at least 2")
-    elif len(dim) == 2:
-        res = np.dot(np.dot(np.conj(np.transpose(TL)), oper_O), TR)
-    else:
-        tot = np.prod(dim[0:-2])
-        tmp_oper = oper_O.reshape((tot, dim[-2], dim[-1]))
-        for i in range(tot):
-            tmp_oper[i] = np.dot(np.dot(np.conj(np.transpose(TL)), tmp_oper[i]), TR)
-        res = tmp_oper.reshape(dim)
-
-    return res
+    warnings.warn(
+        "cb_op2 is deprecated; use cb_op(oper_O, TL, TR) instead.",
+        DeprecationWarning,
+        stacklevel=2,
+    )
+    return cb_op(oper_O, TL, TR)
 
 
 def tmat_c2r(case, ispin=False):

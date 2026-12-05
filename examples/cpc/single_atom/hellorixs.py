@@ -82,7 +82,7 @@ def ed():
         # First, in the Fock basis
         T_abs[i] = edrixs.two_fermion(dipole[i], basis_n, basis_i)
         # Then, transfrom to the eigenvector basis
-        T_abs[i] = edrixs.cb_op2(T_abs[i], evec_n, evec_i)
+        T_abs[i] = edrixs.cb_op(T_abs[i], evec_n, evec_i)
         T_emi[i] = np.conj(np.transpose(T_abs[i]))
 
     return eval_i, eval_n, T_abs, T_emi
