@@ -6,6 +6,68 @@ This page summarizes the user-visible changes in each tagged release.  See the
 `GitHub releases page <https://github.com/EDRIXS/edrixs/releases>`_ for the
 complete release notes and downloadable artifacts.
 
+v0.4.0 (2026-12-05)
+--------------------
+
+Atomic data
+~~~~~~~~~~~
+
+* Recompute every Slater integral and spin-orbit coupling in the bundled atomic
+  data with Cowan's relativistic Hartree-Fock code for the free ion, and extend
+  it from 14 to 62 elements: every element from K to Cf. The data cover charges
+  +1 to +8, every core level below the valence shell, and two-shell
+  configurations with a 4p, 5p, 6p, 5d, or 6d second shell.
+* Fix entries that held copies of other configurations: Ni and Cu
+  :math:`3d^9`/:math:`3d^{10}` held the :math:`d^8` values, and Sm
+  :math:`4f^6`/:math:`4f^7` held the :math:`4f^5` values, which matters for
+  :math:`\mathrm{Sm}^{2+}`. Entries that were already correct change by less
+  than 1 meV.
+
+Fock spaces and operators
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* Add :func:`~edrixs.fock_basis.restrict_fock_basis` to keep only the
+  configurations whose occupation of selected spin-orbitals lies within a
+  window, for example to limit the number of ligand holes in an impurity
+  model. Restricted states are generated directly from a ``FockBasisSpec``, so
+  the cost scales with the restricted basis. :ref:`conventions` explains when to
+  restrict the Fock space and how to check convergence.
+* Add ``expectation`` to compute :math:`\langle v_k|O|v_k\rangle` for each
+  eigenstate from dense, SciPy, or PETSc operators and ``build_op`` factories
+  without densifying sparse or distributed operators.
+* Raise a clear ``TypeError`` from ``build_op`` when ``use_numba=True`` and
+  one basis is explicit and the other combinadic. The Fortran backend rejects
+  restricted bases with a clear error.
+
+Fixes
+~~~~~
+
+* Fix ``rmat_to_euler`` for rotations with :math:`\beta = 0` or :math:`\pi`.
+  Rotations about :math:`z` by a negative angle and two-fold rotations about
+  in-plane axes other than :math:`x` and :math:`y` were returned as a different
+  rotation. Local axes related to the global axes by such a rotation, for
+  example axes turned by :math:`-45^\circ` about :math:`z`, were rotated
+  incorrectly; rerun calculations that used them.
+* Warn instead of raising when a PETSc ED eigenpair misses ``eigval_tol``,
+  reporting the residuals and returning the computed eigenpairs.
+
+Compatibility and migration
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* Deprecate ``cb_op2``, which now emits a ``DeprecationWarning``. Use
+  ``cb_op(O, TL, TR)``, which is identical.
+
+Documentation and packaging
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* Install PETSc/SLEPc for the stable documentation build so the gallery
+  examples that use the PETSc backend build.
+* Update the soupsieve pin in the Docker image and the ``docker/login-action``
+  CI action.
+
+`Release notes <https://github.com/EDRIXS/edrixs/releases/tag/v0.4.0>`__ |
+`Changes since v0.3.0 <https://github.com/EDRIXS/edrixs/compare/v0.3.0...v0.4.0>`__
+
 v0.3.0 (2026-11-29)
 --------------------
 
