@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>solvers &mdash; EDRIXS 0.3.0 documentation</title>
+  <title>solvers &mdash; EDRIXS 0.4.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
@@ -20,7 +20,7 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=e259d695"></script>
+      <script src="../_static/documentation_options.js?v=6c02275b"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -34,7 +34,7 @@
     <link rel="next" title="utils" href="utils.html" />
     <link rel="prev" title="soc" href="soc.html" />
    
-  <meta name="edrixs-doc-version" content="0.3.0">
+  <meta name="edrixs-doc-version" content="0.4.0">
   <meta name="edrixs-doc-site-root" content="/edrixs/">
 
 </head>
@@ -83,6 +83,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#edrixs.solvers.ed_1v1c_py"><code class="docutils literal notranslate"><span class="pre">ed_1v1c_py()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#edrixs.solvers.ed_2v1c_fort"><code class="docutils literal notranslate"><span class="pre">ed_2v1c_fort()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#edrixs.solvers.ed_siam_fort"><code class="docutils literal notranslate"><span class="pre">ed_siam_fort()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#edrixs.solvers.expectation"><code class="docutils literal notranslate"><span class="pre">expectation()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#edrixs.solvers.get_ops"><code class="docutils literal notranslate"><span class="pre">get_ops()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#edrixs.solvers.get_ops_disk"><code class="docutils literal notranslate"><span class="pre">get_ops_disk()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#edrixs.solvers.rixs"><code class="docutils literal notranslate"><span class="pre">rixs()</span></code></a></li>
@@ -679,6 +680,41 @@ ed_solver=1 will be used.</p>
 <dt>denmat: 2d complex array</dt><dd><p>Density matrix.</p>
 </dd>
 <dt>noccu_gs: int</dt><dd><p>Occupancy of the ground state.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="edrixs.solvers.expectation">
+<span class="sig-prename descclassname"><span class="pre">edrixs.solvers.</span></span><span class="sig-name descname"><span class="pre">expectation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">op</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">evecs</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/solvers.html#expectation"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.solvers.expectation" title="Link to this definition"></a></dt>
+<dd><p>Compute the expectation value of an operator in each of a set of states.</p>
+<div class="math notranslate nohighlight">
+\[\langle O \rangle_k = \langle v_k | O | v_k \rangle\]</div>
+<p>The operator is applied to the states directly, so the full
+<span class="math notranslate nohighlight">\(v^{\dagger} O v\)</span> matrix is never formed and sparse and distributed
+operators are never converted to dense arrays.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>op</strong><span class="classifier">factory or matrix</span></dt><dd><p>The operator, either as a factory returned by <a class="reference internal" href="#edrixs.solvers.build_op" title="edrixs.solvers.build_op"><code class="xref py py-func docutils literal notranslate"><span class="pre">build_op()</span></code></a> or as a
+concrete matrix: a NumPy array, a SciPy sparse matrix or array, a SciPy
+<code class="docutils literal notranslate"><span class="pre">LinearOperator</span></code>, or a <code class="docutils literal notranslate"><span class="pre">petsc4py.PETSc.Mat</span></code>. A factory is called
+once, and a PETSc matrix it builds is destroyed before returning.
+The operator is assumed to be Hermitian.</p>
+</dd>
+<dt><strong>evecs</strong><span class="classifier">ndarray or list of petsc4py.PETSc.Vec</span></dt><dd><p>The states, as returned by <a class="reference internal" href="#edrixs.solvers.ed" title="edrixs.solvers.ed"><code class="xref py py-func docutils literal notranslate"><span class="pre">ed()</span></code></a>: an <code class="docutils literal notranslate"><span class="pre">(N,</span> <span class="pre">k)</span></code> array whose
+columns are states, a 1-D array holding a single state, or a list of
+PETSc vectors for a PETSc operator.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt><strong>values</strong><span class="classifier">1d float ndarray</span></dt><dd><p>The real part of <span class="math notranslate nohighlight">\(\langle v_k | O | v_k \rangle\)</span> for each state,
+in the order the states were given. The states are not normalized
+here; eigenvectors from <a class="reference internal" href="#edrixs.solvers.ed" title="edrixs.solvers.ed"><code class="xref py py-func docutils literal notranslate"><span class="pre">ed()</span></code></a> already are.</p>
 </dd>
 </dl>
 </dd>

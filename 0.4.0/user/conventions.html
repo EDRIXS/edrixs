@@ -1,0 +1,361 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conventions &mdash; EDRIXS 0.4.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
+      <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+      <link rel="stylesheet" type="text/css" href="../_static/sg_gallery.css?v=c83e6b79" />
+      <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
+      <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
+      <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/version-switcher.css?v=23edc989" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=6c02275b"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+      <script src="../_static/version-switcher.js?v=7c26ac8e"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Backend" href="backend.html" />
+    <link rel="prev" title="Introduction to EDRIXS" href="introduction.html" />
+   
+  <meta name="edrixs-doc-version" content="0.4.0">
+  <meta name="edrixs-doc-site-root" content="/edrixs/">
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            EDRIXS
+              <img src="../_static/EDRIXS_logo.png" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">EDRIXS User Guide</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="whatisedrixs.html">Start here</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="usedocker.html">EDRIXS and docker</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devcontainer.html">Dev Container</a></li>
+<li class="toctree-l2"><a class="reference internal" href="introduction.html">Introduction to EDRIXS</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Conventions</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#energies-and-naming">Energies and naming</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#core-orbitals-and-energy-shifts">Core orbitals and energy shifts</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#default-orbital-ordering-and-single-particle-bases">Default orbital ordering and single-particle bases</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#fock-basis">Fock basis</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#spectral-conventions">Spectral conventions</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="backend.html">Backend</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html">Examples</a></li>
+<li class="toctree-l2"><a class="reference internal" href="papers.html">EDRIXS papers</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../auto_examples/index.html">Pedagogical examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">EDRIXS Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../release-history.html">Release History</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">EDRIXS</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">EDRIXS User Guide</a></li>
+      <li class="breadcrumb-item active">Conventions</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/user/conventions.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="conventions">
+<span id="id1"></span><h1>Conventions<a class="headerlink" href="#conventions" title="Link to this heading"></a></h1>
+<p>This page summarizes the conventions used in EDRIXS: units and naming,
+orbital orderings and single-particle bases, Fock-state encoding, and the
+geometry, polarization, and broadening used to calculate spectra. The
+<a class="reference internal" href="introduction.html#introduction"><span class="std std-ref">Introduction to EDRIXS</span></a> describes the interface, and the
+<a class="reference internal" href="examples.html#examples"><span class="std std-ref">pedagogical examples</span></a> explore the underlying physics in
+more detail.</p>
+<section id="energies-and-naming">
+<h2>Energies and naming<a class="headerlink" href="#energies-and-naming" title="Link to this heading"></a></h2>
+<ul class="simple">
+<li><p><strong>Electron and hole language.</strong> EDRIXS uses electron language by default.</p></li>
+<li><p><strong>Units.</strong> All energies are in <strong>eV</strong>.</p></li>
+<li><p><strong>Initial and intermediate states.</strong> Throughout EDRIXS, an <code class="docutils literal notranslate"><span class="pre">_i</span></code> suffix
+labels the initial and final states, which have no core hole, while <code class="docutils literal notranslate"><span class="pre">_n</span></code>
+labels the intermediate state, which has one. Thus, <code class="docutils literal notranslate"><span class="pre">emat_i</span></code>, <code class="docutils literal notranslate"><span class="pre">umat_i</span></code>,
+<code class="docutils literal notranslate"><span class="pre">basis_i</span></code>, and <code class="docutils literal notranslate"><span class="pre">hmat_i</span></code> describe the problem without a core hole, while
+<code class="docutils literal notranslate"><span class="pre">emat_n</span></code>, <code class="docutils literal notranslate"><span class="pre">umat_n</span></code>, <code class="docutils literal notranslate"><span class="pre">basis_n</span></code>, and <code class="docutils literal notranslate"><span class="pre">hmat_n</span></code> describe the problem
+with a core hole.</p></li>
+<li><p><strong>Coulomb interactions.</strong> These interactions are parameterized using
+Slater integrals. EDRIXS provides Hartree-Fock values for these integrals
+through <a class="reference internal" href="../reference/utils.html#edrixs.utils.get_atom_data" title="edrixs.utils.get_atom_data"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_atom_data()</span></code></a> and conversions between Slater
+integrals and the common <span class="math notranslate nohighlight">\(U\)</span>, <span class="math notranslate nohighlight">\(J\)</span>, <span class="math notranslate nohighlight">\(U_d\)</span>, and <span class="math notranslate nohighlight">\(J_H\)</span>
+parameterizations through functions such as
+<a class="reference internal" href="../reference/utils.html#edrixs.utils.UdJH_to_F0F2F4" title="edrixs.utils.UdJH_to_F0F2F4"><code class="xref py py-func docutils literal notranslate"><span class="pre">UdJH_to_F0F2F4()</span></code></a> and
+<a class="reference internal" href="../reference/utils.html#edrixs.utils.F0F2F4_to_UdJH" title="edrixs.utils.F0F2F4_to_UdJH"><code class="xref py py-func docutils literal notranslate"><span class="pre">F0F2F4_to_UdJH()</span></code></a>. The Hartree-Fock values are usually
+<strong>scaled down</strong> to 70-90% of their atomic values to approximate screening in
+the solid.</p></li>
+<li><p><strong>Core-level energies.</strong> The absolute energy of a core level is not defined
+by the calculation. The resonance position is set through
+<code class="docutils literal notranslate"><span class="pre">shell_level</span></code> (or <code class="docutils literal notranslate"><span class="pre">c_level</span></code>) together with an offset chosen to match
+experiment.</p></li>
+</ul>
+</section>
+<section id="core-orbitals-and-energy-shifts">
+<h2>Core orbitals and energy shifts<a class="headerlink" href="#core-orbitals-and-energy-shifts" title="Link to this heading"></a></h2>
+<p>EDRIXS model constructors include the core orbitals in the initial Fock space.
+Because these orbitals are fully occupied, including them changes the state
+labels without increasing the number of states. This convention avoids the
+energy corrections needed when filled core orbitals are omitted and simplifies
+the construction of transition operators.</p>
+<p>Numerical diagonalization can lose precision when the diagonal entries have a
+large common energy offset.
+For this reason, model constructors also return an energy offset, <code class="docutils literal notranslate"><span class="pre">shift</span></code>.
+It is the number of core spin-orbitals multiplied by their common shell-level
+energy, excluding Coulomb and spin-orbit contributions. For example,
+<code class="docutils literal notranslate"><span class="pre">model_1v1c(('d',</span> <span class="pre">'p'),</span> <span class="pre">shell_level=(0.0,</span> <span class="pre">-857.6))</span></code> returns
+<code class="docutils literal notranslate"><span class="pre">shift</span> <span class="pre">=</span> <span class="pre">6</span> <span class="pre">*</span> <span class="pre">(-857.6)</span></code> eV. It is zero when the core shell level is zero.
+Passing it to <a class="reference internal" href="../reference/solvers.html#edrixs.solvers.ed" title="edrixs.solvers.ed"><code class="xref py py-func docutils literal notranslate"><span class="pre">ed()</span></code></a> with the dense, SciPy, or PETSc backend subtracts
+the offset from the Hamiltonian diagonal before diagonalization and restores
+it to the returned eigenvalues. This preserves the physics while reducing
+numerical errors caused by subtracting large, nearly equal numbers.</p>
+<p>When computing XAS or RIXS, the relevant resonant denominator is absorbed
+into the matrix prior to the matrix operations, so a separate <code class="docutils literal notranslate"><span class="pre">shift</span></code> is
+not needed.</p>
+</section>
+<section id="default-orbital-ordering-and-single-particle-bases">
+<h2>Default orbital ordering and single-particle bases<a class="headerlink" href="#default-orbital-ordering-and-single-particle-bases" title="Link to this heading"></a></h2>
+<p>Unless specified otherwise, EDRIXS uses these orderings.</p>
+<ul class="simple">
+<li><p><strong>Spin:</strong> interleaved, <code class="docutils literal notranslate"><span class="pre">up,</span> <span class="pre">dn,</span> <span class="pre">up,</span> <span class="pre">dn,</span> <span class="pre">...</span></code>.</p></li>
+<li><p><strong>Complex spherical harmonics</strong> <span class="math notranslate nohighlight">\(Y_l^m\)</span>: <code class="docutils literal notranslate"><span class="pre">m</span> <span class="pre">=</span> <span class="pre">-l,</span> <span class="pre">-l+1,</span> <span class="pre">...,</span> <span class="pre">l-1,</span> <span class="pre">l</span></code>.</p></li>
+<li><p><strong>Real spherical harmonics</strong> (the Wannier90 ordering):</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">p</span></code>:  <span class="math notranslate nohighlight">\(p_x, p_y, p_z\)</span></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">d</span></code>:  <span class="math notranslate nohighlight">\(d_{3z^2-r^2}, d_{xz}, d_{yz}, d_{x^2-y^2}, d_{xy}\)</span></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">t2g</span></code>:  <span class="math notranslate nohighlight">\(d_{xz}, d_{yz}, d_{xy}\)</span></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">f</span></code>:  <span class="math notranslate nohighlight">\(f_{z^3}, f_{xz^2}, f_{yz^2}, f_{z(x^2-y^2)}, f_{xyz},
+f_{x(x^2-3y^2)}, f_{y(3x^2-y^2)}\)</span></p></li>
+</ul>
+</li>
+<li><p><span class="math notranslate nohighlight">\(\lvert j, j_z \rangle\)</span> <strong>basis</strong> (SOC diagonal): the
+<span class="math notranslate nohighlight">\(j = l-1/2\)</span> block first, then the <span class="math notranslate nohighlight">\(j = l+1/2\)</span> block, each ordered
+<span class="math notranslate nohighlight">\(-j, -j+1, ..., j\)</span>.</p></li>
+</ul>
+<p>The <strong>default single-particle basis used to define the Fock basis</strong> is:</p>
+<ul class="simple">
+<li><p>complex spherical harmonics for <code class="docutils literal notranslate"><span class="pre">p</span></code>, <code class="docutils literal notranslate"><span class="pre">d</span></code>, and <code class="docutils literal notranslate"><span class="pre">f</span></code>, and an effective
+<span class="math notranslate nohighlight">\(l=1\)</span> complex basis for <code class="docutils literal notranslate"><span class="pre">t2g</span></code>;</p></li>
+<li><p>the <span class="math notranslate nohighlight">\(\lvert j, j_z \rangle\)</span> basis for <code class="docutils literal notranslate"><span class="pre">p12</span></code>, <code class="docutils literal notranslate"><span class="pre">p32</span></code>, <code class="docutils literal notranslate"><span class="pre">d32</span></code>,
+<code class="docutils literal notranslate"><span class="pre">d52</span></code>, <code class="docutils literal notranslate"><span class="pre">f52</span></code>, and <code class="docutils literal notranslate"><span class="pre">f72</span></code>.</p></li>
+</ul>
+<p>The three <code class="docutils literal notranslate"><span class="pre">t2g</span></code> orbitals are represented using an effective <span class="math notranslate nohighlight">\(l=1\)</span>
+space, like a <code class="docutils literal notranslate"><span class="pre">p</span></code> shell. In EDRIXS’s transformation convention,
+<code class="docutils literal notranslate"><span class="pre">(d_xz,</span> <span class="pre">d_yz,</span> <span class="pre">d_xy)</span></code> correspond to <code class="docutils literal notranslate"><span class="pre">(p_y,</span> <span class="pre">p_x,</span> <span class="pre">p_z)</span></code>. Thus the <code class="docutils literal notranslate"><span class="pre">p</span></code> and
+<code class="docutils literal notranslate"><span class="pre">t2g</span></code> change-of-basis matrices differ by the order of their first two real
+orbitals. The <code class="docutils literal notranslate"><span class="pre">t2g</span></code> orbitals remain a subset of the physical <span class="math notranslate nohighlight">\(d\)</span> shell:
+the projected orbital angular momentum has the opposite sign to an ordinary
+<span class="math notranslate nohighlight">\(l=1\)</span> shell, as accounted for by EDRIXS’s <code class="docutils literal notranslate"><span class="pre">t2g</span></code> spin-orbit and
+orbital-field terms. Use <code class="docutils literal notranslate"><span class="pre">tmat_c2r('t2g')</span></code> for this effective three-orbital
+space and <code class="docutils literal notranslate"><span class="pre">tmat_c2r('d')</span></code> for the full five-orbital shell.</p>
+<p>Helper functions that return matrices or tensors – <code class="docutils literal notranslate"><span class="pre">get_umat_slater</span></code>,
+<code class="docutils literal notranslate"><span class="pre">get_trans_oper</span></code>, <code class="docutils literal notranslate"><span class="pre">cf_cubic_d</span></code>, <code class="docutils literal notranslate"><span class="pre">cf_tetragonal_d</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">cf_trigonal_t2g</span></code>, for example – return them <strong>in this default basis</strong>.</p>
+<div class="admonition important">
+<p class="admonition-title">Important</p>
+<p>You may express <code class="code docutils literal notranslate"><span class="pre">emat</span></code> and <code class="code docutils literal notranslate"><span class="pre">umat</span></code> in any single-particle basis,
+but everything entering the Hamiltonian must be expressed in that
+<em>same</em> basis. Transform one-body matrices with
+<a class="reference internal" href="../reference/basis_transform.html#edrixs.basis_transform.cb_op" title="edrixs.basis_transform.cb_op"><code class="xref py py-func docutils literal notranslate"><span class="pre">cb_op()</span></code></a> and Coulomb tensors with
+<a class="reference internal" href="../reference/basis_transform.html#edrixs.basis_transform.transform_utensor" title="edrixs.basis_transform.transform_utensor"><code class="xref py py-func docutils literal notranslate"><span class="pre">transform_utensor()</span></code></a>. The recommended
+practice is to keep the default basis and only transform the extra matrices
+you supply (for example, a crystal-field matrix) into it. <code class="docutils literal notranslate"><span class="pre">cb_op</span></code> applies</p>
+<div class="math notranslate nohighlight">
+\[\hat{O}^{\prime} = T^{\dagger}\, \hat{O}\, T ,\]</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">T</span> <span class="pre">=</span> <span class="pre">edrixs.tmat_c2r('d',</span> <span class="pre">ispin=True)</span></code> to transform from complex to
+real harmonics, or <code class="docutils literal notranslate"><span class="pre">edrixs.tmat_r2c</span></code> for the reverse transformation.</p>
+</div>
+</section>
+<section id="fock-basis">
+<h2>Fock basis<a class="headerlink" href="#fock-basis" title="Link to this heading"></a></h2>
+<p>A Fock state specifies which single-particle spin-orbitals contain electrons.
+Each orbital is either occupied (1) or empty (0). EDRIXS stores this string as
+an integer, with orbital indices running <strong>from right to left</strong> in its binary
+representation: orbital 0 is the rightmost, least significant bit.</p>
+<p>For example, two electrons in orbitals 0 and 2 of a four-orbital space give
+binary <code class="docutils literal notranslate"><span class="pre">0101</span></code>, or integer <code class="docutils literal notranslate"><span class="pre">5</span> <span class="pre">=</span> <span class="pre">2**0</span> <span class="pre">+</span> <span class="pre">2**2</span></code>. If written as an occupation
+list indexed by orbital, the same state is <code class="docutils literal notranslate"><span class="pre">[1,</span> <span class="pre">0,</span> <span class="pre">1,</span> <span class="pre">0]</span></code>: such a list starts
+with orbital 0 on the left. The integer labels a configuration; its position
+in the basis determines the corresponding matrix row or column.</p>
+<p>The EDRIXS convention is to list the valence orbitals before the core orbitals.
+The initial basis includes a filled core, and the intermediate basis includes
+one core hole.</p>
+<p><a class="reference internal" href="../reference/fock_basis.html#edrixs.fock_basis.FockBasisSpec" title="edrixs.fock_basis.FockBasisSpec"><code class="xref py py-class docutils literal notranslate"><span class="pre">FockBasisSpec</span></code></a> describes the allowed configurations
+without listing them. Supply <code class="docutils literal notranslate"><span class="pre">(norb,</span> <span class="pre">nocc)</span></code> pairs to <code class="docutils literal notranslate"><span class="pre">from_args</span></code>, one per
+group with a fixed electron count. <code class="docutils literal notranslate"><span class="pre">norb</span></code> counts spin-orbitals, and <code class="docutils literal notranslate"><span class="pre">nocc</span></code>
+counts electrons. For ionic Ni <span class="math notranslate nohighlight">\(3d^8\)</span> with a <span class="math notranslate nohighlight">\(2p\)</span> core:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">basis_i</span> <span class="o">=</span> <span class="n">edrixs</span><span class="o">.</span><span class="n">FockBasisSpec</span><span class="o">.</span><span class="n">from_args</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">6</span><span class="p">)</span>  <span class="c1"># 3d^8 2p^6</span>
+<span class="n">basis_n</span> <span class="o">=</span> <span class="n">edrixs</span><span class="o">.</span><span class="n">FockBasisSpec</span><span class="o">.</span><span class="n">from_args</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>  <span class="c1"># 3d^9 2p^5</span>
+</pre></div>
+</div>
+<p>There is one pair per fixed-occupancy group, which need not be a physical
+shell. <code class="docutils literal notranslate"><span class="pre">model_2v1c</span></code> combines both valence shells into one group so electrons
+can move between them; it uses two pairs (combined valence, core), rather than
+three independently fixed shell occupations. Anderson impurity models likewise
+group impurity and bath orbitals together.</p>
+<p>You can pass a <a class="reference internal" href="../reference/fock_basis.html#edrixs.fock_basis.FockBasisSpec" title="edrixs.fock_basis.FockBasisSpec"><code class="xref py py-class docutils literal notranslate"><span class="pre">FockBasisSpec</span></code></a> directly to
+<a class="reference internal" href="../reference/solvers.html#edrixs.solvers.build_op" title="edrixs.solvers.build_op"><code class="xref py py-func docutils literal notranslate"><span class="pre">build_op()</span></code></a>. With the default
+<code class="docutils literal notranslate"><span class="pre">basis_method='combinadic'</span></code>, the basis computes the mapping between state
+integers and matrix indices on demand, without storing a list of all states.</p>
+<p>In some calculations, the Fock space contains many high-energy configurations
+whose contribution to the quantities of interest is negligible. Excluding
+these configurations can reduce the computational cost; check convergence
+as the restriction is relaxed to establish the accuracy of this approximation.</p>
+<p>Pass the specification to <a class="reference internal" href="../reference/fock_basis.html#edrixs.fock_basis.restrict_fock_basis" title="edrixs.fock_basis.restrict_fock_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">restrict_fock_basis()</span></code></a> to
+set a minimum, a maximum, or both on the number of electrons in selected
+spin-orbitals. The result is a <a class="reference internal" href="../reference/fock_basis.html#edrixs.fock_basis.FockBasis" title="edrixs.fock_basis.FockBasis"><code class="xref py py-class docutils literal notranslate"><span class="pre">FockBasis</span></code></a> with an
+explicit list of the states that satisfy the bounds.</p>
+<p>For example, consider 13 electrons in ten impurity spin-orbitals (indices
+0–9) and ten ligand spin-orbitals (indices 10–19). To allow at most two
+ligand holes, require at least eight ligand electrons:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">basis</span> <span class="o">=</span> <span class="n">edrixs</span><span class="o">.</span><span class="n">FockBasisSpec</span><span class="o">.</span><span class="n">from_args</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">13</span><span class="p">)</span>
+<span class="n">restricted</span> <span class="o">=</span> <span class="n">edrixs</span><span class="o">.</span><span class="n">restrict_fock_basis</span><span class="p">(</span>
+    <span class="n">basis</span><span class="p">,</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">),</span> <span class="n">min_electrons</span><span class="o">=</span><span class="mi">8</span>
+<span class="p">)</span>
+<span class="c1"># len(restricted) == 13560</span>
+</pre></div>
+</div>
+<p>This keeps ligand occupations of 8, 9, or 10 while preserving the total
+electron count. Because the total is fixed, the same space follows from an
+upper bound on the impurity, <code class="docutils literal notranslate"><span class="pre">restrict_fock_basis(basis,</span> <span class="pre">range(10),</span>
+<span class="pre">max_electrons=5)</span></code>.</p>
+<p>With a specification, generation skips partial configurations that cannot
+satisfy the bounds. You can also pass an existing explicit or combinadic
+basis to filter its states in their current order. Pass the restricted basis
+to <a class="reference internal" href="../reference/solvers.html#edrixs.solvers.build_op" title="edrixs.solvers.build_op"><code class="xref py py-func docutils literal notranslate"><span class="pre">build_op()</span></code></a> or <a class="reference internal" href="../reference/solvers.html#edrixs.solvers.get_ops" title="edrixs.solvers.get_ops"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_ops()</span></code></a> to
+construct operators in that space.</p>
+</section>
+<section id="spectral-conventions">
+<h2>Spectral conventions<a class="headerlink" href="#spectral-conventions" title="Link to this heading"></a></h2>
+<figure class="align-center" id="id2">
+<a class="reference internal image-reference" href="../_images/geometry.png"><img alt="Incident and outgoing beams, polarizations, and angles at the sample." src="../_images/geometry.png" style="width: 90%;" />
+</a>
+<figcaption>
+<p><span class="caption-text">Scattering geometry. <code class="docutils literal notranslate"><span class="pre">thin</span></code> and <code class="docutils literal notranslate"><span class="pre">thout</span></code> are
+<span class="math notranslate nohighlight">\(\theta_{in}\)</span> and <span class="math notranslate nohighlight">\(\theta_{out}\)</span>; <code class="docutils literal notranslate"><span class="pre">phi</span></code> is <span class="math notranslate nohighlight">\(\phi\)</span>.
+Linear polarization angles correspond to <span class="math notranslate nohighlight">\(\alpha\)</span> and <span class="math notranslate nohighlight">\(\beta\)</span>.</span><a class="headerlink" href="#id2" title="Link to this image"></a></p>
+</figcaption>
+</figure>
+<ul class="simple">
+<li><p><strong>Geometry</strong> follows Figure 1 of Y. Wang <em>et al.</em>,
+<a class="reference external" href="https://doi.org/10.1016/j.cpc.2019.04.018">Comput. Phys. Commun. 243, 151 (2019)</a>. The incident and scattered
+beam angles are set by <code class="docutils literal notranslate"><span class="pre">thin</span></code> and <code class="docutils literal notranslate"><span class="pre">thout</span></code>, and the azimuth by <code class="docutils literal notranslate"><span class="pre">phi</span></code>.
+All angles are in radians and relative to the sample axes. By default, the
+crystal-field <span class="math notranslate nohighlight">\(x, y, z\)</span> axes coincide with the lab frame; use
+<code class="docutils literal notranslate"><span class="pre">loc_axis</span></code> (model) or <code class="docutils literal notranslate"><span class="pre">scatter_axis</span></code> (solver) to change this.</p></li>
+<li><p><strong>Polarization</strong> is given as a list of channels. For XAS, each entry is
+<code class="docutils literal notranslate"><span class="pre">(kind,</span> <span class="pre">angle)</span></code> with <code class="docutils literal notranslate"><span class="pre">kind</span></code> one of <code class="docutils literal notranslate"><span class="pre">'linear'</span></code>, <code class="docutils literal notranslate"><span class="pre">'left'</span></code>, <code class="docutils literal notranslate"><span class="pre">'right'</span></code>
+or <code class="docutils literal notranslate"><span class="pre">'isotropic'</span></code> (the last for powders).  For RIXS each entry is a 4-tuple
+<code class="docutils literal notranslate"><span class="pre">(in_kind,</span> <span class="pre">in_angle,</span> <span class="pre">out_kind,</span> <span class="pre">out_angle)</span></code>, where each kind is <code class="docutils literal notranslate"><span class="pre">'linear'</span></code>,
+<code class="docutils literal notranslate"><span class="pre">'left'</span></code>, or <code class="docutils literal notranslate"><span class="pre">'right'</span></code>; sum the two outgoing channels when the experiment
+does not resolve emitted polarization.  <code class="docutils literal notranslate"><span class="pre">'isotropic'</span></code> is not supported for
+RIXS and is rejected with a warning.</p></li>
+<li><p><strong>Broadening</strong> is a Lorentzian half width at half maximum.  <code class="docutils literal notranslate"><span class="pre">gamma_c</span></code> is the
+inverse core-hole lifetime (it dominates XAS and the incident-energy axis of
+RIXS); <code class="docutils literal notranslate"><span class="pre">gamma_f</span></code> is the final-state or resolution width on the RIXS
+energy-loss axis. <code class="docutils literal notranslate"><span class="pre">gamma_c</span></code> may be a scalar or an array with the same
+shape as <code class="docutils literal notranslate"><span class="pre">ominc</span></code>; <code class="docutils literal notranslate"><span class="pre">gamma_f</span></code> may be a scalar or an array with the same
+shape as <code class="docutils literal notranslate"><span class="pre">eloss</span></code>.</p></li>
+<li><p><strong>Temperature</strong> (in K) sets Boltzmann weights over the retained low-energy
+initial states, so <code class="docutils literal notranslate"><span class="pre">num_evals</span></code> in <code class="docutils literal notranslate"><span class="pre">ed</span></code> must be large enough to cover all
+thermally populated states.</p></li>
+<li><p>Returned array shapes: <code class="docutils literal notranslate"><span class="pre">xas</span></code> has shape <code class="docutils literal notranslate"><span class="pre">(len(ominc),</span> <span class="pre">len(pol_type))</span></code>;
+<code class="docutils literal notranslate"><span class="pre">rixs</span></code> has shape <code class="docutils literal notranslate"><span class="pre">(len(ominc),</span> <span class="pre">len(eloss),</span> <span class="pre">len(pol_type))</span></code>.</p></li>
+</ul>
+<p>The widths enter directly as <span class="math notranslate nohighlight">\(\gamma\)</span>, without a factor of one half.
+For example, an XAS line at excitation energy <span class="math notranslate nohighlight">\(\Delta E\)</span> has the form</p>
+<div class="math notranslate nohighlight">
+\[L(\omega-\Delta E;\gamma_c)
+= \frac{1}{\pi}\frac{\gamma_c}
+  {(\omega-\Delta E)^2+\gamma_c^2}.\]</div>
+<p>Its full width at half maximum is <span class="math notranslate nohighlight">\(2\gamma_c\)</span>. The RIXS intermediate
+resolvent contains <span class="math notranslate nohighlight">\(\omega_{in}+E_i-H_n+i\gamma_c\)</span>, and its energy-loss
+lines use the same Lorentzian with <span class="math notranslate nohighlight">\(\gamma_f\)</span> (full width
+<span class="math notranslate nohighlight">\(2\gamma_f\)</span>).</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="introduction.html" class="btn btn-neutral float-left" title="Introduction to EDRIXS" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="backend.html" class="btn btn-neutral float-right" title="Backend" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2019, Brookhaven National Lab.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

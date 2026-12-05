@@ -137,10 +137,11 @@ J2 = np.dot(opJ[0], opJ[0]) + np.dot(opJ[1], opJ[1]) + np.dot(opJ[2], opJ[2])
 ################################################################################
 # Remember that the eigenvalues of :math:`\mathbf{S}^2` are in the form
 # :math:`S(S+1)` etc. and that they can be obtained by calculating the
-# projection of the operators onto our eigenvectors.
-L2_val = edrixs.cb_op(L2, v).diagonal().real
-S2_val = edrixs.cb_op(S2, v).diagonal().real
-J2_val = edrixs.cb_op(J2, v).diagonal().real
+# expectation value :math:`\langle v|O|v\rangle` of each operator in each of
+# our eigenvectors with :func:`~edrixs.solvers.expectation`.
+L2_val = edrixs.expectation(L2, v)
+S2_val = edrixs.expectation(S2, v)
+J2_val = edrixs.expectation(J2, v)
 ################################################################################
 # We can determine the degeneracy of the eigenvalues numerically and print out
 # the values as follows
@@ -212,9 +213,9 @@ degeneracy2 = [sum(eval == e2) for eval in e2]
 print()
 message = "With SOC\n {:<3s}\t{:>8s}\t{:>8s}\t{:>8s}\t{:>8s}\t{:>8s}"
 print(message.format("#", "E", "S(S+1)", "L(L+1)", "J(J+1)", "degen."))
-J2_val_soc = edrixs.cb_op(J2, v2).diagonal().real
-L2_val_soc = edrixs.cb_op(L2, v2).diagonal().real
-S2_val_soc = edrixs.cb_op(S2, v2).diagonal().real
+J2_val_soc = edrixs.expectation(J2, v2)
+L2_val_soc = edrixs.expectation(L2, v2)
+S2_val_soc = edrixs.expectation(S2, v2)
 for i, eigenvalue in enumerate(e2):
     values_list = [i, eigenvalue, S2_val_soc[i], L2_val_soc[i], J2_val_soc[i],
                    degeneracy2[i]]

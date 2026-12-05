@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>edrixs.basis_transform &mdash; EDRIXS 0.3.0 documentation</title>
+  <title>edrixs.basis_transform &mdash; EDRIXS 0.4.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
@@ -19,7 +19,7 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=e259d695"></script>
+      <script src="../../_static/documentation_options.js?v=6c02275b"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -30,7 +30,7 @@
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
    
-  <meta name="edrixs-doc-version" content="0.3.0">
+  <meta name="edrixs-doc-version" content="0.4.0">
   <meta name="edrixs-doc-site-root" content="/edrixs/">
 
 </head>
@@ -90,6 +90,8 @@
 <span></span><span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'cb_op'</span><span class="p">,</span> <span class="s1">'cb_op2'</span><span class="p">,</span> <span class="s1">'tmat_c2r'</span><span class="p">,</span> <span class="s1">'tmat_r2c'</span><span class="p">,</span> <span class="s1">'tmat_r2cub_f'</span><span class="p">,</span>
            <span class="s1">'tmat_cub2r_f'</span><span class="p">,</span> <span class="s1">'tmat_c2j'</span><span class="p">,</span> <span class="s1">'transform_utensor'</span><span class="p">,</span> <span class="s1">'fourier_hr2hk'</span><span class="p">]</span>
 
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 
@@ -126,7 +128,10 @@
 
 <span class="sd">        :math:`TR_{ij} = &lt;\\psi^{A}_{i}|\\phi^{B}_{j}&gt;`.</span>
 
-<span class="sd">        if TR = None, TR = TL</span>
+<span class="sd">        if TR = None, TR = TL. Pass a different ``TR`` when the operator</span>
+<span class="sd">        maps between two different spaces, for example to put a transition</span>
+<span class="sd">        operator into the eigenbases of the initial and intermediate states</span>
+<span class="sd">        with ``cb_op(T, evec_n, evec_i)``.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -162,6 +167,11 @@
 
 <span class="sd">        O^{\\prime} = (T_L)^{\\dagger} O (T_R),</span>
 
+<span class="sd">    .. warning::</span>
+
+<span class="sd">        ``cb_op2`` is deprecated and will be removed in a future release. It</span>
+<span class="sd">        is identical to :func:`cb_op` with an explicit ``TR``; use</span>
+<span class="sd">        ``cb_op(oper_O, TL, TR)`` instead.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -184,20 +194,12 @@
 <span class="sd">    res: same shape as oper_O</span>
 <span class="sd">        The matrices form of operators :math:`\\hat{O}` in new basis.</span>
 <span class="sd">    """</span>
-    <span class="n">oper_O</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">oper_O</span><span class="p">,</span> <span class="n">order</span><span class="o">=</span><span class="s1">'C'</span><span class="p">)</span>
-    <span class="n">dim</span> <span class="o">=</span> <span class="n">oper_O</span><span class="o">.</span><span class="n">shape</span>
-    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">dim</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
-        <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="s2">"Dimension of oper_O should be at least 2"</span><span class="p">)</span>
-    <span class="k">elif</span> <span class="nb">len</span><span class="p">(</span><span class="n">dim</span><span class="p">)</span> <span class="o">==</span> <span class="mi">2</span><span class="p">:</span>
-        <span class="n">res</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="n">TL</span><span class="p">)),</span> <span class="n">oper_O</span><span class="p">),</span> <span class="n">TR</span><span class="p">)</span>
-    <span class="k">else</span><span class="p">:</span>
-        <span class="n">tot</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">prod</span><span class="p">(</span><span class="n">dim</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="o">-</span><span class="mi">2</span><span class="p">])</span>
-        <span class="n">tmp_oper</span> <span class="o">=</span> <span class="n">oper_O</span><span class="o">.</span><span class="n">reshape</span><span class="p">((</span><span class="n">tot</span><span class="p">,</span> <span class="n">dim</span><span class="p">[</span><span class="o">-</span><span class="mi">2</span><span class="p">],</span> <span class="n">dim</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]))</span>
-        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">tot</span><span class="p">):</span>
-            <span class="n">tmp_oper</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="n">TL</span><span class="p">)),</span> <span class="n">tmp_oper</span><span class="p">[</span><span class="n">i</span><span class="p">]),</span> <span class="n">TR</span><span class="p">)</span>
-        <span class="n">res</span> <span class="o">=</span> <span class="n">tmp_oper</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">dim</span><span class="p">)</span>
-
-    <span class="k">return</span> <span class="n">res</span></div>
+    <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+        <span class="s2">"cb_op2 is deprecated; use cb_op(oper_O, TL, TR) instead."</span><span class="p">,</span>
+        <span class="ne">DeprecationWarning</span><span class="p">,</span>
+        <span class="n">stacklevel</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">cb_op</span><span class="p">(</span><span class="n">oper_O</span><span class="p">,</span> <span class="n">TL</span><span class="p">,</span> <span class="n">TR</span><span class="p">)</span></div>
 
 
 

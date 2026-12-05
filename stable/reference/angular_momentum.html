@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>angular_momentum &mdash; EDRIXS 0.3.0 documentation</title>
+  <title>angular_momentum &mdash; EDRIXS 0.4.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
@@ -20,7 +20,7 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=e259d695"></script>
+      <script src="../_static/documentation_options.js?v=6c02275b"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -34,7 +34,7 @@
     <link rel="next" title="basis_transform" href="basis_transform.html" />
     <link rel="prev" title="EDRIXS Reference" href="index.html" />
    
-  <meta name="edrixs-doc-version" content="0.3.0">
+  <meta name="edrixs-doc-version" content="0.4.0">
   <meta name="edrixs-doc-site-root" content="/edrixs/">
 
 </head>
@@ -628,6 +628,10 @@ angles: <span class="math notranslate nohighlight">\(\alpha, \beta, \gamma\)</sp
 </dl>
 </dd>
 </dl>
+<p class="rubric">Notes</p>
+<p>This is the inverse of <a class="reference internal" href="#edrixs.angular_momentum.euler_to_rmat" title="edrixs.angular_momentum.euler_to_rmat"><code class="xref py py-func docutils literal notranslate"><span class="pre">euler_to_rmat()</span></code></a>. When <span class="math notranslate nohighlight">\(\beta\)</span> is 0 or
+<span class="math notranslate nohighlight">\(\pi\)</span> only <span class="math notranslate nohighlight">\(\alpha \pm \gamma\)</span> is defined, and
+<span class="math notranslate nohighlight">\(\gamma = 0\)</span> is returned.</p>
 </dd></dl>
 
 <dl class="py function">

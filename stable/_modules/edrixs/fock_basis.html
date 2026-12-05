@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>edrixs.fock_basis &mdash; EDRIXS 0.3.0 documentation</title>
+  <title>edrixs.fock_basis &mdash; EDRIXS 0.4.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
@@ -19,7 +19,7 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=e259d695"></script>
+      <script src="../../_static/documentation_options.js?v=6c02275b"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -30,7 +30,7 @@
     <link rel="index" title="Index" href="../../genindex.html" />
     <link rel="search" title="Search" href="../../search.html" />
    
-  <meta name="edrixs-doc-version" content="0.3.0">
+  <meta name="edrixs-doc-version" content="0.4.0">
   <meta name="edrixs-doc-site-root" content="/edrixs/">
 
 </head>
@@ -95,12 +95,14 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">itertools</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">math</span><span class="w"> </span><span class="kn">import</span> <span class="n">comb</span><span class="p">,</span> <span class="n">prod</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">operator</span><span class="w"> </span><span class="kn">import</span> <span class="n">index</span> <span class="k">as</span> <span class="n">_index</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
     <span class="s1">'FockBasisSpec'</span><span class="p">,</span> <span class="s1">'FockBasis'</span><span class="p">,</span> <span class="s1">'FockBinByN'</span><span class="p">,</span>
     <span class="s1">'build_fock_basis'</span><span class="p">,</span> <span class="s1">'get_fock_basis_int'</span><span class="p">,</span> <span class="s1">'get_fock_basis_combinadic'</span><span class="p">,</span>
+    <span class="s1">'restrict_fock_basis'</span><span class="p">,</span>
     <span class="s1">'fock_bin'</span><span class="p">,</span> <span class="s1">'get_fock_bin_by_N'</span><span class="p">,</span> <span class="s1">'get_fock_half_N'</span><span class="p">,</span>
     <span class="s1">'get_fock_full_N'</span><span class="p">,</span> <span class="s1">'get_fock_basis_by_NLz'</span><span class="p">,</span> <span class="s1">'get_fock_basis_by_NSz'</span><span class="p">,</span>
     <span class="s1">'get_fock_basis_by_NJz'</span><span class="p">,</span> <span class="s1">'get_fock_basis_by_N_abelian'</span><span class="p">,</span>
@@ -412,6 +414,135 @@
         <span class="n">args</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">value</span> <span class="k">for</span> <span class="n">shape</span> <span class="ow">in</span> <span class="n">basis</span><span class="o">.</span><span class="n">shapes</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">shape</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">get_fock_basis_int</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">)</span>
     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"basis method must be 'combinadic' or 'explicit'"</span><span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_restricted_states</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">minimum</span><span class="p">,</span> <span class="n">maximum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Enumerate feasible branches in the same order as combinadic decode."""</span>
+    <span class="n">shells</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">offset</span> <span class="o">=</span> <span class="n">lower</span> <span class="o">=</span> <span class="n">upper</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">norb</span><span class="p">,</span> <span class="n">nocc</span> <span class="ow">in</span> <span class="n">spec</span><span class="o">.</span><span class="n">shapes</span><span class="p">:</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">nocc</span> <span class="o">&lt;=</span> <span class="n">norb</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"shell occupancy must be between zero and the shell size"</span><span class="p">)</span>
+        <span class="n">selected</span> <span class="o">=</span> <span class="p">(</span><span class="n">mask</span> <span class="o">&gt;&gt;</span> <span class="n">offset</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">((</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="n">norb</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+        <span class="c1"># Lower-index shells vary fastest and are still undecided when we</span>
+        <span class="c1"># visit this shell. Cache their joint occupancy bounds.</span>
+        <span class="n">shells</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">offset</span><span class="p">,</span> <span class="n">norb</span><span class="p">,</span> <span class="n">nocc</span><span class="p">,</span> <span class="n">selected</span><span class="p">,</span> <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span><span class="p">))</span>
+        <span class="n">count</span> <span class="o">=</span> <span class="n">selected</span><span class="o">.</span><span class="n">bit_count</span><span class="p">()</span>
+        <span class="n">lower</span> <span class="o">+=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">nocc</span> <span class="o">-</span> <span class="p">(</span><span class="n">norb</span> <span class="o">-</span> <span class="n">count</span><span class="p">))</span>
+        <span class="n">upper</span> <span class="o">+=</span> <span class="nb">min</span><span class="p">(</span><span class="n">nocc</span><span class="p">,</span> <span class="n">count</span><span class="p">)</span>
+        <span class="n">offset</span> <span class="o">+=</span> <span class="n">norb</span>
+
+    <span class="k">if</span> <span class="n">lower</span> <span class="o">&gt;</span> <span class="n">maximum</span> <span class="ow">or</span> <span class="n">upper</span> <span class="o">&lt;</span> <span class="n">minimum</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">shells</span><span class="p">:</span>
+        <span class="k">yield</span> <span class="mi">0</span>
+        <span class="k">return</span>
+
+    <span class="c1"># Within a shell, visit low orbitals first, occupied before empty.</span>
+    <span class="c1"># An explicit stack also works for specs wider than Python's recursion limit.</span>
+    <span class="n">stack</span> <span class="o">=</span> <span class="p">[(</span><span class="nb">len</span><span class="p">(</span><span class="n">shells</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">shells</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">2</span><span class="p">],</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)]</span>
+    <span class="k">while</span> <span class="n">stack</span><span class="p">:</span>
+        <span class="n">shell</span><span class="p">,</span> <span class="n">orbital</span><span class="p">,</span> <span class="n">needed</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">occupied</span> <span class="o">=</span> <span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+        <span class="n">offset</span><span class="p">,</span> <span class="n">norb</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">selected</span><span class="p">,</span> <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span> <span class="o">=</span> <span class="n">shells</span><span class="p">[</span><span class="n">shell</span><span class="p">]</span>
+        <span class="n">slots</span> <span class="o">=</span> <span class="n">norb</span> <span class="o">-</span> <span class="n">orbital</span>
+        <span class="n">selected_slots</span> <span class="o">=</span> <span class="p">(</span><span class="n">selected</span> <span class="o">&gt;&gt;</span> <span class="n">orbital</span><span class="p">)</span><span class="o">.</span><span class="n">bit_count</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">occupied</span> <span class="o">+</span> <span class="n">lower</span> <span class="o">+</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">needed</span> <span class="o">-</span> <span class="p">(</span><span class="n">slots</span> <span class="o">-</span> <span class="n">selected_slots</span><span class="p">))</span> <span class="o">&gt;</span> <span class="n">maximum</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">occupied</span> <span class="o">+</span> <span class="n">upper</span> <span class="o">+</span> <span class="nb">min</span><span class="p">(</span><span class="n">needed</span><span class="p">,</span> <span class="n">selected_slots</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">minimum</span><span class="p">:</span>
+            <span class="k">continue</span>
+
+        <span class="k">if</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">needed</span> <span class="o">&lt;</span> <span class="n">slots</span><span class="p">:</span>
+            <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">shell</span><span class="p">,</span> <span class="n">orbital</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">needed</span><span class="p">,</span> <span class="n">state</span><span class="p">,</span> <span class="n">occupied</span><span class="p">))</span>
+            <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">shell</span><span class="p">,</span> <span class="n">orbital</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">needed</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">state</span> <span class="o">|</span> <span class="p">(</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="p">(</span><span class="n">offset</span> <span class="o">+</span> <span class="n">orbital</span><span class="p">)),</span>
+                          <span class="n">occupied</span> <span class="o">+</span> <span class="p">((</span><span class="n">selected</span> <span class="o">&gt;&gt;</span> <span class="n">orbital</span><span class="p">)</span> <span class="o">&amp;</span> <span class="mi">1</span><span class="p">)))</span>
+            <span class="k">continue</span>
+
+        <span class="c1"># The remaining orbitals are either all occupied or all empty.</span>
+        <span class="k">if</span> <span class="n">needed</span><span class="p">:</span>
+            <span class="n">state</span> <span class="o">|=</span> <span class="p">((</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="n">slots</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">&lt;&lt;</span> <span class="p">(</span><span class="n">offset</span> <span class="o">+</span> <span class="n">orbital</span><span class="p">)</span>
+            <span class="n">occupied</span> <span class="o">+=</span> <span class="n">selected_slots</span>
+        <span class="k">if</span> <span class="n">shell</span><span class="p">:</span>
+            <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">shell</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">shells</span><span class="p">[</span><span class="n">shell</span> <span class="o">-</span> <span class="mi">1</span><span class="p">][</span><span class="mi">2</span><span class="p">],</span> <span class="n">state</span><span class="p">,</span> <span class="n">occupied</span><span class="p">))</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">yield</span> <span class="n">state</span>
+
+
+<div class="viewcode-block" id="restrict_fock_basis">
+<a class="viewcode-back" href="../../reference/fock_basis.html#edrixs.fock_basis.restrict_fock_basis">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">restrict_fock_basis</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="n">orbitals</span><span class="p">,</span> <span class="n">min_electrons</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">max_electrons</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Keep states whose occupation of selected spin-orbitals lies in a range.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    basis : FockBasisSpec, FockBasis or FockBinByN</span>
+<span class="sd">        Sector specification for direct generation, or a realized basis to filter.</span>
+<span class="sd">    orbitals : iterable of int</span>
+<span class="sd">        Zero-based spin-orbital indices. Duplicate indices count only once.</span>
+<span class="sd">    min_electrons : int, optional</span>
+<span class="sd">        Minimum occupation of the selected orbitals. Default is zero.</span>
+<span class="sd">    max_electrons : int or None, optional</span>
+<span class="sd">        Maximum occupation of the selected orbitals. ``None`` (the default)</span>
+<span class="sd">        means the number of distinct selected orbitals. The bounds must</span>
+<span class="sd">        satisfy ``0 &lt;= min_electrons &lt;= max_electrons &lt;= len(set(orbitals))``.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    FockBasis</span>
+<span class="sd">        Explicit basis in the original state order, with the same ``norbs``</span>
+<span class="sd">        and ``spec=None``. If no states qualify, the basis is empty.</span>
+
+<span class="sd">    Notes</span>
+<span class="sd">    -----</span>
+<span class="sd">    For a specification, generation skips branches that cannot meet the</span>
+<span class="sd">    occupancy bounds. For a realized basis, all input states are scanned.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    For ten impurity spin-orbitals followed by ten ligand spin-orbitals,</span>
+<span class="sd">    retain at most two ligand holes in a 13-electron basis:</span>
+
+<span class="sd">    &gt;&gt;&gt; basis = FockBasisSpec.from_args(20, 13)</span>
+<span class="sd">    &gt;&gt;&gt; restricted = restrict_fock_basis(basis, range(10, 20), 8)</span>
+<span class="sd">    &gt;&gt;&gt; len(restricted)</span>
+<span class="sd">    13560</span>
+
+<span class="sd">    Equivalently, allow at most five impurity electrons:</span>
+
+<span class="sd">    &gt;&gt;&gt; len(restrict_fock_basis(basis, range(10), max_electrons=5))</span>
+<span class="sd">    13560</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="p">(</span><span class="n">FockBasisSpec</span><span class="p">,</span> <span class="n">FockBasis</span><span class="p">,</span> <span class="n">FockBinByN</span><span class="p">)):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"basis must be a FockBasisSpec or a realized Fock basis"</span><span class="p">)</span>
+
+    <span class="n">mask</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">orbital</span> <span class="ow">in</span> <span class="n">orbitals</span><span class="p">:</span>
+        <span class="n">orbital</span> <span class="o">=</span> <span class="n">_index</span><span class="p">(</span><span class="n">orbital</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">orbital</span> <span class="o">&lt;</span> <span class="n">basis</span><span class="o">.</span><span class="n">norbs</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"orbital indices must be between 0 and basis.norbs - 1"</span><span class="p">)</span>
+        <span class="n">mask</span> <span class="o">|=</span> <span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="n">orbital</span>
+    <span class="n">nselected</span> <span class="o">=</span> <span class="n">mask</span><span class="o">.</span><span class="n">bit_count</span><span class="p">()</span>
+
+    <span class="n">min_electrons</span> <span class="o">=</span> <span class="n">_index</span><span class="p">(</span><span class="n">min_electrons</span><span class="p">)</span>
+    <span class="n">max_electrons</span> <span class="o">=</span> <span class="n">nselected</span> <span class="k">if</span> <span class="n">max_electrons</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_index</span><span class="p">(</span><span class="n">max_electrons</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">min_electrons</span> <span class="o">&lt;=</span> <span class="n">max_electrons</span> <span class="o">&lt;=</span> <span class="n">nselected</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+            <span class="s2">"electron bounds must satisfy 0 &lt;= min_electrons &lt;= max_electrons "</span>
+            <span class="s2">"&lt;= number of selected orbitals"</span>
+        <span class="p">)</span>
+
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="n">FockBasisSpec</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">FockBasis</span><span class="p">(</span><span class="n">_restricted_states</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">min_electrons</span><span class="p">,</span> <span class="n">max_electrons</span><span class="p">),</span>
+                         <span class="n">basis</span><span class="o">.</span><span class="n">norbs</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="n">FockBasis</span><span class="p">):</span>
+        <span class="n">states</span> <span class="o">=</span> <span class="n">basis</span><span class="o">.</span><span class="n">basis_int</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">states</span> <span class="o">=</span> <span class="p">(</span><span class="n">basis</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">position</span><span class="p">)</span> <span class="k">for</span> <span class="n">position</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">basis</span><span class="p">)))</span>
+    <span class="k">return</span> <span class="n">FockBasis</span><span class="p">(</span>
+        <span class="p">(</span><span class="n">state</span> <span class="k">for</span> <span class="n">state</span> <span class="ow">in</span> <span class="n">states</span>
+         <span class="k">if</span> <span class="n">min_electrons</span> <span class="o">&lt;=</span> <span class="p">(</span><span class="n">state</span> <span class="o">&amp;</span> <span class="n">mask</span><span class="p">)</span><span class="o">.</span><span class="n">bit_count</span><span class="p">()</span> <span class="o">&lt;=</span> <span class="n">max_electrons</span><span class="p">),</span>
+        <span class="n">basis</span><span class="o">.</span><span class="n">norbs</span><span class="p">,</span>
+    <span class="p">)</span></div>
 
 
 

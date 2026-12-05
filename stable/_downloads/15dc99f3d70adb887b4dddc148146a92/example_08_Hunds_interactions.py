@@ -95,8 +95,8 @@ def diagonalize(U, JH, t, eL, n=1):
     opS = [edrixs.build_op(component, None, basis, backend='dense')()
            for component in spin_mom]
     S_squared_op = np.dot(opS[0], opS[0]) + np.dot(opS[1], opS[1]) + np.dot(opS[2], opS[2])
-    S_squared_exp = edrixs.cb_op(S_squared_op, v).diagonal().real
-    S_z_exp = edrixs.cb_op(opS[2], v).diagonal().real
+    S_squared_exp = edrixs.expectation(S_squared_op, v)
+    S_z_exp = edrixs.expectation(opS[2], v)
 
     return e[:n], d0[:n], d1[:n], d2[:n], S_squared_exp[:n], S_z_exp[:n]
 

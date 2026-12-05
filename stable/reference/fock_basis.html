@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>fock_basis &mdash; EDRIXS 0.3.0 documentation</title>
+  <title>fock_basis &mdash; EDRIXS 0.4.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
@@ -20,7 +20,7 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=e259d695"></script>
+      <script src="../_static/documentation_options.js?v=6c02275b"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -34,7 +34,7 @@
     <link rel="next" title="iostream" href="iostream.html" />
     <link rel="prev" title="fit_hyb" href="fit_hyb.html" />
    
-  <meta name="edrixs-doc-version" content="0.3.0">
+  <meta name="edrixs-doc-version" content="0.4.0">
   <meta name="edrixs-doc-site-root" content="/edrixs/">
 
 </head>
@@ -97,6 +97,7 @@
 <li class="toctree-l3"><a class="reference internal" href="#edrixs.fock_basis.get_fock_bin_by_N"><code class="docutils literal notranslate"><span class="pre">get_fock_bin_by_N()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#edrixs.fock_basis.get_fock_full_N"><code class="docutils literal notranslate"><span class="pre">get_fock_full_N()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#edrixs.fock_basis.get_fock_half_N"><code class="docutils literal notranslate"><span class="pre">get_fock_half_N()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#edrixs.fock_basis.restrict_fock_basis"><code class="docutils literal notranslate"><span class="pre">restrict_fock_basis()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#edrixs.fock_basis.write_fock_dec_by_N"><code class="docutils literal notranslate"><span class="pre">write_fock_dec_by_N()</span></code></a></li>
 </ul>
 </li>
@@ -546,6 +547,52 @@ numbers, the value is a list of int.</p>
 <dt class="sig sig-object py" id="edrixs.fock_basis.get_fock_half_N">
 <span class="sig-prename descclassname"><span class="pre">edrixs.fock_basis.</span></span><span class="sig-name descname"><span class="pre">get_fock_half_N</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">N</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#get_fock_half_N"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.get_fock_half_N" title="Link to this definition"></a></dt>
 <dd><p>Group half-space integer states by particle number.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="edrixs.fock_basis.restrict_fock_basis">
+<span class="sig-prename descclassname"><span class="pre">edrixs.fock_basis.</span></span><span class="sig-name descname"><span class="pre">restrict_fock_basis</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">basis</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">orbitals</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_electrons</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_electrons</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#restrict_fock_basis"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.restrict_fock_basis" title="Link to this definition"></a></dt>
+<dd><p>Keep states whose occupation of selected spin-orbitals lies in a range.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>basis</strong><span class="classifier">FockBasisSpec, FockBasis or FockBinByN</span></dt><dd><p>Sector specification for direct generation, or a realized basis to filter.</p>
+</dd>
+<dt><strong>orbitals</strong><span class="classifier">iterable of int</span></dt><dd><p>Zero-based spin-orbital indices. Duplicate indices count only once.</p>
+</dd>
+<dt><strong>min_electrons</strong><span class="classifier">int, optional</span></dt><dd><p>Minimum occupation of the selected orbitals. Default is zero.</p>
+</dd>
+<dt><strong>max_electrons</strong><span class="classifier">int or None, optional</span></dt><dd><p>Maximum occupation of the selected orbitals. <code class="docutils literal notranslate"><span class="pre">None</span></code> (the default)
+means the number of distinct selected orbitals. The bounds must
+satisfy <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;=</span> <span class="pre">min_electrons</span> <span class="pre">&lt;=</span> <span class="pre">max_electrons</span> <span class="pre">&lt;=</span> <span class="pre">len(set(orbitals))</span></code>.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>FockBasis</dt><dd><p>Explicit basis in the original state order, with the same <code class="docutils literal notranslate"><span class="pre">norbs</span></code>
+and <code class="docutils literal notranslate"><span class="pre">spec=None</span></code>. If no states qualify, the basis is empty.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<p class="rubric">Notes</p>
+<p>For a specification, generation skips branches that cannot meet the
+occupancy bounds. For a realized basis, all input states are scanned.</p>
+<p class="rubric">Examples</p>
+<p>For ten impurity spin-orbitals followed by ten ligand spin-orbitals,
+retain at most two ligand holes in a 13-electron basis:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">basis</span> <span class="o">=</span> <span class="n">FockBasisSpec</span><span class="o">.</span><span class="n">from_args</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">13</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">restricted</span> <span class="o">=</span> <span class="n">restrict_fock_basis</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">),</span> <span class="mi">8</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">restricted</span><span class="p">)</span>
+<span class="go">13560</span>
+</pre></div>
+</div>
+<p>Equivalently, allow at most five impurity electrons:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">restrict_fock_basis</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">),</span> <span class="n">max_electrons</span><span class="o">=</span><span class="mi">5</span><span class="p">))</span>
+<span class="go">13560</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py function">
