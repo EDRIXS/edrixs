@@ -723,13 +723,16 @@ def get_atom_data(atom, v_name, v_noccu, edge=None, trans_to_which=1, label=None
     (rcn31) in the relativistic Hartree-Fock approximation for the free ion.
     These numbers are just initial guess and serve
     as a start point, you need to rescale them (typically to 70-90% for the
-    valence Slater integrals) to reproduce your XAS or RIXS spectra.
+    valence Slater integrals) to reproduce your XAS or RIXS spectra. Free-ion
+    values for low charge states (e.g. +1 in the early transition metals) come
+    from very diffuse orbitals and are a poor guide for a solid.
 
     If the first valence shell holds fewer than two electrons, its Slater
     integrals are those of the same configuration with two electrons in it, and
     if it is empty, its spin-orbit coupling is that of one electron in it. This
     gives usable values for impurity models with :math:`d^n, d^{n+1}L, ...`
-    configurations.
+    configurations. In the alkali metals (K, Rb, Cs, Fr) these borrowed values
+    would come from a negative ion and are left at zero.
 
     NOTE: F0 is not calculated by Cowan's code, they are all set to be zero, you need to
     set F0 by yourself.

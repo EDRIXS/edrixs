@@ -30,7 +30,7 @@ def split_key(key):
 
 def test_all_families_present():
     names = {f.name[:-5] for f in FILES}
-    for el in ['Sc', 'Cu', 'Y', 'Ag', 'Hf', 'Au', 'La', 'Yb', 'Ac', 'Cf']:
+    for el in ['K', 'Zn', 'Rb', 'Cd', 'Cs', 'Lu', 'Hf', 'Hg', 'Fr', 'Cf']:
         assert el in names
 
 
@@ -49,9 +49,12 @@ def test_entries_are_consistent(path):
         assert len(entry['slater']) <= len(names), key
         assert len(entry['soc']) == len(shells), key
         assert all(np.isfinite(entry['slater'])) and min(entry['slater']) >= 0, key
-        # A valence shell that can hold two electrons has its Slater integrals.
+        assert all(np.isfinite(entry['soc'])) and min(entry['soc']) >= 0, key
+        # A valence shell that can hold two electrons has its Slater integrals,
+        # except in alkali metals, where v^2 would be a negative ion.
         v, n = valence[0]
-        if L_OF[v[1]] > 0 and n < FULL[v[1]]:
+        alkali = path.name[:-5] in ('K', 'Rb', 'Cs', 'Fr')
+        if L_OF[v[1]] > 0 and n < FULL[v[1]] and not (alkali and n < 2):
             assert entry['slater'][1] > 0, key
             # F_k decrease with k
             nk = L_OF[v[1]]
