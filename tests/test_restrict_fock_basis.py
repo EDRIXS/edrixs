@@ -7,7 +7,7 @@ import pytest
 
 from edrixs import restrict_fock_basis
 from edrixs.fock_basis import FockBasis, FockBasisSpec, build_fock_basis
-from edrixs.solvers import build_op
+from edrixs.solvers import build_op, get_ops
 
 
 @pytest.mark.parametrize("method", ["explicit", "combinadic"])
@@ -148,3 +148,22 @@ def test_restricted_operator_matches_full_submatrix(use_numba):
     np.testing.assert_allclose(actual, expected)
     indices = [basis.encode(state) for state in restricted.basis_int]
     np.testing.assert_allclose(actual, full[np.ix_(indices, indices)])
+
+
+def test_get_ops_with_only_intermediate_basis_restricted():
+    initial = FockBasisSpec.from_args(2, 0, 2, 2)
+    intermediate = FockBasisSpec.from_args(2, 1, 2, 1)
+    restricted = restrict_fock_basis(intermediate, [2], min_electrons=1)
+    dipole = np.zeros((1, 4, 4))
+    dipole[0, 0, 3] = 1
+    args = (None, None, initial, None, None, restricted, dipole)
+
+    mismatch = "input basis is combinadic and the output basis is explicit"
+    with pytest.raises(TypeError, match=mismatch) as exc:
+        get_ops(*args)
+    assert "basis_method='explicit'" in str(exc.value)
+    assert "use_numba=False" in str(exc.value)
+
+    for options in ({"basis_method": "explicit"}, {"use_numba": False}):
+        _, _, transitions = get_ops(*args, **options)
+        np.testing.assert_array_equal(transitions[0]().toarray(), [[-1], [0]])

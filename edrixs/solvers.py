@@ -27,7 +27,7 @@ from .photon_transition import (
 from .coulomb_utensor import get_umat_slater
 from .manybody_operator import two_fermion, four_fermion
 from .fock_basis import (
-    build_fock_basis, get_fock_bin_by_N, write_fock_dec_by_N
+    FockBasis, build_fock_basis, get_fock_bin_by_N, write_fock_dec_by_N
 )
 from .basis_transform import cb_op2, tmat_r2c, cb_op
 from .utils import info_atomic_shell, slater_integrals_name, boltz_dist
@@ -124,6 +124,17 @@ def build_op(emat, umat, lb, rb=None, *, backend='scipy',
     lb = build_fock_basis(lb, method=basis_method)
     if rb is not None:
         rb = build_fock_basis(rb, method=basis_method)
+        if use_numba:
+            input_basis = 'explicit' if isinstance(rb, FockBasis) else 'combinadic'
+            output_basis = 'explicit' if isinstance(lb, FockBasis) else 'combinadic'
+            if input_basis != output_basis:
+                raise TypeError(
+                    "With use_numba=True, the input and output bases must use the same "
+                    f"representation. The input basis is {input_basis} and the output "
+                    f"basis is {output_basis}. Pass basis_method='explicit' when using "
+                    "a FockBasisSpec with an explicit basis, or pass use_numba=False "
+                    "to use this combination."
+                )
 
     factory = partial(
         build_op_backend,
