@@ -389,7 +389,7 @@ def _master_energy_level_eq():
 def CT_imp_bath(U_dd, Delta, n):
     """
     Compute energies of the impurity and bath for an
-    Anderson impurity or cge-transfer model
+    Anderson impurity or charge-transfer model
     appropriate for a :math:`d`-shell transition metal compound.
     Core hole potential effects are omitted from this calculation
     because one typically performs the ground state
@@ -400,7 +400,7 @@ def CT_imp_bath(U_dd, Delta, n):
     U_dd: float
         Coulomb interaction :math:`U_{dd}`
     Delta: float
-        Cge-transfer energy :math:`\\Delta`
+        Charge-transfer energy :math:`\\Delta`
     n : integer
         Number of electrons in the :math:`d`-shell
 
