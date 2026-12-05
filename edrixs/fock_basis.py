@@ -6,12 +6,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 import itertools
 from math import comb, prod
+from operator import index as _index
 
 import numpy as np
 
 __all__ = [
     'FockBasisSpec', 'FockBasis', 'FockBinByN',
     'build_fock_basis', 'get_fock_basis_int', 'get_fock_basis_combinadic',
+    'restrict_fock_basis',
     'fock_bin', 'get_fock_bin_by_N', 'get_fock_half_N',
     'get_fock_full_N', 'get_fock_basis_by_NLz', 'get_fock_basis_by_NSz',
     'get_fock_basis_by_NJz', 'get_fock_basis_by_N_abelian',
@@ -285,6 +287,132 @@ def build_fock_basis(basis, method='combinadic'):
         args = tuple(value for shape in basis.shapes for value in shape)
         return get_fock_basis_int(*args)
     raise ValueError("basis method must be 'combinadic' or 'explicit'")
+
+
+def _restricted_states(spec, mask, minimum, maximum):
+    """Enumerate feasible branches in the same order as combinadic decode."""
+    shells = []
+    offset = lower = upper = 0
+    for norb, nocc in spec.shapes:
+        if not 0 <= nocc <= norb:
+            raise ValueError("shell occupancy must be between zero and the shell size")
+        selected = (mask >> offset) & ((1 << norb) - 1)
+        # Lower-index shells vary fastest and are still undecided when we
+        # visit this shell. Cache their joint occupancy bounds.
+        shells.append((offset, norb, nocc, selected, lower, upper))
+        count = selected.bit_count()
+        lower += max(0, nocc - (norb - count))
+        upper += min(nocc, count)
+        offset += norb
+
+    if lower > maximum or upper < minimum:
+        return
+    if not shells:
+        yield 0
+        return
+
+    # Within a shell, visit low orbitals first, occupied before empty.
+    # An explicit stack also works for specs wider than Python's recursion limit.
+    stack = [(len(shells) - 1, 0, shells[-1][2], 0, 0)]
+    while stack:
+        shell, orbital, needed, state, occupied = stack.pop()
+        offset, norb, _, selected, lower, upper = shells[shell]
+        slots = norb - orbital
+        selected_slots = (selected >> orbital).bit_count()
+        if occupied + lower + max(0, needed - (slots - selected_slots)) > maximum:
+            continue
+        if occupied + upper + min(needed, selected_slots) < minimum:
+            continue
+
+        if 0 < needed < slots:
+            stack.append((shell, orbital + 1, needed, state, occupied))
+            stack.append((shell, orbital + 1, needed - 1, state | (1 << (offset + orbital)),
+                          occupied + ((selected >> orbital) & 1)))
+            continue
+
+        # The remaining orbitals are either all occupied or all empty.
+        if needed:
+            state |= ((1 << slots) - 1) << (offset + orbital)
+            occupied += selected_slots
+        if shell:
+            stack.append((shell - 1, 0, shells[shell - 1][2], state, occupied))
+        else:
+            yield state
+
+
+def restrict_fock_basis(basis, orbitals, min_electrons=0, max_electrons=None):
+    """Keep states whose occupation of selected spin-orbitals lies in a range.
+
+    Parameters
+    ----------
+    basis : FockBasisSpec, FockBasis or FockBinByN
+        Sector specification for direct generation, or a realized basis to filter.
+    orbitals : iterable of int
+        Zero-based spin-orbital indices. Duplicate indices count only once.
+    min_electrons : int, optional
+        Minimum occupation of the selected orbitals. Default is zero.
+    max_electrons : int or None, optional
+        Maximum occupation of the selected orbitals. ``None`` (the default)
+        means the number of distinct selected orbitals. The bounds must
+        satisfy ``0 <= min_electrons <= max_electrons <= len(set(orbitals))``.
+
+    Returns
+    -------
+    FockBasis
+        Explicit basis in the original state order, with the same ``norbs``
+        and ``spec=None``. If no states qualify, the basis is empty.
+
+    Notes
+    -----
+    For a specification, generation skips branches that cannot meet the
+    occupancy bounds. For a realized basis, all input states are scanned.
+
+    Examples
+    --------
+    For ten impurity spin-orbitals followed by ten ligand spin-orbitals,
+    retain at most two ligand holes in a 13-electron basis:
+
+    >>> basis = FockBasisSpec.from_args(20, 13)
+    >>> restricted = restrict_fock_basis(basis, range(10, 20), 8)
+    >>> len(restricted)
+    13560
+
+    Equivalently, allow at most five impurity electrons:
+
+    >>> len(restrict_fock_basis(basis, range(10), max_electrons=5))
+    13560
+    """
+    if not isinstance(basis, (FockBasisSpec, FockBasis, FockBinByN)):
+        raise TypeError("basis must be a FockBasisSpec or a realized Fock basis")
+
+    mask = 0
+    for orbital in orbitals:
+        orbital = _index(orbital)
+        if not 0 <= orbital < basis.norbs:
+            raise ValueError("orbital indices must be between 0 and basis.norbs - 1")
+        mask |= 1 << orbital
+    nselected = mask.bit_count()
+
+    min_electrons = _index(min_electrons)
+    max_electrons = nselected if max_electrons is None else _index(max_electrons)
+    if not 0 <= min_electrons <= max_electrons <= nselected:
+        raise ValueError(
+            "electron bounds must satisfy 0 <= min_electrons <= max_electrons "
+            "<= number of selected orbitals"
+        )
+
+    if isinstance(basis, FockBasisSpec):
+        return FockBasis(_restricted_states(basis, mask, min_electrons, max_electrons),
+                         basis.norbs)
+    if isinstance(basis, FockBasis):
+        states = basis.basis_int
+    else:
+        states = (basis.decode(position) for position in range(len(basis)))
+    return FockBasis(
+        (state for state in states
+         if min_electrons <= (state & mask).bit_count() <= max_electrons),
+        basis.norbs,
+    )
 
 
 def fock_bin(n, k):
