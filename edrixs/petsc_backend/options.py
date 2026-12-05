@@ -157,7 +157,7 @@ RIXS_OPTIONS = {
     ),
     'ksp_type': OptionSpec(
         'shifted_pminres',
-        'Shifted PMINRES (PCNONE, rtol=0), or a PETSc KSP solver type.',
+        'Deprecated selector. Pass method to rixs, e.g. method="pminres" or method="gmres".',
         _nonempty_string
     ),
 }

@@ -388,7 +388,7 @@ def xas(eval_i, evec_i, hmat_n, trans_op, ominc, *,
 def rixs(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
          gamma_c=0.1, gamma_f=0.01, thin=1.0, thout=1.0, phi=0.0,
          pol_type=None, temperature=1.0, scatter_axis=None,
-         skip_gs=False, return_poles=False, backend_kws=None):
+         skip_gs=False, return_poles=False, method=None, backend_kws=None):
     """
     Calculate resonant inelastic X-ray scattering spectra through a backend.
 
@@ -453,6 +453,9 @@ def rixs(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
     return_poles : bool, optional
         If True, also return the continued-fraction pole data.  Default is
         False.
+    method : str or None, optional
+        PETSc intermediate solver: pminres (default), msbicg, or a PETSc KSP
+        type such as gmres. linsys_tol is an absolute residual tolerance.
     backend_kws : mapping or None, optional
         Backend-specific solver settings. Accepted names, defaults, and
         constraints are in the EDRIXS backend keyword reference:
@@ -490,6 +493,8 @@ def rixs(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
     ...     pol_type=[('linear', 0.0, 'linear', 0.0)]
     ... )
     """
+    if method is not None and getattr(hmat_i, 'backend', None) != 'petsc':
+        raise ValueError("method requires operators built with backend='petsc'")
     rixs_backend = {
         'scipy': scipy_backend.rixs_scipy,
         'dense': dense_backend.rixs_dense,
@@ -497,6 +502,8 @@ def rixs(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
         'fortran': fortran_backend.rixs_fortran,
     }[hmat_i.backend]
 
+    if hmat_i.backend == 'petsc':
+        rixs_backend, backend_kws = petsc_backend._rixs_method(method, backend_kws)
     return rixs_backend(
         eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss,
         gamma_c=gamma_c,
