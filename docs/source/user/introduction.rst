@@ -153,7 +153,7 @@ prepares everything an XAS or RIXS calculation needs in one call:
 
 It returns ``hmat_i``, ``hmat_n`` and ``trans_ops`` as instructions for building
 the many-body matrices when a solver needs them. These callable objects are
-also called *operator factories*. Fortran uses handles to input files instead.
+also called *operator factories*.
 Pass the returned objects directly to ``ed``, ``xas``, and ``rixs``; their
 ``.backend`` labels select the backend automatically. These solver functions
 do not accept a ``backend`` keyword. Because XAS and RIXS connect states with
@@ -185,8 +185,7 @@ Dense, SciPy, and PETSc ED accept ``shift=shift``, where ``shift`` is the eighth
 output of a model constructor. They diagonalize :math:`H - \mathrm{shift} I`
 and restore the offset in ``eval_i``. The Hamiltonian supplied by the caller
 remains unchanged, so XAS and RIXS continue using the same energy reference.
-Pass only the first seven model outputs to ``get_ops``. Fortran ED warns when
-``shift`` is nonzero and continues without applying the shift.
+Pass only the first seven model outputs to ``get_ops``.
 
 .. _xas:
 

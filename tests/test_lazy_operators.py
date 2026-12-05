@@ -7,7 +7,6 @@ import pytest
 
 from edrixs import FockBasisSpec, build_op, ed, get_ops, rixs, xas
 from edrixs import solvers
-from edrixs.fortran_backend.fortran_backend import FortranDiskOperator
 
 
 def labeled(builder, backend='scipy'):
@@ -49,7 +48,7 @@ def test_factory_builds_fresh_matrices_and_retains_coefficient_references(backen
     assert sorted(second.diagonal()) == [2., 3.]
 
 
-@pytest.mark.parametrize('backend_name', ['dense', 'scipy', 'petsc', 'fortran'])
+@pytest.mark.parametrize('backend_name', ['dense', 'scipy', 'petsc'])
 @pytest.mark.parametrize('solver', ['ed', 'xas', 'rixs'])
 def test_public_solver_dispatches_factories_without_building(solver, backend_name, monkeypatch):
     def forbidden():
@@ -119,27 +118,6 @@ def test_backend_builds_all_inputs_before_calculation(backend_name, monkeypatch)
         getattr(module, 'rixs_' + backend_name)(
             [0.], np.eye(2)[:, :1], *factories[:2], factories[2:], [1.], [0.]
         )
-
-
-@pytest.mark.parametrize('solver', ['ed', 'xas', 'rixs'])
-def test_fortran_handles_pass_through_without_calling(solver, monkeypatch):
-    handle = FortranDiskOperator()
-    assert handle.backend == 'fortran'
-    assert handle() is handle
-    result = object()
-
-    def backend(*args, **kwargs):
-        index = 0 if solver == 'ed' else 2
-        assert args[index] is handle
-        return result
-    monkeypatch.setattr(solvers.fortran_backend, solver + '_fortran', backend)
-    if solver == 'ed':
-        actual = ed(handle)
-    elif solver == 'xas':
-        actual = xas(None, None, handle, [handle] * 3, None)
-    else:
-        actual = rixs(None, None, handle, handle, [handle] * 3, None, None)
-    assert actual is result
 
 
 def test_solver_backend_keyword_removed():

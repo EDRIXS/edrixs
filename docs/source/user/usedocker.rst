@@ -1,61 +1,90 @@
 .. _edrixsanddocker:
 
 *********************
-EDRIXS and docker
+EDRIXS and Docker
 *********************
 
-Run EDRIXS in a docker container
+Run EDRIXS in a Docker container
 --------------------------------
 
-To make life easier, we have built a Docker image based on Ubuntu Linux 24.04
-for EDRIXS, so you do not need to install its compiler toolchain yourself.
-The image is published for both AMD64 and ARM64 systems.
-The ``latest`` tag tracks the latest stable release. For reproducible work,
-pin a release tag such as ``edrixs/edrixs:v0.1.3``.
-The docker image can be used on any OS as long as the `docker <https://www.docker.com/>`_ application is available.
-Follow these steps to use the docker image:
+We publish a Docker image containing EDRIXS, OpenMPI, complex PETSc/SLEPc,
+IPython, and JupyterLab, built from a locked conda-forge environment, so you do
+not need to install them yourself. It is the recommended way to use the full
+PETSc version of EDRIXS on Windows, and it works on any OS where
+`Docker <https://www.docker.com/>`_ is available. The image is published for
+AMD64 and ARM64 systems.
 
-* Install the `docker <https://www.docker.com/>`_ application on your system.
+The ``latest`` tag tracks the most recent stable release. For reproducible
+work, pin a release tag such as ``edrixs/edrixs:v0.3.0``. Available tags are
+listed on `Docker Hub <https://hub.docker.com/r/edrixs/edrixs/tags>`_.
 
-* Once Docker is running, create a directory to store data and create a file called ``docker-compose.yml`` with contents ::
+Follow these steps to use the image:
 
-    services:
-      edrixs-jupyter:
-          image: edrixs/edrixs
-          volumes:
-            - ./:/home/rixs
-          working_dir: /home/rixs
-          ports:
-            - 8888:8888
-          command: "jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root"
-      edrixs-ipython:
-          image: edrixs/edrixs
-          volumes:
-            - ./:/home/rixs
-          working_dir: /home/rixs
+1. Install `Docker <https://www.docker.com/>`_ and start it.
 
-  and execute ::
+2. Create a directory to store your notebooks and data, and in it create a
+   file called ``docker-compose.yml`` with the following contents::
 
-    docker compose up
+       services:
+         edrixs-jupyter:
+           image: edrixs/edrixs:latest
+           user: "${UID:-1000}:${GID:-1000}"
+           environment:
+             HOME: /tmp
+           volumes:
+             - ./:/home/rixs
+           working_dir: /home/rixs
+           ports:
+             - 8888:8888
+           command: jupyter lab --ip=0.0.0.0 --port=8888 --no-browser
+         edrixs-shell:
+           image: edrixs/edrixs:latest
+           user: "${UID:-1000}:${GID:-1000}"
+           environment:
+             HOME: /tmp
+           volumes:
+             - ./:/home/rixs
+           working_dir: /home/rixs
+           command: bash
 
-  This will return a URL, which you can open to connect to the Jupyter session.
+   Your directory is mounted at ``/home/rixs`` inside the container, so files
+   you save there persist after the container stops. The ``user`` line runs the
+   container with your user and group IDs so that it can write to the
+   directory. On Linux, if ``id -u`` is not 1000, run
+   ``echo "UID=$(id -u)" > .env; echo "GID=$(id -g)" >> .env`` in the same
+   directory.
 
-* If you would like to access a terminal rather than jupyter run ::
+3. Start JupyterLab::
 
-    docker compose run --rm edrixs-ipython
+       docker compose up edrixs-jupyter
+
+   Open the ``http://127.0.0.1:8888/lab?token=...`` URL that it prints to
+   connect to the Jupyter session. Stop it with ``Ctrl+C``.
+
+4. To open a bash shell in the container instead, run::
+
+       docker compose run --rm edrixs-shell
+
+   From the shell, run ``ipython`` for an interactive Python session, or run
+   scripts in parallel with MPI, for example::
+
+       mpirun -np 2 python my_script.py
+
+The image also contains the EDRIXS examples. To copy them into your directory,
+run ``cp -r /home/mambauser/examples .`` from the container shell.
 
 
-Use the docker image as a Dev Container
-----------------------------------------
+Use the Docker image as a Dev Container
+---------------------------------------
 
-You can use the EDRIXS docker image as a `Dev Container
+You can use the EDRIXS Docker image as a `Dev Container
 <https://containers.readthedocs.io/>`_ in VS Code or GitHub Codespaces without
 cloning the full repository. Create a file ``.devcontainer/devcontainer.json``
 in your project with the following contents ::
 
     {
         "name": "edrixs",
-        "image": "edrixs/edrixs"
+        "image": "edrixs/edrixs:latest"
     }
 
 Open the project in VS Code with the `Dev Containers
@@ -67,7 +96,7 @@ See :ref:`devcontainer` for more details on using Dev Containers with EDRIXS.
 Sharing your code
 -----------------
 
-Using Docker is a nice way to straightforwardly share your code with others. The standard way to specify which docker image is needed to run your code is to include a file named ``Dockerfile`` with the following contents ::
+Using Docker is a nice way to straightforwardly share your code with others. The standard way to specify which Docker image is needed to run your code is to include a file named ``Dockerfile`` with the following contents ::
 
     FROM edrixs/edrixs
 

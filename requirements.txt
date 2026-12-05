@@ -1,8 +1,0 @@
-# List required packages in this file, one per line.
-numpy>=1.26
-numba
-scipy
-sympy
-matplotlib
-sphinx
-mpi4py

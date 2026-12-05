@@ -1,13 +1,21 @@
 {
   "name": "edrixs",
-  "build": {
-    "context": "..",
-    "dockerfile": "../docker/Dockerfile",
-    "target": "developer"
+  "image": "ghcr.io/prefix-dev/pixi:0.85.0@sha256:ca499ee4b996de4b22d1a6a269d2093a310f9bd0a1806cc73ba1086ebc097ff6",
+  "features": {
+    "ghcr.io/devcontainers/features/git:1": {}
   },
-  "remoteUser": "docker",
+  "postCreateCommand": "pixi install --locked && pixi install --locked -e docs && pixi install --locked -e lint && pixi run -e lint lint-install",
   "remoteEnv": {
     "LANG": "C.UTF-8",
-    "LC_ALL": "C.UTF-8"
+    "LC_ALL": "C.UTF-8",
+    "PATH": "${containerWorkspaceFolder}/.pixi/envs/default/bin:${containerEnv:PATH}"
+  },
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "python.defaultInterpreterPath": "${containerWorkspaceFolder}/.pixi/envs/default/bin/python"
+      },
+      "extensions": ["ms-python.python"]
+    }
   }
 }

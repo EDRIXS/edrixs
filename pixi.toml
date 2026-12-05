@@ -1,0 +1,105 @@
+[workspace]
+name = "edrixs"
+channels = ["conda-forge"]
+platforms = ["linux-64", "linux-aarch64", "osx-64", "osx-arm64", "win-64"]
+
+[dependencies]
+python = ">=3.10"
+numpy = ">=1.26"
+scipy = "*"
+numba = "*"
+sympy = "*"
+# Remove this cap when supported SymPy versions work with mpmath 1.4;
+# keep it in sync with pyproject.toml until then.
+mpmath = ">=1.1,<1.4"
+matplotlib = "*"
+
+[pypi-dependencies]
+edrixs = { path = ".", editable = true }
+
+[feature.test.dependencies]
+pytest = "*"
+
+[feature.docs.dependencies]
+python = "3.14.*"
+
+[feature.docs.pypi-dependencies]
+edrixs = { path = ".", editable = true, extras = ["docs"] }
+
+[feature.docs.tasks]
+docs = "bash scripts/build-docs.sh"
+docs-fresh = { cmd = "bash scripts/build-docs.sh", env = { EDRIXS_DOCS_RERUN_EXAMPLES = "1" } }
+
+[feature.release.dependencies]
+python = "3.14.*"
+
+[feature.release.pypi-dependencies]
+build = "*"
+twine = "*"
+
+[feature.release.tasks]
+build-dist = "python -m build"
+check-dist = "python -m twine check dist/*"
+
+[feature.lint.dependencies]
+pre-commit = "*"
+
+[feature.lint.tasks]
+lint = "pre-commit run --all-files"
+lint-install = "pre-commit install"
+
+[feature.container.dependencies]
+python = "3.14.*"
+pip = "*"
+ipython = "*"
+jupyterlab = "*"
+
+[feature.petsc]
+platforms = ["linux-64", "linux-aarch64", "osx-64", "osx-arm64"]
+
+[feature.petsc.dependencies]
+petsc = { version = "*", build = "complex_*" }
+slepc = { version = "*", build = "complex_*" }
+petsc4py = "*"
+slepc4py = "*"
+mpi4py = "*"
+# Use the same MPI on every platform, in CI, and in the Docker image.
+openmpi = "5.*"
+
+# Python versions tested in CI, on the platforms CI runs.
+[feature.py310]
+platforms = ["linux-64", "osx-arm64"]
+dependencies = { python = "3.10.*", numpy = "1.26.*" }
+
+[feature.py311]
+platforms = ["linux-64", "osx-arm64"]
+dependencies = { python = "3.11.*", numpy = ">=2" }
+
+[feature.py312]
+platforms = ["linux-64", "osx-arm64"]
+dependencies = { python = "3.12.*", numpy = ">=2" }
+
+[feature.py313]
+platforms = ["linux-64", "osx-arm64"]
+dependencies = { python = "3.13.*", numpy = ">=2" }
+
+[feature.py314]
+platforms = ["linux-64", "osx-arm64"]
+dependencies = { python = "3.14.*", numpy = ">=2" }
+
+[environments]
+default = { features = ["test", "petsc"], solve-group = "petsc" }
+core = { features = ["test"], solve-group = "core" }
+petsc = { features = ["test", "petsc"], solve-group = "petsc" }
+container = { features = ["petsc", "container"] }
+docs = { features = ["petsc", "docs"] }
+release = { features = ["release"], no-default-feature = true }
+test-py310 = { features = ["test", "petsc", "py310"] }
+test-py311 = { features = ["test", "petsc", "py311"] }
+test-py312 = { features = ["test", "petsc", "py312"] }
+test-py313 = { features = ["test", "petsc", "py313"] }
+test-py314 = { features = ["test", "petsc", "py314"] }
+lint = { features = ["lint"], no-default-feature = true }
+
+[tasks]
+test = "pytest"
