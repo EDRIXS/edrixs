@@ -307,6 +307,33 @@ def xas_petsc(eval_i, evec_i, hmat_n, trans_op, ominc, *,
                 matrix.destroy()
 
 
+def _rixs_method(method, backend_kws):
+    """Select a PETSc RIXS implementation and translate the legacy KSP selector."""
+    import warnings
+    from collections.abc import Mapping
+
+    if backend_kws is not None and not isinstance(backend_kws, Mapping):
+        raise TypeError("backend_kws must be a mapping or None")
+    kws = dict(backend_kws or {})
+    if 'ksp_type' in kws:
+        legacy = kws.pop('ksp_type')
+        if not isinstance(legacy, str):
+            raise TypeError("ksp_type must be a string")
+        if legacy == 'shifted_pminres':
+            legacy = 'pminres'
+        if method is not None and legacy != method:
+            raise ValueError("Conflicting method and ksp_type. Pass only method.")
+        warnings.warn("Pass method to rixs instead of backend_kws['ksp_type'].",
+                      DeprecationWarning, stacklevel=3)
+        method = legacy
+    if method == 'msbicg':
+        from .msbicg_rixs import rixs_msbicg_petsc
+        return rixs_msbicg_petsc, kws
+    if method is not None:
+        kws['ksp_type'] = 'shifted_pminres' if method == 'pminres' else method
+    return rixs_petsc, kws
+
+
 def rixs_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
                gamma_c=0.1, gamma_f=0.01, thin=1.0, thout=1.0, phi=0.0,
                pol_type=None, temperature=1.0, scatter_axis=None,
@@ -366,7 +393,7 @@ def rixs_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
           uses, and destroys one operator at a time, rebuilding between phases.
           Each complete solve or Lanczos run keeps its matrix throughout.
         - ``nkryl`` : maximum final-state Lanczos dimension (default ``200``).
-        - ``linsys_tol`` : KSP absolute tolerance ``atol`` (default ``1e-10``).
+        - ``linsys_tol`` : KSP absolute tolerance ``atol`` (default ``1e-8``).
           For standard KSP types the relative tolerance remains at PETSc's
           default; shifted PMINRES defaults to ``rtol=0``. PETSc options
           can override these tolerances.
