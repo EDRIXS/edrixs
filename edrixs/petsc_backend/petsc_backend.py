@@ -394,7 +394,7 @@ def rixs_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
           uses, and destroys one operator at a time, rebuilding between phases.
           Each complete solve or Lanczos run keeps its matrix throughout.
         - ``nkryl`` : maximum final-state Lanczos dimension (default ``200``).
-        - ``linsys_tol`` : KSP absolute tolerance ``atol`` (default ``1e-10``).
+        - ``linsys_tol`` : KSP absolute tolerance ``atol`` (default ``1e-8``).
           For standard KSP types the relative tolerance remains at PETSc's
           default; shifted PMINRES defaults to ``rtol=0``. PETSc options
           can override these tolerances.

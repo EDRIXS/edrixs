@@ -47,7 +47,7 @@ RIXS_OPTIONS = {
         _choice('auto', 'bicg', 'cocg'),
     ),
     'linsys_tol': OptionSpec(
-        1e-10,
+        1e-8,
         'Maximum absolute residual norm for every shifted system.',
         positive_real,
     ),

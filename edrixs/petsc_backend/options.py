@@ -145,7 +145,7 @@ RIXS_OPTIONS = {
         200, 'Maximum final-state Lanczos dimension.', positive_integer
     ),
     'linsys_tol': OptionSpec(
-        1e-10,
+        1e-8,
         'PETSc KSP absolute tolerance (atol); shifted_pminres defaults to rtol=0.',
         positive_real,
     ),

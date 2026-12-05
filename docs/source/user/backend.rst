@@ -86,7 +86,7 @@ MSBiCG requires positive core-hole broadening (``gamma_c``)::
     spectrum = edrixs.rixs(*args, method='msbicg',
                            backend_kws={'batch_size': 16, 'linsys_tol': 1e-10})
 
-For MSBiCG, ``linsys_tol`` (default ``1e-10``) bounds the absolute Euclidean
+For MSBiCG, ``linsys_tol`` (default ``1e-8``) bounds the absolute Euclidean
 norm of the recomputed residual for **each** shifted system.
 ``linsys_maxiter`` (2000) limits iterations per pass and ``nkryl`` (200)
 limits the final-state Lanczos dimension. Increasing ``batch_size`` (16)
