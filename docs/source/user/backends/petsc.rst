@@ -122,7 +122,7 @@ Factory-created Hamiltonians are shifted in place.
 
 .. backend-options:: petsc rixs
 
-The default solver is ``shifted_pminres``. ``linsys_tol`` sets KSP's absolute
+The default solver is selected by ``method='pminres'``. ``linsys_tol`` sets KSP's absolute
 tolerance, ``atol``, and the default relative tolerance is zero. Other KSP
 types retain PETSc's default relative tolerance unless overridden through
 its options database.
@@ -131,10 +131,12 @@ EDRIXS calls KSP's ``setFromOptions()`` after applying ``backend_kws``.
 Corresponding PETSc options-database entries, such as ``ksp_atol``, ``ksp_rtol``,
 ``ksp_max_it``, and ``ksp_type``, take precedence over these settings.
 
-``ksp_type`` accepts a PETSc KSP type such as ``'gmres'``; the available
+The public ``method`` argument accepts a PETSc KSP type such as ``'gmres'``; the available
 algorithms and their tradeoffs are listed in the `KSP solver table
 <https://petsc.org/release/manual/ksp/#tab-kspdefaults>`__.
 
 To select GMRES instead of the default shifted PMINRES, pass::
 
-    backend_kws={'ksp_type': 'gmres', 'linsys_tol': 1e-10}
+    edrixs.rixs(*args, method='gmres', backend_kws={'linsys_tol': 1e-10})
+
+The older ``backend_kws['ksp_type']`` spelling is deprecated.
