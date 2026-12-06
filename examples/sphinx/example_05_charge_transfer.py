@@ -42,11 +42,7 @@ hmat_i = edrixs.build_op(emat_i, umat_i, basis_i, backend=backend)
 eval_i, evec_i = edrixs.ed(hmat_i, shift=shift, num_evals=len(basis_i))
 eval_i = eval_i - eval_i.min()
 
-work = O.createVecLeft()
-nd_expect = np.empty(len(evec_i))
-for k, psi in enumerate(evec_i):
-    O.mult(psi, work)
-    nd_expect[k] = work.dot(psi).real
+nd_expect = edrixs.expectation(O, evec_i)
 
 ################################################################################
 # Energy to lowest energy ligand orbital

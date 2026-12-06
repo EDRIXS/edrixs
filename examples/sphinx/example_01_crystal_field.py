@@ -154,29 +154,28 @@ nd_real_harmoic_basis[indx, indx, indx] = 1
 
 ################################################################################
 # Recalling the necessity to put everything in the same basis, we transform
-# into the complex harmonic basis and then transform into our Fock basis
+# into the complex harmonic basis and then transform into our Fock basis.
+# :func:`~edrixs.solvers.expectation` then gives the expectation value of each
+# occupancy operator in each eigenvector.
 nd_complex_harmoic_basis = edrixs.cb_op(nd_real_harmoic_basis,
                                         edrixs.tmat_r2c('d', True))
 
 
-def transform_occupancy_operators(evecs_i):
-    op = [edrixs.cb_op(
-            edrixs.build_op(nd_vec, None, basis_i, backend='dense')(),
-            evecs_i)
-        for nd_vec in nd_complex_harmoic_basis]
-    return op
+def occupancy_expectations(evecs_i):
+    return np.array([
+        edrixs.expectation(
+            edrixs.build_op(nd_vec, None, basis_i, backend='dense'), evecs_i)
+        for nd_vec in nd_complex_harmoic_basis])
 
 
-nd_op = transform_occupancy_operators(evecs_i)
+nd_expt = occupancy_expectations(evecs_i)
 
 
 ################################################################################
-# We apply the operator and print out as follows. Check the
+# We print out the occupancies as follows. Check the
 # `numpy docs <https://numpy.org/doc/1.18/reference/generated/numpy.reshape.html>`_
 # if the details of how the spin pairs have been added up is not immediately
 # transparent.
-nd_expt = np.array([nd_vec.diagonal().real for nd_vec in nd_op])
-
 message = "{:>3s}" + "\t{:>6s}"*5
 print(message.format(*"E 3z2-r2 zx zy x2-y2 xy".split(" ")))
 
@@ -193,8 +192,7 @@ for evalue, row in zip(evals_i, nd_expt.T):
 
 evals_i, evecs_i, _ = diagonalize(scaleU=1)
 
-nd_op = transform_occupancy_operators(evecs_i)
-nd_expt = np.array([nd_vec.diagonal().real for nd_vec in nd_op])
+nd_expt = occupancy_expectations(evecs_i)
 
 message = "{:>3s}" + "\t{:>6s}"*5
 print(message.format(*"E 3z2-r2 zx zy x2-y2 xy".split(" ")))
