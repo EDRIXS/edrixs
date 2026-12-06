@@ -136,10 +136,10 @@ jobs:
             arpack=*=mpi_openmpi*
             gfortran
             openmpi=5
-            petsc=*=complex_*
-            petsc4py
-            slepc=*=complex_*
-            slepc4py
+            petsc>=3.24=complex_*
+            petsc4py>=3.24
+            slepc>=3.24=complex_*
+            slepc4py>=3.24
 
       # - name: Set up Python ${{ matrix.python-version }}
       #   # if: matrix.host-os != 'macos-latest'
@@ -301,10 +301,10 @@ jobs:
             arpack=*=mpi_openmpi*
             gfortran
             openmpi=5
-            petsc=*=complex_*
-            petsc4py
-            slepc=*=complex_*
-            slepc4py
+            petsc>=3.24=complex_*
+            petsc4py>=3.24
+            slepc>=3.24=complex_*
+            slepc4py>=3.24
 
       - name: Install dependencies
         run: bash ./scripts/install-deps.sh
