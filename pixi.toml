@@ -58,10 +58,11 @@ jupyterlab = "*"
 platforms = ["linux-64", "linux-aarch64", "osx-64", "osx-arm64"]
 
 [feature.petsc.dependencies]
-petsc = { version = "*", build = "complex_*" }
-slepc = { version = "*", build = "complex_*" }
-petsc4py = "*"
-slepc4py = "*"
+# petsc4py 3.24 is the first release with Mat.setPreallocationCOO.
+petsc = { version = ">=3.24", build = "complex_*" }
+slepc = { version = ">=3.24", build = "complex_*" }
+petsc4py = ">=3.24"
+slepc4py = ">=3.24"
 mpi4py = "*"
 # Use the same MPI on every platform, in CI, and in the Docker image.
 openmpi = "5.*"

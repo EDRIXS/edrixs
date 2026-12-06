@@ -91,10 +91,10 @@ jobs:
             gfortran
             openmpi=5
             mpi4py
-            petsc=*=complex_*
-            petsc4py
-            slepc=*=complex_*
-            slepc4py
+            petsc>=3.24=complex_*
+            petsc4py>=3.24
+            slepc>=3.24=complex_*
+            slepc4py>=3.24
 
       - name: Install the legacy package
         if: steps.tooling.outputs.pixi != 'true'
