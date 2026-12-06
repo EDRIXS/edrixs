@@ -720,9 +720,19 @@ def get_atom_data(atom, v_name, v_noccu, edge=None, trans_to_which=1, label=None
     valence shells and the x-ray resonant edge.
 
     The Slater integrals and spin-orbit coupling are calculated by Cowan's code
-    (https://github.com/mretegan/atomic-parameters) based on Hartree-Fock
-    approximation. These numbers are just initial guess and serve as a start point,
-    you need to rescale them to reproduce your XAS or RIXS spectra.
+    (rcn31) in the relativistic Hartree-Fock approximation for the free ion.
+    These numbers are just initial guess and serve
+    as a start point, you need to rescale them (typically to 70-90% for the
+    valence Slater integrals) to reproduce your XAS or RIXS spectra. Free-ion
+    values for low charge states (e.g. +1 in the early transition metals) come
+    from very diffuse orbitals and are a poor guide for a solid.
+
+    If the first valence shell holds fewer than two electrons, its Slater
+    integrals are those of the same configuration with two electrons in it, and
+    if it is empty, its spin-orbit coupling is that of one electron in it. This
+    gives usable values for impurity models with :math:`d^n, d^{n+1}L, ...`
+    configurations. In the alkali metals (K, Rb, Cs, Fr) these borrowed values
+    would come from a negative ion and are left at zero.
 
     NOTE: F0 is not calculated by Cowan's code, they are all set to be zero, you need to
     set F0 by yourself.
@@ -805,24 +815,24 @@ def get_atom_data(atom, v_name, v_noccu, edge=None, trans_to_which=1, label=None
     >>> import edrixs
     >>> res = edrixs.get_atom_data('Ni', v_name='3d', v_noccu=8)
     >>> res
-    {'slater_i': [('F0_11', 0.0), ('F2_11', 13.886), ('F4_11', 8.67)],
-     'v_soc_i': [0.112]}
+    {'slater_i': [('F0_11', 0.0), ('F2_11', 12.234), ('F4_11', 7.598)],
+     'v_soc_i': [0.083]}
     >>> name, slater = [list(i) for i in zip(*res['slater_i'])]
     >>> name
     ['F0_11', 'F2_11', 'F4_11']
     >>> slater
-    [0.0, 13.886, 8.67]
+    [0.0, 12.234, 7.598]
     >>> slater = [i * 0.8 for i in slater]
     >>> slater[0] = edrixs.get_F0('d', slater[1], slater[2])
     >>> slater
-    [0.5728507936507936, 11.1088, 6.936]
+    [0.5036698412698413, 9.7872, 6.0784]
 
     >>> import edrixs
     >>> res=edrixs.get_atom_data('Ni', v_name='3d', v_noccu=8, edge='L3', label=('d', 'p'))
     >>> res
     {'slater_i': [('F0_dd', 0.0), ('F2_dd', 12.234), ('F4_dd', 7.598)],
      'v_soc_i': [0.083],
-     'slater_n': [('F0_dd', 0.0), ('F2_dd', 12.234), ('F4_dd', 7.598),
+     'slater_n': [('F0_dd', 0.0), ('F2_dd', 13.006), ('F4_dd', 8.084),
       ('F0_dp', 0.0), ('F2_dp', 7.721), ('G1_dp', 5.787), ('G3_dp', 3.291),
       ('F0_pp', 0.0), ('F2_pp', 0.0)],
      'v_soc_n': [0.102],
@@ -838,11 +848,11 @@ def get_atom_data(atom, v_name, v_noccu, edge=None, trans_to_which=1, label=None
     >>> name_n
     ['F0_dd', 'F2_dd', 'F4_dd', 'F0_dp', 'F2_dp', 'G1_dp', 'G3_dp', 'F0_pp', 'F2_pp']
     >>> slater_n
-    [0.0, 12.234, 7.598, 0.0, 7.721, 5.787, 3.291, 0.0, 0.0]
+    [0.0, 13.006, 8.084, 0.0, 7.721, 5.787, 3.291, 0.0, 0.0]
     >>> slater_n[0] = edrixs.get_F0('d', slater_n[1], slater_n[2])
     >>> slater_n[3] = edrixs.get_F0('dp', slater_n[5], slater_n[6])
     >>> slater_n
-    [0.6295873015873016, 12.234, 7.598, 0.5268428571428572, 7.721, 5.787, 3.291, 0.0, 0.0]
+    [0.6695238095238094, 13.006, 8.084, 0.5268428571428572, 7.721, 5.787, 3.291, 0.0, 0.0]
 
     >>> import edrixs
     >>> import collections
@@ -878,10 +888,8 @@ def get_atom_data(atom, v_name, v_noccu, edge=None, trans_to_which=1, label=None
     """
     c_norb = {'s': 2, 'p': 6, 'd': 10, 'f': 14}
     atom = atom.strip()
-    avail_atoms = ['Ti', 'V', 'Cr', 'Mn', 'Fe', 'Co', 'Ni', 'Cu',
-                   'Re', 'Os', 'Ir',
-                   'Sm',
-                   'U', 'Pu']
+    avail_atoms = [f.name[:-5] for f in files('edrixs.atom_data').iterdir()
+                   if f.name.endswith('.json')]
     avail_shells = ['1s', '2s', '2p', '3s', '3p', '3d', '4s', '4p', '4d', '4f',
                     '5s', '5p', '5d', '5f', '6s', '6p', '6d']
 

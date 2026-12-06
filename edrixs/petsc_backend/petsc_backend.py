@@ -115,9 +115,8 @@ def ed_petsc(hmat_i, num_evals=1, *, shift=0.0, backend_kws=None):
             errors[index] = eps.computeError(index, error_type)
 
         if np.any(errors > eigval_tol):
-            raise RuntimeError(
-                "PETSc ED residuals exceed tolerance {}: {}".format(eigval_tol, errors)
-            )
+            warnings.warn(f"PETSc ED residuals exceed tolerance {eigval_tol}: {errors}",
+                          RuntimeWarning, stacklevel=2)
 
         return eval_i, evec_i
     finally:

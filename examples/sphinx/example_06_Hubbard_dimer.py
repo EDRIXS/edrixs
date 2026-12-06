@@ -108,8 +108,8 @@ zeeman = np.zeros((norb, norb), dtype=np.complex128)
 zeeman[:2, :2] = zeeman[2:, 2:] = 1e-8*spin_mom_one_site[2]
 e, v = diagonalize(1000, 1, extra_emat=zeeman)
 
-Ssq_exp = edrixs.cb_op(opS_squared, v).diagonal().real
-Sz_exp = edrixs.cb_op(opS[2], v).diagonal().real
+Ssq_exp = edrixs.expectation(opS_squared, v)
+Sz_exp = edrixs.expectation(opS[2], v)
 
 header = "{:<10s}\t{:<6s}\t{:<6s}"
 print(header.format("E", "S(S+1)", "<Sz>"))

@@ -106,14 +106,14 @@ def test_cb_op_batch_applies_per_matrix():
         assert np.allclose(result[i], expected)
 
 
-def test_cb_op2_equivalent_to_cb_op_when_TR_equals_TL():
-    """cb_op2 with TR=TL produces same result as cb_op."""
-    n = 4
-    np.random.seed(1)
-    A = np.random.random((n, n)) + 1j * np.random.random((n, n))
-    op = A + np.conj(A.T)
-    Q, _ = np.linalg.qr(np.random.random((n, n)) + 1j * np.random.random((n, n)))
-    assert np.allclose(cb_op(op, Q), cb_op2(op, Q, Q))
+def test_cb_op2_is_deprecated_alias_of_cb_op():
+    """cb_op2 warns and returns the same result as cb_op with explicit TR."""
+    op = np.array([[1 + 2j, 2 - 1j], [3 + 0.5j, -4j]])
+    TL = np.array([[0, 1], [1, 0]], dtype=complex)
+    TR = np.array([[1, 0], [0, 1j]], dtype=complex)
+    with pytest.warns(DeprecationWarning, match="cb_op2 is deprecated"):
+        result = cb_op2(op, TL, TR)
+    assert np.allclose(result, cb_op(op, TL, TR))
 
 
 def test_transform_utensor_identity_leaves_tensor_unchanged():
@@ -199,7 +199,6 @@ def test_cb_op_matches_independent_matrix_formula_with_distinct_transforms():
     TR = np.array([[1, 0], [0, 1j]], dtype=complex)
     expected = TL.conj().T @ op @ TR
     assert np.allclose(cb_op(op, TL, TR), expected)
-    assert np.allclose(cb_op2(op, TL, TR), expected)
 
 
 def test_cb_op_batch_matches_independent_matrix_formula():

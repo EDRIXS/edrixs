@@ -7,7 +7,7 @@ import warnings
 
 import numpy as np
 from sympy.physics.wigner import clebsch_gordan
-from .basis_transform import tmat_c2r, tmat_r2c, tmat_c2j, cb_op2
+from .basis_transform import tmat_c2r, tmat_r2c, tmat_c2j, cb_op
 from .utils import case_to_shell_name, info_atomic_shell
 
 
@@ -177,7 +177,7 @@ def get_trans_oper(case):
 
     op_tmp = np.zeros((npol, len(indx1), len(indx2)), dtype=complex)
     for i in range(npol):
-        op[i] = cb_op2(op[i], left_tmat, right_tmat)
+        op[i] = cb_op(op[i], left_tmat, right_tmat)
         op_tmp[i] = op[i, indx1][:, indx2]
         if v_name == 't2g':
             op_tmp[i] = np.dot(np.conj(np.transpose(tmat_r2c('t2g', True))), op_tmp[i])

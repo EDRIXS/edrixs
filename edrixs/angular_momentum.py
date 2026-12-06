@@ -424,26 +424,28 @@ def rmat_to_euler(rmat):
     gamma: float
         Euler angle :math:`\\gamma` in radian, [0, :math:`2\\pi`]
 
+    Notes
+    -----
+    This is the inverse of :func:`euler_to_rmat`. When :math:`\\beta` is 0 or
+    :math:`\\pi` only :math:`\\alpha \\pm \\gamma` is defined, and
+    :math:`\\gamma = 0` is returned.
+
     """
 
-    if np.abs(rmat[2, 2]) < 1.0:
-        beta = np.arccos(rmat[2, 2])
-
-        cos_gamma = -rmat[2, 0] / np.sin(beta)
-        sin_gamma = rmat[2, 1] / np.sin(beta)
-        gamma = where_is_angle(sin_gamma, cos_gamma)
-
-        cos_alpha = rmat[0, 2] / np.sin(beta)
-        sin_alpha = rmat[1, 2] / np.sin(beta)
-        alpha = where_is_angle(sin_alpha, cos_alpha)
+    sin_beta = np.hypot(rmat[2, 0], rmat[2, 1])
+    if sin_beta > 1e-12:
+        beta = np.arctan2(sin_beta, rmat[2, 2])
+        alpha = np.arctan2(rmat[1, 2], rmat[0, 2])
+        gamma = np.arctan2(rmat[2, 1], -rmat[2, 0])
+    elif rmat[2, 2] > 0:
+        # R = Rz(alpha)
+        beta, gamma = 0.0, 0.0
+        alpha = np.arctan2(rmat[1, 0], rmat[0, 0])
     else:
-        if rmat[2, 2] > 0:
-            beta = 0.0
-        else:
-            beta = np.pi
-        gamma = 0.0
-        alpha = np.arccos(rmat[1, 1])
-    return alpha, beta, gamma
+        # R = Rz(alpha) Ry(pi)
+        beta, gamma = np.pi, 0.0
+        alpha = np.arctan2(-rmat[1, 0], -rmat[0, 0])
+    return np.mod(alpha, 2 * np.pi), beta, np.mod(gamma, 2 * np.pi)
 
 
 def where_is_angle(sina, cosa):

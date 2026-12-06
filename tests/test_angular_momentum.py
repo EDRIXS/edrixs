@@ -171,6 +171,31 @@ def test_euler_rmat_roundtrip():
     assert np.allclose(rmat, rmat2)
 
 
+def _axis_angle_rmat(axis, angle):
+    """Rotation matrix about axis by angle (Rodrigues formula)."""
+    u = np.asarray(axis, dtype=float) / np.linalg.norm(axis)
+    k = np.array([[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]])
+    return np.eye(3) + np.sin(angle) * k + (1 - np.cos(angle)) * k @ k
+
+
+@pytest.mark.parametrize("axis, angle", [
+    ((0, 0, 1), np.pi / 2), ((0, 0, 1), -np.pi / 2), ((0, 0, 1), -np.pi / 4),
+    ((0, 0, -1), 2.0),
+    ((1, 0, 0), np.pi), ((0, 1, 0), np.pi), ((1, 1, 0), np.pi),
+    ((np.cos(np.pi / 6), np.sin(np.pi / 6), 0), np.pi),
+    ((np.cos(-1.0), np.sin(-1.0), 0), np.pi),
+    ((1, 1, 1), 2 * np.pi / 3), ((1, -2, 0.5), 0.7),
+])
+def test_rmat_to_euler_roundtrip_including_beta_zero_and_pi(axis, angle):
+    """Rotations about z (beta = 0) and two-fold axes in the xy plane (beta = pi)
+    have Euler angles that euler_to_rmat maps back to the same rotation, also
+    when floating-point noise puts |R_zz| just below 1."""
+    rmat = _axis_angle_rmat(axis, angle)
+    alpha, beta, gamma = edrixs.rmat_to_euler(rmat)
+    assert np.allclose(edrixs.euler_to_rmat(alpha, beta, gamma), rmat)
+    assert 0 <= alpha <= 2 * np.pi and 0 <= beta <= np.pi and 0 <= gamma <= 2 * np.pi
+
+
 def test_dmat_spinor_unitary():
     """Wigner D-matrix for j=1/2 spinor is unitary."""
     dmat = edrixs.dmat_spinor(0.3, 0.5, 0.7)
