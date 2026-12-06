@@ -27,87 +27,82 @@ jobs:
 
   lint:
     # pull requests are a duplicate of a branch push if within the same repo.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    if: >-
+      github.event_name != 'workflow_dispatch' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository)
 
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        id: lint-python
+      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
         with:
-          python-version: '3.12'
+          pixi-version: v0.85.0
+          environments: lint
+          locked: true
       - name: Cache pre-commit environments
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/pre-commit
-          key: pre-commit-${{ runner.os }}-${{ steps.lint-python.outputs.python-version }}-${{ hashFiles('.pre-commit-config.yaml') }}
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml', 'pixi.lock') }}
       - name: Run pre-commit
-        run: |
-          python -m pip install pre-commit
-          pre-commit run --all-files --show-diff-on-failure
+        run: pixi run -e lint lint --show-diff-on-failure
+
+  build:
+    name: Build distributions
+    # pull requests are a duplicate of a branch push if within the same repo.
+    if: >-
+      github.event_name != 'workflow_dispatch' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository)
+
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
+          # setuptools-scm derives the version from the Git history.
+          fetch-depth: 0
+      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
+        with:
+          pixi-version: v0.85.0
+          environments: release
+          locked: true
+      - name: Build the wheel and source distribution
+        run: pixi run -e release build-dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/*
 
   test:
     # pull requests are a duplicate of a branch push if within the same repo.
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    if: >-
+      github.event_name != 'workflow_dispatch' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository)
 
-    name: Tests
+    name: Tests (${{ matrix.environment }}, ${{ matrix.host-os }})
     runs-on: ${{ matrix.host-os }}
     needs: lint
 
     strategy:
       matrix:
         include:
-          - host-os: "ubuntu-latest"
-            python-version: "3.10"
-            numpy-spec: "numpy=1.26"
-          - host-os: "ubuntu-latest"
-            python-version: "3.11"
-            numpy-spec: "numpy>=2"
-          - host-os: "ubuntu-latest"
-            python-version: "3.12"
-            numpy-spec: "numpy>=2"
-          - host-os: "ubuntu-latest"
-            python-version: "3.13"
-            numpy-spec: "numpy>=2"
-          - host-os: "ubuntu-latest"
-            python-version: "3.14"
-            numpy-spec: "numpy>=2"
-          - host-os: "macos-15"
-            python-version: "3.14"
-            numpy-spec: "numpy>=2"
+          - {host-os: ubuntu-latest, environment: test-py310}
+          - {host-os: ubuntu-latest, environment: test-py311}
+          - {host-os: ubuntu-latest, environment: test-py312}
+          - {host-os: ubuntu-latest, environment: test-py313}
+          - {host-os: ubuntu-latest, environment: test-py314}
+          - {host-os: macos-15, environment: test-py314}
       fail-fast: false
-
-    defaults:
-      run:
-        shell: bash -l {0}
 
     steps:
       - name: Checkout the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
-
-      - name: Set env vars
-        env:
-          MANUAL_DOCS_VERSION: ${{ inputs.docs_version }}
-        run: |
-          export REPOSITORY_NAME=${GITHUB_REPOSITORY#*/}  # just the repo, as opposed to org/repo
-          echo "REPOSITORY_NAME=${REPOSITORY_NAME}" >> $GITHUB_ENV
-
-          python_version="${{ matrix.python-version }}"
-          export PYTHON_VERSION_NODOT="${python_version//\./}"
-          echo "PYTHON_VERSION_NODOT=${PYTHON_VERSION_NODOT}" >> $GITHUB_ENV
-
-          if [[ "${{ github.event_name }}" == "release" ]]; then
-            docs_version="${GITHUB_REF_NAME#v}"
-          elif [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            docs_version="${MANUAL_DOCS_VERSION}"
-          else
-            docs_version="dev"
-          fi
-          echo "EDRIXS_DOCS_VERSION=${docs_version}" >> $GITHUB_ENV
+          fetch-depth: 0
 
       - name: Configure Open MPI transport for Linux runners
         if: runner.os == 'Linux'
@@ -117,83 +112,44 @@ jobs:
           echo "OMPI_MCA_pml=ob1" >> "$GITHUB_ENV"
           echo "OMPI_MCA_btl=self,sm,tcp" >> "$GITHUB_ENV"
 
-      - name: Set MacOS Deployment Target
-        if: runner.os == 'macOS'
-        run: |
-          export MACOSX_DEPLOYMENT_TARGET="10.15"
-          echo "MACOSX_DEPLOYMENT_TARGET=${MACOSX_DEPLOYMENT_TARGET}" >> $GITHUB_ENV
-
-      - name: Install micromamba with build dependencies
-        uses: mamba-org/setup-micromamba@v3
-        # if: runner.os == 'macOS'
+      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
         with:
-          micromamba-version: '2.8.1-1'
-          init-shell: bash
-          environment-name: build-env
-          create-args: >-
-            python=${{ matrix.python-version }}
-            ${{ matrix.numpy-spec }}
-            arpack=*=mpi_openmpi*
-            gfortran
-            openmpi=5
-            petsc>=3.24=complex_*
-            petsc4py>=3.24
-            slepc>=3.24=complex_*
-            slepc4py>=3.24
+          pixi-version: v0.85.0
+          environments: ${{ matrix.environment }}
+          locked: true
 
-      # - name: Set up Python ${{ matrix.python-version }}
-      #   # if: matrix.host-os != 'macos-latest'
-      #   if: runner.os != 'macOS'
-      #   uses: actions/setup-python@v5
-      #   with:
-      #     python-version: ${{ matrix.python-version }}
-
-      - name: Install MacOS dependencies
-        if: runner.os == 'macOS'
+      - name: Verify the MPI and PETSc environment
         run: |
-          set -vxeuo pipefail
-          brew install tree
-      #     python -m pip install delocate
-
-      - name: Install dependencies
-        run: |
-          set -vxeuo pipefail
-          bash ./scripts/install-deps.sh
-          tree .
-          ls -Al .
-          ls -Al ./dist/
-
-      # - name: Delocate wheels for MacOS
-      #   if: runner.os == '.'
-      #   run: |
-      #     set -vxeuo pipefail
-      #     delocate-wheelpython -v ./dist/${{ env.REPOSITORY_NAME }}-*-cp${PYTHON_VERSION_NODOT}*.whl
-
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ${{ env.REPOSITORY_NAME }}-${{ matrix.python-version }}-${{ matrix.host-os }}-wheel
-          path: dist/*
+          pixi run -e ${{ matrix.environment }} python -c 'from mpi4py import MPI; from petsc4py import PETSc; from slepc4py import SLEPc; assert MPI.COMM_WORLD.Get_size() == PETSc.COMM_WORLD.getSize() == 1; print(MPI.Get_library_version(), PETSc.Sys.getVersion(), SLEPc.Sys.getVersion())'
 
       - name: Test with pytest
-        run: |
-          set -vxeuo pipefail
-          bash ./scripts/run-tests.sh
+        run: pixi run -e ${{ matrix.environment }} test -s -vv
 
-      - name: Build Docs
-        run: |
-          set -vxeuo pipefail
-          bash ./scripts/build-docs.sh
+  docs:
+    name: Documentation
+    # pull requests are a duplicate of a branch push if within the same repo.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-docs.yml
+    with:
+      ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
+      docs_version: ${{ github.event_name == 'release' && github.ref_name || (github.event_name == 'workflow_dispatch' && inputs.docs_version || 'dev') }}
+      rerun_examples: ${{ github.event_name == 'release' || github.event_name == 'workflow_dispatch' }}
+      artifact_name: docs
 
-      - uses: actions/upload-artifact@v7
+  docs-assembly:
+    name: Test versioned documentation assembly
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    needs: docs
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@v8
         with:
-          name: ${{ env.REPOSITORY_NAME }}-${{ matrix.python-version }}-${{ matrix.host-os }}-docs
+          name: docs
           path: docs/build/html/
-
-      - name: Test versioned documentation assembly
-        if: >-
-          matrix.host-os == 'ubuntu-latest' &&
-          matrix.python-version == '3.12' &&
-          github.event_name != 'workflow_dispatch'
+      - name: Assemble a versioned site from the documentation
         run: |
           mkdir -p docs/build/empty-site
           bash scripts/prepare-versioned-docs.sh \
@@ -203,7 +159,71 @@ jobs:
             dev \
             false \
             .
-          python -m json.tool docs/build/versioned-test/versions.json > /dev/null
+          python3 -m json.tool docs/build/versioned-test/versions.json > /dev/null
+
+  artifact-validation:
+    name: Validate release distributions
+    runs-on: ubuntu-latest
+    needs: [build, test]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - run: python -m pip install twine
+      - run: bash scripts/verify-distributions.sh dist
+      - name: Test versioning from a tagged Git archive
+        run: |
+          source_commit="$(git rev-parse HEAD)"
+          git clone --quiet --no-hardlinks --no-tags --no-checkout . "$RUNNER_TEMP/archive-fixture"
+          git -C "$RUNNER_TEMP/archive-fixture" tag v999.0.0 "$source_commit"
+          git -C "$RUNNER_TEMP/archive-fixture" archive --format=tar.gz \
+            --prefix=edrixs-999.0.0/ --output="$RUNNER_TEMP/edrixs-fixture.tar.gz" v999.0.0
+          bash scripts/verify-source-archive.sh "$RUNNER_TEMP/edrixs-fixture.tar.gz" v999.0.0
+      - name: Verify the tagged upstream source archive
+        if: github.event_name == 'release'
+        run: |
+          curl --fail --location --retry 3 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/archive/refs/tags/$GITHUB_REF_NAME.tar.gz" \
+            --output "$RUNNER_TEMP/edrixs-release-source.tar.gz"
+          bash scripts/verify-source-archive.sh "$RUNNER_TEMP/edrixs-release-source.tar.gz" "$GITHUB_REF_NAME"
+
+  windows-core:
+    name: Windows Dense and SciPy
+    runs-on: windows-latest
+    needs: [build, test]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.ref || github.ref }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - name: Install the release wheel
+        shell: pwsh
+        run: |
+          $wheel = Get-ChildItem -Path dist -Filter '*.whl'
+          if (@($wheel).Count -ne 1) { throw 'Expected one release wheel' }
+          python -m pip install $wheel.FullName pytest
+      - name: Copy tests outside the checkout
+        shell: pwsh
+        run: Copy-Item -Recurse tests "${{ runner.temp }}/edrixs-tests"
+      - name: Verify installed package and atomic data
+        working-directory: ${{ runner.temp }}
+        run: python -I -c "import edrixs, sysconfig; from pathlib import Path; assert Path(edrixs.__file__).resolve().is_relative_to(Path(sysconfig.get_path('purelib')).resolve()); edrixs.get_atom_data('Ni', '3d', 8)"
+      - name: Test the installed wheel
+        working-directory: ${{ runner.temp }}
+        run: python -I -m pytest edrixs-tests/test_dense_backend.py edrixs-tests/test_scipy_backend.py edrixs-tests/test_basis_representation_routes.py edrixs-tests/test_petsc_backend.py -q
 
   docs-publish-plan:
     if: >-
@@ -252,81 +272,30 @@ jobs:
             build_stable=true
           fi
 
-          echo "build_stable=${build_stable}" >> $GITHUB_OUTPUT
-          echo "stable_tag=${stable_tag}" >> $GITHUB_OUTPUT
-          echo "stable_version=${stable_version}" >> $GITHUB_OUTPUT
+          echo "build_stable=${build_stable}" >> "$GITHUB_OUTPUT"
+          echo "stable_tag=${stable_tag}" >> "$GITHUB_OUTPUT"
+          echo "stable_version=${stable_version}" >> "$GITHUB_OUTPUT"
 
   build-stable-docs:
     if: needs.docs-publish-plan.outputs.build_stable == 'true'
-    name: Build stable docs
-    runs-on: ubuntu-latest
+    name: Stable documentation
     needs: docs-publish-plan
     permissions:
       contents: read
-
-    defaults:
-      run:
-        shell: bash -l {0}
-
-    steps:
-      - name: Checkout the latest stable release
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.docs-publish-plan.outputs.stable_tag }}
-
-      - name: Set environment variables
-        env:
-          STABLE_VERSION: ${{ needs.docs-publish-plan.outputs.stable_version }}
-        run: |
-          echo "PYTHON_VERSION_NODOT=312" >> $GITHUB_ENV
-          echo "EDRIXS_DOCS_VERSION=${STABLE_VERSION}" >> $GITHUB_ENV
-
-      - name: Configure Open MPI transport for Linux runners
-        run: |
-          # Hosted runners can expose RDMA devices that UCX cannot use.
-          # Use Open MPI 5's local and TCP transports for this single-host job.
-          echo "OMPI_MCA_pml=ob1" >> "$GITHUB_ENV"
-          echo "OMPI_MCA_btl=self,sm,tcp" >> "$GITHUB_ENV"
-
-      - name: Install micromamba with build dependencies
-        uses: mamba-org/setup-micromamba@v3
-        with:
-          micromamba-version: '2.8.1-1'
-          init-shell: bash
-          environment-name: build-env
-          # Keep in sync with the test job: stable examples use the PETSc backend.
-          create-args: >-
-            python=3.12
-            numpy>=2
-            arpack=*=mpi_openmpi*
-            gfortran
-            openmpi=5
-            petsc>=3.24=complex_*
-            petsc4py>=3.24
-            slepc>=3.24=complex_*
-            slepc4py>=3.24
-
-      - name: Install dependencies
-        run: bash ./scripts/install-deps.sh
-
-      - name: Build documentation
-        run: bash ./scripts/build-docs.sh
-
-      - name: Upload stable documentation
-        uses: actions/upload-artifact@v7
-        with:
-          name: stable-docs
-          path: docs/build/html/
+    uses: ./.github/workflows/build-docs.yml
+    with:
+      ref: ${{ needs.docs-publish-plan.outputs.stable_tag }}
+      docs_version: ${{ needs.docs-publish-plan.outputs.stable_version }}
+      artifact_name: stable-docs
 
   preview-versioned-docs:
     if: github.event_name == 'pull_request'
     name: Preview versioned docs
     runs-on: ubuntu-latest
-    needs: [test, docs-publish-plan, build-stable-docs]
+    needs: [docs, docs-publish-plan, build-stable-docs]
     permissions:
       contents: read
     env:
-      REPOSITORY_NAME: ${{ github.event.repository.name }}
       STABLE_VERSION: ${{ needs.docs-publish-plan.outputs.stable_version }}
 
     steps:
@@ -344,7 +313,7 @@ jobs:
       - name: Download development documentation
         uses: actions/download-artifact@v8
         with:
-          name: ${{ env.REPOSITORY_NAME }}-3.12-ubuntu-latest-docs
+          name: docs
           path: docs/build/dev-html/
 
       - name: Download stable documentation
@@ -398,29 +367,20 @@ jobs:
        github.event_name == 'release' ||
        github.event_name == 'workflow_dispatch') &&
       always() &&
-      needs.test.result == 'success' &&
+      (needs.test.result == 'success' ||
+       (github.event_name == 'workflow_dispatch' && needs.test.result == 'skipped')) &&
+      needs.docs.result == 'success' &&
       needs.docs-publish-plan.result == 'success' &&
       (needs.build-stable-docs.result == 'success' ||
        needs.build-stable-docs.result == 'skipped')
     name: Deploy docs
-    runs-on: ${{ matrix.host-os }}
-    needs: [test, docs-publish-plan, build-stable-docs]
+    runs-on: ubuntu-latest
+    needs: [test, docs, docs-publish-plan, build-stable-docs]
     permissions:
       contents: write
     concurrency:
       group: docs-publish
       cancel-in-progress: false
-
-    strategy:
-      matrix:
-        # host-os: ["ubuntu-latest", "macos-13", "macos-14"]
-        host-os: ["ubuntu-latest"]
-        python-version: ["3.12"]
-      fail-fast: false
-
-    defaults:
-      run:
-        shell: bash -l {0}
 
     steps:
       - name: Select documentation version
@@ -429,20 +389,15 @@ jobs:
           MANUAL_MAKE_STABLE: ${{ inputs.make_stable }}
         run: |
           if [[ "${{ github.event_name }}" == "release" ]]; then
-            echo "DOCS_VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_ENV
-            echo "MAKE_STABLE=${{ github.event.release.prerelease == false }}" >> $GITHUB_ENV
+            echo "DOCS_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+            echo "MAKE_STABLE=${{ github.event.release.prerelease == false }}" >> "$GITHUB_ENV"
           elif [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            echo "DOCS_VERSION=${MANUAL_DOCS_VERSION}" >> $GITHUB_ENV
-            echo "MAKE_STABLE=${MANUAL_MAKE_STABLE}" >> $GITHUB_ENV
+            echo "DOCS_VERSION=${MANUAL_DOCS_VERSION}" >> "$GITHUB_ENV"
+            echo "MAKE_STABLE=${MANUAL_MAKE_STABLE}" >> "$GITHUB_ENV"
           else
-            echo "DOCS_VERSION=dev" >> $GITHUB_ENV
-            echo "MAKE_STABLE=false" >> $GITHUB_ENV
+            echo "DOCS_VERSION=dev" >> "$GITHUB_ENV"
+            echo "MAKE_STABLE=false" >> "$GITHUB_ENV"
           fi
-
-      - name: Set env vars
-        run: |
-          export REPOSITORY_NAME=${GITHUB_REPOSITORY#*/}  # just the repo, as opposed to org/repo
-          echo "REPOSITORY_NAME=${REPOSITORY_NAME}" >> $GITHUB_ENV
 
       - name: Checkout publishing tools
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -459,7 +414,7 @@ jobs:
       - name: Download docs from GitHub artifacts
         uses: actions/download-artifact@v8
         with:
-          name: ${{ env.REPOSITORY_NAME }}-${{ matrix.python-version }}-${{ matrix.host-os }}-docs
+          name: docs
           path: docs/build/html/
 
       - name: Assemble versioned documentation
@@ -471,7 +426,7 @@ jobs:
             "${DOCS_VERSION}" \
             "${MAKE_STABLE}" \
             publishing-tools
-          echo "PUBLISH_DIR=docs/build/versioned-current" >> $GITHUB_ENV
+          echo "PUBLISH_DIR=docs/build/versioned-current" >> "$GITHUB_ENV"
 
       - name: Download stable documentation
         if: needs.docs-publish-plan.outputs.build_stable == 'true'
@@ -502,7 +457,7 @@ jobs:
               "${PLANNED_STABLE_VERSION}" \
               true \
               publishing-tools
-            echo "PUBLISH_DIR=docs/build/versioned" >> $GITHUB_ENV
+            echo "PUBLISH_DIR=docs/build/versioned" >> "$GITHUB_ENV"
           fi
 
       - name: Deploy docs to gh-pages
@@ -517,51 +472,30 @@ jobs:
     #   - https://github.com/Lightning-AI/lightning/blob/master/.github/workflows/release-pypi.yml
     if: github.event_name == 'release'
     name: Publish to PyPI
-    needs: test
+    needs: [build, test, windows-core, artifact-validation]
     runs-on: ubuntu-latest
     permissions:
       id-token: write
-    strategy:
-      matrix:
-        # host-os: ["ubuntu-latest", "macos-13", "macos-14"]
-        host-os: ["ubuntu-latest"]
-        python-version: ["3.11", "3.12", "3.13", "3.14"]
-      fail-fast: false
-
     steps:
-      - name: Set env vars
-        run: |
-          export REPOSITORY_NAME=${GITHUB_REPOSITORY#*/}  # just the repo, as opposed to org/repo
-          echo "REPOSITORY_NAME=${REPOSITORY_NAME}" >> $GITHUB_ENV
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Download wheels from GitHub artifacts
+      - name: Download distributions from GitHub artifacts
         uses: actions/download-artifact@v8
         with:
-          name: ${{ env.REPOSITORY_NAME }}-${{ matrix.python-version }}-${{ matrix.host-os }}-wheel
+          name: dist
           path: dist/
-
-      - name: Select distributions to publish
-        run: |
-          mkdir -p publish-dist
-          cp dist/*.whl publish-dist/
-          # Every build includes an sdist; publish it from only one matrix job.
-          if [[ "${{ matrix.python-version }}" == "3.12" ]]; then
-            cp dist/*.tar.gz publish-dist/
-          fi
 
       - name: Publish distributions to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          packages-dir: ./publish-dist/
+          packages-dir: ./dist/
           # Allow retries after a release has been partially or fully uploaded.
           skip-existing: true
 
   publish-docker:
     if: github.event_name == 'release' && github.event.action == 'published' && github.repository == 'EDRIXS/edrixs'
     name: Publish Docker image
-    needs: test
+    needs: [test, artifact-validation]
     permissions:
       contents: read
     uses: ./.github/workflows/docker-build.yml

@@ -1,0 +1,111 @@
+name: Build documentation
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to build documentation from
+        required: true
+        type: string
+      docs_version:
+        description: Documentation version shown in the built pages; a leading "v" is removed
+        required: true
+        type: string
+      rerun_examples:
+        description: Rerun every gallery example
+        required: false
+        type: boolean
+        default: false
+      artifact_name:
+        description: Name of the uploaded HTML artifact
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ inputs.docs_version }} documentation
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        shell: bash -l {0}
+
+    env:
+      EDRIXS_DOCS_RERUN_EXAMPLES: ${{ inputs.rerun_examples && '1' || '0' }}
+      # Hosted runners can expose RDMA devices that UCX cannot use.
+      # Use Open MPI 5's local and TCP transports for this single-host job.
+      OMPI_MCA_pml: ob1
+      OMPI_MCA_btl: self,sm,tcp
+      # Legacy install-deps.sh selects the wheel for the Python 3.12 build environment.
+      PYTHON_VERSION_NODOT: "312"
+
+    steps:
+      - name: Checkout the documentation source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          # The package version is derived from the Git history.
+          fetch-depth: 0
+
+      - name: Set the documentation version
+        env:
+          DOCS_VERSION: ${{ inputs.docs_version }}
+        run: echo "EDRIXS_DOCS_VERSION=${DOCS_VERSION#v}" >> "$GITHUB_ENV"
+
+      - name: Detect the documentation tooling
+        id: tooling
+        run: |
+          # Releases from before the Pixi migration compile Fortran and build
+          # with micromamba and pip.
+          if [[ -f pixi.toml ]] && grep -q '^\[feature\.docs\.tasks\]' pixi.toml; then
+            echo "pixi=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "pixi=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: prefix-dev/setup-pixi@9936258fee697aff89b3fed6ca1f80a382ef694e # v0.11.3
+        if: steps.tooling.outputs.pixi == 'true'
+        with:
+          pixi-version: v0.85.0
+          environments: docs
+          locked: true
+
+      - name: Build documentation with Pixi
+        if: steps.tooling.outputs.pixi == 'true'
+        run: pixi run -e docs docs
+
+      - name: Install legacy build dependencies
+        if: steps.tooling.outputs.pixi != 'true'
+        uses: mamba-org/setup-micromamba@v3
+        with:
+          micromamba-version: '2.8.1-1'
+          init-shell: bash
+          environment-name: build-env
+          create-args: >-
+            python=3.12
+            numpy>=2
+            arpack=*=mpi_openmpi*
+            gfortran
+            openmpi=5
+            mpi4py
+            petsc>=3.24=complex_*
+            petsc4py>=3.24
+            slepc>=3.24=complex_*
+            slepc4py>=3.24
+
+      - name: Install the legacy package
+        if: steps.tooling.outputs.pixi != 'true'
+        run: bash ./scripts/install-deps.sh
+
+      - name: Build legacy documentation
+        if: steps.tooling.outputs.pixi != 'true'
+        run: bash ./scripts/build-docs.sh
+
+      - name: Upload documentation
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: docs/build/html/

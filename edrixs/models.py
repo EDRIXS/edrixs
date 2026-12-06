@@ -254,8 +254,7 @@ def model_2v1c(
     """
     Set up orbital-space data and Fock-basis metadata for a 2v1c problem.
 
-    This is the backend-neutral setup analogue of the 2-valence-shell,
-    1-core-shell Fortran ED/RIXS input construction.  It does not build
+    This backend-neutral setup does not build
     many-body Hamiltonians and does not diagonalize anything. If sparse_U=True,
     the returned Coulomb tensors are sparse flattened matrices rather than
     dense rank-4 arrays.
@@ -576,8 +575,7 @@ def model_siam(
 
     Construct backend-independent one-body matrices, Coulomb interactions,
     Fock-basis specifications, and core-to-impurity transition matrices. This
-    is the setup analogue of :func:`~edrixs.solvers.ed_siam_fort` at fixed
-    ``v_noccu``; it does not search over occupancies, build many-body
+    uses the specified ``v_noccu``; it does not search over occupancies, build many-body
     Hamiltonians, or diagonalize them. Pass the returned tuple to
     :func:`~edrixs.solvers.get_ops` to construct the many-body operators
     with the SciPy, dense, or PETSc backend.

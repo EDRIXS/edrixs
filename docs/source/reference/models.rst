@@ -9,7 +9,7 @@ equal to the filled core's shell-level energy.
 Pass the first seven outputs to ``get_ops``. For dense, SciPy, or PETSc
 diagonalization, optionally pass ``shift`` to ``ed`` to reduce numerical errors.
 The returned eigenvalues retain their original energy reference, so the shift
-does not change the physics. Fortran ED ignores a nonzero shift with a warning.
+does not change the physics.
 
 .. automodule:: edrixs.models
    :members:
