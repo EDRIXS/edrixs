@@ -55,7 +55,9 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
     backend_kws
         MSBiCG controls ``mode``, ``linsys_tol`` (absolute true residual of
         every intermediate state), ``linsys_maxiter`` (iterations per pass),
-        ``max_reseeds``, ``seed``, ``breakdown_tol`` and ``batch_size``;
+        ``max_reseeds``, ``seed`` (``'first'``, ``'central'``, ``'last'`` or a
+        zero-based position within each batch of ``batch_size`` incident
+        energies), ``breakdown_tol`` and ``batch_size``;
         ``nkryl``, the maximum Krylov dimension of the batched energy-loss
         Lanczos; and ``diagnostics``, a list that receives one record per
         recurrence.
@@ -65,6 +67,10 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
         raise ValueError("msbicg requires operators built with backend='petsc'")
     kws = _defaults('rixs', backend_kws)
     batch = kws['batch_size']
+    seed = kws['seed']
+    if not isinstance(seed, str) and seed >= batch:
+        raise ValueError("seed={} must be less than batch_size={}; an integer seed is a "
+                         "zero-based position within each batch".format(seed, batch))
     nkryl = kws['nkryl']
     diagnostics = kws['diagnostics']
     solver_opts = {argument: kws[name] for name, argument in _SOLVER_KEYS.items()}
@@ -146,7 +152,8 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
                     X = None
                     if has_source:
                         shifts = (ominc[lo:hi] - omega_ref) + energy + 1j * gamma_core[lo:hi]
-                        opts = dict(solver_opts, seed=min(kws['seed'], len(shifts)))
+                        opts = dict(solver_opts, seed=(
+                            seed if isinstance(seed, str) else min(seed, len(shifts) - 1)))
                         result = solve_distributed(centered_n, rhs, shifts, real_h=real_h, **opts)
                         X = result.values
                         if diagnostics is not None:

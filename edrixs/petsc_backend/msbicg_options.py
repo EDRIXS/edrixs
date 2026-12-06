@@ -25,6 +25,21 @@ def _nonnegative_integer(value, label):
         raise ValueError("{} must be a nonnegative integer".format(label))
 
 
+SEED_POSITIONS = ('first', 'central', 'last')
+
+
+def _seed(value, label):
+    """Require a named position in the batch or a zero-based index into it."""
+    message = "{} must be one of {} or a nonnegative integer".format(label, SEED_POSITIONS)
+    if isinstance(value, str):
+        if value not in SEED_POSITIONS:
+            raise ValueError(message)
+    elif isinstance(value, bool) or not isinstance(value, Integral):
+        raise TypeError(message)
+    elif value < 0:
+        raise ValueError(message)
+
+
 def _choice(*choices):
     def validate(value, label):
         if not isinstance(value, str):
@@ -59,10 +74,14 @@ RIXS_OPTIONS = {
         _nonnegative_integer,
     ),
     'seed': OptionSpec(
-        0,
-        'Seed shift inside each incident batch: 0 selects the middle, a positive '
-        'value is a 1-based position (clamped for a shorter last batch).',
-        _nonnegative_integer,
+        'central',
+        "Incident energy that seeds the shared recurrence of each batch: 'first', "
+        "'central' or 'last' in the batch, or an integer zero-based position within "
+        'every batch (not an index into ominc). An integer must be less than '
+        'batch_size; a shorter final batch uses its last energy instead. Seed '
+        'near the pole if the spectrum has essentially one; with many poles, '
+        'consider the highest incident energy.',
+        _seed,
     ),
     'breakdown_tol': OptionSpec(
         1e-14, 'Relative threshold for unsafe recurrence denominators.', _fraction,

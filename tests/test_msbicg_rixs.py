@@ -12,8 +12,11 @@ from test_rixs_solve_reuse import problem
 def test_options_and_operator_validation():
     assert validate_options('rixs', {'seed': 0, 'batch_size': 3}) == {'seed': 0, 'batch_size': 3}
     assert validate_options('rixs', {'linsys_tol': 2.}) == {'linsys_tol': 2.}
+    for seed in ('first', 'central', 'last', 0, 5):
+        assert validate_options('rixs', {'seed': seed}) == {'seed': seed}
     for bad in ({'unknown': 1}, {'batch_size': 0}, {'linsys_tol': 0},
-                {'mode': 'bad'}, {'diagnostics': ()}, {'max_reseeds': -1}):
+                {'mode': 'bad'}, {'diagnostics': ()}, {'max_reseeds': -1},
+                {'seed': 'middle'}, {'seed': -1}, {'seed': True}, {'seed': 1.5}):
         with pytest.raises((TypeError, ValueError)):
             validate_options('rixs', bad)
     with pytest.raises(ValueError, match='petsc'):
@@ -70,6 +73,22 @@ def test_msbicg_matches_petsc(skip_gs, batch):
                     pole, eloss, np.full(len(eloss), .05), 3000.)
                 assert_allclose(reconstructed, actual[incident, :, channel], rtol=1e-8, atol=1e-9)
         assert diagnostics and max(d['max_true_absolute'] for d in diagnostics) < 1e-12
+        # An integer seed is a position within each batch, clamped for the
+        # shorter final batch; batch_size - 1 therefore always seeds the last.
+        for seed in ('first', 'last', batch - 1):
+            records = []
+            seeded, _ = edrixs.rixs(
+                *args, **opts, method='msbicg',
+                backend_kws={'nkryl': 4, 'batch_size': batch, 'linsys_tol': 1e-12,
+                             'seed': seed, 'diagnostics': records})
+            assert_allclose(seeded, expected, rtol=1e-8, atol=1e-9)
+            assert records
+            for record in records:
+                nshifts = min(batch, len(ominc) - record['incident_start'])
+                expected_seed = 0 if seed == 'first' else nshifts - 1
+                assert record['passes'][0]['seed_index'] == expected_seed
+        with pytest.raises(ValueError, match='batch_size'):
+            edrixs.rixs(*args, method='msbicg', backend_kws={'batch_size': batch, 'seed': batch})
         with pytest.raises(ValueError, match='gamma_c'):
             edrixs.rixs(*args, method='msbicg', gamma_c=0)
         with pytest.raises(RuntimeError, match='residual'):
@@ -126,8 +145,10 @@ def test_absolute_residual_and_independent_lanczos_columns():
         h.destroy()
 
 
+@pytest.mark.parametrize(('seed', 'position'),
+                         [('first', 0), ('central', 1), ('last', 2), (1, 1), (2, 2)])
 @pytest.mark.parametrize('mode', ['bicg', 'cocg'])
-def test_seed_recurrence_against_direct_solve(mode):
+def test_seed_recurrence_against_direct_solve(mode, seed, position):
     PETSc = pytest.importorskip('petsc4py.PETSc')
     from edrixs.petsc_backend.msbicg import matrix_checks, solve_distributed
 
@@ -146,13 +167,17 @@ def test_seed_recurrence_against_direct_solve(mode):
     b = A.createVecRight()
     try:
         b.getArray()[:] = source[lo:hi]
-        shifts = [1 + .5j, 3 + .25j]
-        result = solve_distributed(A, b, shifts, real_h=matrix_checks(A), atol=1e-12)
+        shifts = [1 + .5j, 2 + .3j, 3 + .25j]
+        result = solve_distributed(A, b, shifts, real_h=matrix_checks(A), atol=1e-12, seed=seed)
         assert result.mode == mode
+        assert result.passes[0]['seed_index'] == position
         for j, shift in enumerate(shifts):
             expected = np.linalg.solve(shift * np.eye(4) - H, source)
             assert_allclose(result.values[:, j], expected[lo:hi], rtol=1e-11, atol=1e-12)
         assert_allclose(b.getArray(readonly=True), source[lo:hi])
+        for bad in ('middle', 3, -1, True):
+            with pytest.raises(ValueError, match='seed'):
+                solve_distributed(A, b, shifts, real_h=matrix_checks(A), seed=bad)
     finally:
         b.destroy()
         A.destroy()

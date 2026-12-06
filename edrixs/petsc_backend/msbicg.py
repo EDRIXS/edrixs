@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from contextlib import ExitStack, contextmanager
 from math import isfinite
+from numbers import Integral
 from types import SimpleNamespace
 
 import numpy as np
@@ -106,7 +107,7 @@ def _select_mode(real_h, b, mode):
     return ('cocg' if real_h and real_b else 'bicg') if mode == 'auto' else mode
 
 
-def _ms_pass(H, b, z, values, directions, *, seed=1, mode='bicg', atol=1e-6, maxiter=1000, breakdown_tol=1e-14):
+def _ms_pass(H, b, z, values, directions, *, seed=0, mode='bicg', atol=1e-6, maxiter=1000, breakdown_tol=1e-14):
     """Advance the seed and all shifted systems with one reusable set of vectors."""
     ns = len(z)
     with _work_vectors(b.duplicate, 5 if mode == 'bicg' else 3) as vectors:
@@ -130,7 +131,7 @@ def _ms_pass(H, b, z, values, directions, *, seed=1, mode='bicg', atol=1e-6, max
             directions.insertVec(j, b)
 
         aprev, bprev = 1.0 + 0j, 0.0 + 0j
-        z0 = z[seed - 1]
+        z0 = z[seed]
         iterations, matvecs, status = 0, 0, "maxiter"
 
         with np.errstate(all='ignore'):
@@ -208,13 +209,29 @@ def _ms_pass(H, b, z, values, directions, *, seed=1, mode='bicg', atol=1e-6, max
                            matvecs=matvecs, status=status)
 
 
-def solve_distributed(H, b, shifts, *, real_h, seed=0, mode='auto', atol=1e-10,
+def _seed_position(seed, nshifts):
+    """Zero-based position of the seed among ``nshifts`` shifts."""
+    named = {'first': 0, 'central': (nshifts - 1) // 2, 'last': nshifts - 1}
+    if isinstance(seed, str) and seed in named:
+        return named[seed]
+    if isinstance(seed, Integral) and not isinstance(seed, bool) and 0 <= seed < nshifts:
+        return int(seed)
+    raise ValueError("seed must be 'first', 'central', 'last' or an integer "
+                     "0 <= seed < len(shifts); got {!r}".format(seed))
+
+
+def solve_distributed(H, b, shifts, *, real_h, seed='central', mode='auto', atol=1e-10,
                       maxiter=3000, max_reseeds=5, breakdown_tol=1e-14):
     """MSBiCG with reseeding for the distributed PETSc source vector ``b``.
 
     Every shift is accepted only on its recomputed true absolute residual
     ``||b - (z_k I - H) x_k|| <= atol``. Returns local solution rows in
     ``result.values`` (one column per shift).
+
+    ``seed`` selects the shift that drives the first pass: ``'first'``,
+    ``'central'`` or ``'last'`` in the order of ``shifts``, or a zero-based
+    index into ``shifts``. Each reseeding pass uses the unresolved shift with
+    the largest true residual instead.
     """
     z = np.asarray(shifts, dtype=complex).reshape(-1)
     if not (len(z) > 0 and np.all(np.isfinite(z)) and np.all(np.imag(z) > 0)):
@@ -223,8 +240,7 @@ def solve_distributed(H, b, shifts, *, real_h, seed=0, mode='auto', atol=1e-10,
         raise ValueError("atol must be finite and positive")
     if not (maxiter > 0 and max_reseeds >= 0):
         raise ValueError("invalid iteration/reseed limits")
-    if not 0 <= seed <= len(z):
-        raise ValueError("seed must be 0 (middle) or a 1-based shift index")
+    first_seed = _seed_position(seed, len(z))
     selected = _select_mode(real_h, b, mode)
     ns = len(z)
     values = np.zeros((b.getLocalSize(), ns), complex, order='F')
@@ -239,8 +255,7 @@ def solve_distributed(H, b, shifts, *, real_h, seed=0, mode='auto', atol=1e-10,
         unresolved = np.flatnonzero(residuals > atol)
         if len(unresolved) == 0:
             break
-        local_seed = ((-(-len(unresolved) // 2) if seed == 0 else seed) if attempt == 0
-                      else int(np.argmax(residuals[unresolved])) + 1)
+        local_seed = first_seed if attempt == 0 else int(np.argmax(residuals[unresolved]))
         width = len(unresolved)
         with basis_block(H, width) as X, basis_block(H, width) as work:
             pass_ = _ms_pass(H, b, z[unresolved], X, work, seed=local_seed,
@@ -260,7 +275,7 @@ def solve_distributed(H, b, shifts, *, real_h, seed=0, mode='auto', atol=1e-10,
         true[~np.isfinite(true)] = np.inf
         residuals[unresolved] = true
         matvecs += len(unresolved)
-        passes.append({"attempt": attempt, "seed_index": int(unresolved[local_seed - 1]) + 1,
+        passes.append({"attempt": attempt, "seed_index": int(unresolved[local_seed]),
                        "nshifts": len(unresolved), "iterations": pass_.iterations,
                        "recurrence_matvecs": pass_.matvecs, "status": pass_.status})
     if not np.all(residuals <= atol):
