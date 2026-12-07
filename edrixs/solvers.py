@@ -27,7 +27,7 @@ from .photon_transition import (
 from .coulomb_utensor import get_umat_slater
 from .manybody_operator import two_fermion, four_fermion
 from .fock_basis import (
-    FockBasis, build_fock_basis, get_fock_bin_by_N, write_fock_dec_by_N
+    FockBasis, FockBasisDirectSum, build_fock_basis, get_fock_bin_by_N, write_fock_dec_by_N
 )
 from .basis_transform import tmat_r2c, cb_op
 from .utils import info_atomic_shell, slater_integrals_name, boltz_dist
@@ -76,9 +76,9 @@ def build_op(emat, umat, lb, rb=None, *, backend='scipy',
     umat : array-like, sparse matrix, or None
         Coefficients of the two-body part. Pass ``None`` when the operator has
         no two-body contribution.
-    lb : FockBasisSpec or FockBasis
+    lb : FockBasisSpec, FockBasis, FockBinByN or FockBasisDirectSum
         Basis metadata or realized basis for the output (left) many-body space.
-    rb : FockBasisSpec, FockBasis, or None, optional
+    rb : FockBasisSpec, FockBasis, FockBinByN, FockBasisDirectSum or None, optional
         Basis metadata or realized basis for the input (right) many-body space.
         When omitted, ``lb`` is
         used for both sides.
@@ -163,6 +163,8 @@ def get_ops(
         Backend-neutral problem definition returned by :mod:`edrixs.models`
         model functions. Both sectors use the full orbital space, with a
         filled initial core. Transitions act directly between these bases.
+        Numerical backends accept a result of :func:`~edrixs.fock_basis.restrict_fock_basis`
+        for either sector.
     backend : {'scipy', 'dense', 'petsc', 'fortran'}, optional
         Backend used for the returned operators. The default is ``'scipy'``.
         The ``'fortran'`` backend writes the whole problem to native files in
@@ -187,6 +189,8 @@ def get_ops(
         for Fortran. Call a numerical factory to obtain its matrix.
     """
     if backend == 'fortran':
+        if isinstance(basis_i, FockBasisDirectSum) or isinstance(basis_n, FockBasisDirectSum):
+            raise ValueError("FockBasisDirectSum requires a scipy, dense or petsc backend")
         trans_mat = np.asarray(trans_mat)
         if trans_mat.ndim != 3:
             raise ValueError("trans_mat must be a three-dimensional array")

@@ -3,15 +3,17 @@
 
 from __future__ import annotations
 
+from bisect import bisect_right
 from dataclasses import dataclass, field
 import itertools
 from math import comb, prod
 from operator import index as _index
+from typing import NamedTuple
 
 import numpy as np
 
 __all__ = [
-    'FockBasisSpec', 'FockBasis', 'FockBinByN',
+    'FockBasisSpec', 'FockBasis', 'FockBinByN', 'FockBasisDirectSum',
     'build_fock_basis', 'get_fock_basis_int', 'get_fock_basis_combinadic',
     'restrict_fock_basis',
     'fock_bin', 'get_fock_bin_by_N', 'get_fock_half_N',
@@ -170,6 +172,121 @@ class FockBinByN:
         )
 
 
+class _DirectSumJitArgs(NamedTuple):
+    widths: np.ndarray
+    shell_offsets: np.ndarray
+    occupations: np.ndarray
+    sizes: np.ndarray
+    strides: np.ndarray
+    sector_offsets: np.ndarray
+    group_masks: np.ndarray
+    sorted_keys: np.ndarray
+    sector_indices: np.ndarray
+    runs: np.ndarray
+
+
+class FockBasisDirectSum:
+    """Implicit sum of disjoint fixed-occupation sectors on the same orbitals.
+
+    Normally constructed by :func:`restrict_fock_basis`. Each group lists its
+    physical spin-orbital indices in local combinadic order. The groups must
+    partition ``0, ..., norbs - 1``. Each occupation tuple selects one sector.
+    Sectors are concatenated in the supplied order. ``sector_offsets`` includes
+    the end of the last sector. State integers always use physical orbital order.
+    """
+
+    def __init__(self, groups, occupations):
+        self.groups = tuple(tuple(map(_index, group)) for group in groups)
+        widths = tuple(map(len, self.groups))
+        orbitals = tuple(itertools.chain.from_iterable(self.groups))
+        self.norbs = len(orbitals)
+        if 0 in widths or set(orbitals) != set(range(self.norbs)):
+            raise ValueError("groups must partition the physical orbitals into nonempty groups")
+        self._masks = tuple(sum(1 << i for i in group) for group in self.groups)
+        # Each run moves as a bit field. The common case of consecutive
+        # shells in physical order needs no packing at all.
+        self._runs = ()
+        if orbitals != tuple(range(self.norbs)):
+            starts = [0] + [i for i in range(1, self.norbs)
+                            if orbitals[i] != orbitals[i - 1] + 1]
+            self._runs = tuple((orbitals[a], a, (1 << (b - a)) - 1)
+                               for a, b in zip(starts, starts[1:] + [self.norbs]))
+
+        sectors = []
+        self._sector_index = {}
+        for counts in occupations:
+            counts = tuple(map(_index, counts))
+            if len(counts) != len(widths) or any(c < 0 or c > w for c, w in zip(counts, widths)):
+                raise ValueError("sector occupations must fit their orbital groups")
+            if counts in self._sector_index:
+                raise ValueError("duplicate sector occupations")
+            self._sector_index[counts] = len(sectors)
+            sectors.append(FockBinByN(tuple(zip(widths, counts))))
+        self.sectors = tuple(sectors)
+        self.sector_offsets = tuple(itertools.accumulate((s.dim for s in sectors), initial=0))
+
+    def __len__(self):
+        return self.sector_offsets[-1]
+
+    def decode(self, index):
+        """Return the physical state at a global matrix index."""
+        index = _index(index)
+        dim = self.sector_offsets[-1]
+        if index < 0:
+            index += dim
+        if not 0 <= index < dim:
+            raise IndexError(index)
+        block = bisect_right(self.sector_offsets, index) - 1
+        packed = self.sectors[block].decode(index - self.sector_offsets[block])
+        if self._runs:
+            return sum(((packed >> local) & bits) << phys for phys, local, bits in self._runs)
+        return packed
+
+    def encode(self, state):
+        """Return the global matrix index, or raise KeyError for an excluded state."""
+        state = _index(state)
+        if state < 0 or state.bit_length() > self.norbs:
+            raise KeyError(state)
+        counts = tuple((state & mask).bit_count() for mask in self._masks)
+        try:
+            block = self._sector_index[counts]
+        except KeyError:
+            raise KeyError(state) from None
+        packed = state
+        if self._runs:
+            packed = sum(((state >> phys) & bits) << local for phys, local, bits in self._runs)
+        return self.sector_offsets[block] + self.sectors[block].encode(packed)
+
+    def jit_args(self):
+        """Pack only sector and orbital metadata for the shared Numba builder."""
+        if self.norbs > 64:
+            raise ValueError("Numba operator construction supports at most 64 orbitals")
+        widths = tuple(map(len, self.groups))
+        shape = (len(self.sectors), len(widths))
+
+        def table(attribute):
+            rows = [getattr(s, attribute) for s in self.sectors]
+            return np.asarray(rows, np.int64).reshape(shape)
+
+        # Mixed-radix occupation keys fit in uint64: product(w + 1) <= 2**sum(w).
+        keys = []
+        for sector in self.sectors:
+            key = 0
+            for count, width in zip(sector.noccus, widths):
+                key = key * (width + 1) + count
+            keys.append(key)
+        keys = np.asarray(keys, dtype=np.uint64)
+        order = np.argsort(keys)
+        offsets = tuple(itertools.accumulate(widths, initial=0))[:-1]
+        return _DirectSumJitArgs(
+            np.asarray(widths, np.int64), np.asarray(offsets, np.int64),
+            table('noccus'), table('sizes'), table('strides'),
+            np.asarray(self.sector_offsets, np.int64), np.asarray(self._masks, np.uint64),
+            keys[order], order.astype(np.int64, copy=False),
+            np.asarray(self._runs, np.uint64).reshape(-1, 3),
+        )
+
+
 def _hash_decoder(rank, norb, nocc):
     """Decode a reflected colex rank with orbital zero in the low bit."""
     if nocc == 0:
@@ -276,7 +393,7 @@ def get_fock_basis_combinadic(*args):
 
 def build_fock_basis(basis, method='combinadic'):
     """Realize a compact basis specification with the requested representation."""
-    if isinstance(basis, (FockBasis, FockBinByN)):
+    if isinstance(basis, (FockBasis, FockBinByN, FockBasisDirectSum)):
         return basis
     if not isinstance(basis, FockBasisSpec):
         raise TypeError("basis must be a FockBasisSpec or a realized Fock basis")
@@ -340,12 +457,75 @@ def _restricted_states(spec, mask, minimum, maximum):
             yield state
 
 
-def restrict_fock_basis(basis, orbitals, min_electrons=0, max_electrons=None):
+def _split_occupations(splits, counts, minimum, maximum):
+    """Distribute each parent occupation over its unselected and selected orbitals."""
+    bounds = [(max(0, count - len(outside)), min(count, len(inside)))
+              for (outside, inside), count in zip(splits, counts)]
+    # Bound the total contribution of the undivided groups before expanding a branch.
+    suffix_low = [0] * (len(counts) + 1)
+    suffix_high = suffix_low.copy()
+    for i in reversed(range(len(counts))):
+        suffix_low[i] = suffix_low[i + 1] + bounds[i][0]
+        suffix_high[i] = suffix_high[i + 1] + bounds[i][1]
+    if suffix_low[0] > maximum or suffix_high[0] < minimum:
+        return
+
+    stack = [(0, 0, ())]
+    while stack:
+        i, selected, prefix = stack.pop()
+        if i == len(counts):
+            yield -selected, prefix  # Sort sectors by increasing selected holes.
+            continue
+        lo = max(bounds[i][0], minimum - selected - suffix_high[i + 1])
+        hi = min(bounds[i][1], maximum - selected - suffix_low[i + 1])
+        outside, inside = splits[i]
+        for k in range(lo, hi + 1):
+            child = prefix
+            if outside:
+                child += (counts[i] - k,)
+            if inside:
+                child += (k,)
+            stack.append((i + 1, selected + k, child))
+
+
+def _restricted_combinadic(basis, mask, minimum, maximum):
+    if isinstance(basis, FockBasisDirectSum):
+        groups = basis.groups
+        occupations = (s.noccus for s in basis.sectors)
+    else:
+        groups, counts = [], []
+        offset = 0
+        for width, count in basis.shapes:
+            if not 0 <= count <= width:
+                raise ValueError("shell occupancy must be between zero and the shell size")
+            if width:
+                groups.append(range(offset, offset + width))
+                counts.append(count)
+            offset += width
+        occupations = (counts,)
+
+    splits = []
+    for group in groups:
+        outside, inside = [], []
+        for orbital in group:
+            if mask & (1 << orbital):
+                inside.append(orbital)
+            else:
+                outside.append(orbital)
+        splits.append((outside, inside))
+    refined_groups = [group for pair in splits for group in pair if group]
+    sectors = sorted(sector for counts in occupations
+                     for sector in _split_occupations(splits, counts, minimum, maximum))
+    return FockBasisDirectSum(refined_groups, (counts for _, counts in sectors))
+
+
+def restrict_fock_basis(basis, orbitals, min_electrons=0, max_electrons=None, *,
+                        method='explicit'):
     """Keep states whose occupation of selected spin-orbitals lies in a range.
 
     Parameters
     ----------
-    basis : FockBasisSpec, FockBasis or FockBinByN
+    basis : FockBasisSpec, FockBasis, FockBinByN or FockBasisDirectSum
         Sector specification for direct generation, or a realized basis to filter.
     orbitals : iterable of int
         Zero-based spin-orbital indices. Duplicate indices count only once.
@@ -355,17 +535,27 @@ def restrict_fock_basis(basis, orbitals, min_electrons=0, max_electrons=None):
         Maximum occupation of the selected orbitals. ``None`` (the default)
         means the number of distinct selected orbitals. The bounds must
         satisfy ``0 <= min_electrons <= max_electrons <= len(set(orbitals))``.
+    method : {'explicit', 'combinadic'}, optional
+        The default returns an explicit list-backed basis in input order.
+        Use ``'combinadic'`` on a sector specification, an implicit fixed
+        sector or a previous direct sum to store only fixed sector descriptions.
 
     Returns
     -------
-    FockBasis
-        Explicit basis in the original state order, with the same ``norbs``
-        and ``spec=None``. If no states qualify, the basis is empty.
+    FockBasis or FockBasisDirectSum
+        Both use the input physical orbital numbering. An empty selection of
+        qualifying states gives a basis of dimension zero.
 
     Notes
     -----
-    For a specification, generation skips branches that cannot meet the
-    occupancy bounds. For a realized basis, all input states are scanned.
+    The explicit method prunes infeasible branches of a specification or filters
+    the states of a realized basis. The combinadic method splits each existing
+    orbital group into unselected and selected orbitals. It enumerates feasible
+    group occupations. Blocks are ordered by increasing holes on the selection
+    of this call, then lexicographically by their electron occupations.
+    Use ``encode`` and ``decode`` to translate vector indices between this and
+    other basis orderings. Applying a second restriction refines the retained
+    blocks, including when the two orbital selections overlap.
 
     Examples
     --------
@@ -377,13 +567,24 @@ def restrict_fock_basis(basis, orbitals, min_electrons=0, max_electrons=None):
     >>> len(restricted)
     13560
 
+    Store the same states as three implicit sectors, ordered by ligand holes:
+
+    >>> compact = restrict_fock_basis(basis, range(10, 20), 8, method='combinadic')
+    >>> len(compact), len(compact.sectors)
+    (13560, 3)
+
     Equivalently, allow at most five impurity electrons:
 
     >>> len(restrict_fock_basis(basis, range(10), max_electrons=5))
     13560
     """
-    if not isinstance(basis, (FockBasisSpec, FockBasis, FockBinByN)):
+    if not isinstance(basis, (FockBasisSpec, FockBasis, FockBinByN, FockBasisDirectSum)):
         raise TypeError("basis must be a FockBasisSpec or a realized Fock basis")
+    if method not in ('explicit', 'combinadic'):
+        raise ValueError("restriction method must be 'explicit' or 'combinadic'")
+    if method == 'combinadic' and isinstance(basis, FockBasis):
+        raise TypeError("combinadic restriction requires a sector specification or implicit "
+                        "basis; use method='explicit' to filter a determinant list")
 
     mask = 0
     for orbital in orbitals:
@@ -401,6 +602,8 @@ def restrict_fock_basis(basis, orbitals, min_electrons=0, max_electrons=None):
             "<= number of selected orbitals"
         )
 
+    if method == 'combinadic':
+        return _restricted_combinadic(basis, mask, min_electrons, max_electrons)
     if isinstance(basis, FockBasisSpec):
         return FockBasis(_restricted_states(basis, mask, min_electrons, max_electrons),
                          basis.norbs)
