@@ -14,7 +14,7 @@ import numpy as np
 
 __all__ = [
     'FockBasisSpec', 'FockBasis', 'FockBinByN', 'FockBasisDirectSum',
-    'build_fock_basis', 'get_fock_basis_int', 'get_fock_basis_combinadic',
+    'get_basis', 'build_fock_basis', 'get_fock_basis_int', 'get_fock_basis_combinadic',
     'restrict_fock_basis',
     'fock_bin', 'get_fock_bin_by_N', 'get_fock_half_N',
     'get_fock_full_N', 'get_fock_basis_by_NLz', 'get_fock_basis_by_NSz',
@@ -25,7 +25,7 @@ __all__ = [
 
 @dataclass(frozen=True, slots=True)
 class FockBasisSpec:
-    """Compact description of fixed occupancies in one or more orbital shells."""
+    """Specify one occupation sector by the electron count of each orbital group."""
 
     shapes: tuple[tuple[int, int], ...]
 
@@ -51,7 +51,7 @@ class FockBasisSpec:
 
 class FockBasis:
     """
-    Integer-encoded Fock basis with constant-time state lookup.
+    Explicit Fock basis with integer determinants in the caller's order.
 
     Orbital zero is stored as the least significant bit, as in native Fortran.
     Orbital ``i`` has mask ``1 << i``; occupation lists remain in orbital
@@ -88,7 +88,7 @@ class FockBasis:
 
 @dataclass(slots=True)
 class FockBinByN:
-    """Implicit combinadic basis for a complete fixed-occupancy sector."""
+    """Implicit combinadic basis for one joint occupation pattern across shells."""
 
     shapes: tuple[tuple[int, int], ...]
     spec: FockBasisSpec = field(init=False)
@@ -188,11 +188,13 @@ class _DirectSumJitArgs(NamedTuple):
 class FockBasisDirectSum:
     """Implicit sum of disjoint fixed-occupation sectors on the same orbitals.
 
-    Normally constructed by :func:`restrict_fock_basis`. Each group lists its
-    physical spin-orbital indices in local combinadic order. The groups must
-    partition ``0, ..., norbs - 1``. Each occupation tuple selects one sector.
+    Constructed by :func:`get_basis` or :func:`restrict_fock_basis`. Each group
+    lists its physical spin-orbital indices in local combinadic order. Together
+    they partition ``0, ..., norbs - 1``. Each occupation tuple selects one sector.
     Sectors are concatenated in the supplied order. ``sector_offsets`` includes
-    the end of the last sector. State integers always use physical orbital order.
+    the end of the last sector. The individual sectors use packed group order.
+    For state ``i`` of sector ``k``, ``decode(sector_offsets[k] + i)`` returns the
+    determinant in physical orbital order.
     """
 
     def __init__(self, groups, occupations):
@@ -404,6 +406,59 @@ def build_fock_basis(basis, method='combinadic'):
         args = tuple(value for shape in basis.shapes for value in shape)
         return get_fock_basis_int(*args)
     raise ValueError("basis method must be 'combinadic' or 'explicit'")
+
+
+def get_basis(norbs, nelectrons, *shell_args, orbitals=None, min_electrons=0,
+              max_electrons=None, method='combinadic'):
+    """Build an ordered Fock basis, optionally restricting selected spin-orbitals.
+
+    Parameters
+    ----------
+    norbs, nelectrons : int
+        Number of spin-orbitals and fixed electron count in the first group.
+    *shell_args : int
+        Additional alternating group sizes and electron counts. Groups occupy
+        consecutive physical spin-orbitals in the order supplied.
+    orbitals : iterable of int or None, optional
+        Physical indices to restrict. Indices may cross group boundaries and
+        duplicates count once. Omit this argument for the full specified sector.
+    min_electrons, max_electrons : int, optional
+        Inclusive bounds on the total occupation of ``orbitals``. The defaults
+        are zero and the number of distinct selected orbitals, respectively.
+    method : {'combinadic', 'explicit'}, optional
+        Store only occupation-sector metadata (default), or materialize the
+        retained determinants in the same order. With a selection, the factory
+        builds the allowed occupation sectors directly, in order of increasing
+        holes and then lexicographically by group occupations.
+
+    Returns
+    -------
+    FockBinByN or FockBasisDirectSum or FockBasis
+        A basis supporting ``len``, ``norbs``, ``encode`` and ``decode``.
+
+    Examples
+    --------
+    Keep up to two ligand holes in a 13-electron valence space with a filled core.
+
+    >>> basis = get_basis(20, 13, 6, 6, orbitals=range(10, 20), min_electrons=8)
+    >>> basis.norbs, len(basis)
+    (26, 13560)
+    """
+    spec = FockBasisSpec.from_args(*map(_index, (norbs, nelectrons, *shell_args)))
+    if any(not 0 <= count <= width for width, count in spec.shapes):
+        raise ValueError("shell occupancy must be between zero and the shell size")
+    if orbitals is None:
+        if min_electrons != 0 or max_electrons is not None:
+            raise ValueError("occupation bounds require an orbital selection")
+        return build_fock_basis(spec, method=method)
+
+    if method not in ('combinadic', 'explicit'):
+        raise ValueError("basis method must be 'combinadic' or 'explicit'")
+    compact = restrict_fock_basis(spec, orbitals, min_electrons, max_electrons,
+                                  method='combinadic')
+    if method == 'combinadic':
+        return compact
+    return FockBasis((compact.decode(i) for i in range(len(compact))), compact.norbs)
 
 
 def _restricted_states(spec, mask, minimum, maximum):
@@ -777,26 +832,27 @@ def get_fock_full_N(norb, N):
     return result
 
 
-def get_fock_basis_by_NLz(norb, N, lz_list):
+def get_fock_basis_by_NLz(norb, N, lz_list, *, basis=None):
     """
-    Get decimal digitals to represent Fock states, use good quantum number:
-
-    - orbital angular momentum :math:`L_{z}`
+    Group fixed-particle-number determinants by total orbital projection.
 
     Parameters
     ----------
     norb: int
         Number of orbitals.
     N: int
-        Number of total occupancy.
+        Total number of electrons.
     lz_list: list of int
         Quantum number :math:`l_{z}` for each orbital.
+    basis : FockBasisSpec, FockBinByN, FockBasisDirectSum or FockBasis, optional
+        An ``N``-electron basis, such as one returned by :func:`get_basis`.
+        Omit to enumerate states with :func:`get_fock_full_N`.
 
     Returns
     -------
     res: dict
-        A dictionary containing the decimal digitals, the key is good
-        quantum numbers :math:`L_{z}`, the value is a list of int.
+        Integer determinants for each :math:`L_{z}`, in input basis order.
+        Empty sectors have empty lists.
 
     Examples
     --------
@@ -805,29 +861,30 @@ def get_fock_basis_by_NLz(norb, N, lz_list):
     {-2: [3], -1: [5, 6, 9, 10], 0: [12, 17, 18, 33, 34],
      1: [20, 36, 24, 40], 2: [48]}
     """
-    return get_fock_basis_by_N_abelian(norb, N, lz_list)
+    return get_fock_basis_by_N_abelian(norb, N, lz_list, basis=basis)
 
 
-def get_fock_basis_by_NSz(norb, N, sz_list):
+def get_fock_basis_by_NSz(norb, N, sz_list, *, basis=None):
     """
-    Get decimal digitals to represent Fock states, use good quantum number:
-
-    - spin angular momentum :math:`S_{z}`
+    Group fixed-particle-number determinants by total spin projection.
 
     Parameters
     ----------
     norb: int
         Number of orbitals.
     N: int
-        Number of total occupancy.
+        Total number of electrons.
     sz_list: list of int
         Quantum number :math:`s_{z}` for each orbital.
+    basis : FockBasisSpec, FockBinByN, FockBasisDirectSum or FockBasis, optional
+        An ``N``-electron basis, such as one returned by :func:`get_basis`.
+        Omit to enumerate states with :func:`get_fock_full_N`.
 
     Returns
     -------
     res: dict
-        A dictionary containing the decimal digitals, the key is good quantum
-        numbers :math:`S_{z}`, the value is a list of int.
+        Integer determinants for each :math:`S_{z}`, in input basis order.
+        Empty sectors have empty lists.
 
     Examples
     --------
@@ -836,29 +893,30 @@ def get_fock_basis_by_NSz(norb, N, sz_list):
     {-2: [10, 34, 40], -1: [],
      0: [3, 6, 9, 12, 18, 33, 36, 24, 48], 1: [], 2: [5, 17, 20]}
     """
-    return get_fock_basis_by_N_abelian(norb, N, sz_list)
+    return get_fock_basis_by_N_abelian(norb, N, sz_list, basis=basis)
 
 
-def get_fock_basis_by_NJz(norb, N, jz_list):
+def get_fock_basis_by_NJz(norb, N, jz_list, *, basis=None):
     """
-    Get decimal digitals to represent Fock states, use good quantum number:
-
-    - total angular momentum :math:`J_{z}`
+    Group fixed-particle-number determinants by total angular momentum projection.
 
     Parameters
     ----------
     norb: int
         Number of orbitals.
     N: int
-        Number of total occupancy.
+        Total number of electrons.
     jz_list: list of int
         Quantum number :math:`j_{z}` for each orbital.
+    basis : FockBasisSpec, FockBinByN, FockBasisDirectSum or FockBasis, optional
+        An ``N``-electron basis, such as one returned by :func:`get_basis`.
+        Omit to enumerate states with :func:`get_fock_full_N`.
 
     Returns
     -------
     res: dict
-        A dictionary containing the decimal digitals, the key is good quantum
-        numbers :math:`j_{z}`, the value is a list of int.
+        Integer determinants for each :math:`J_{z}`, in input basis order.
+        Empty sectors have empty lists.
 
     Examples
     --------
@@ -868,66 +926,94 @@ def get_fock_basis_by_NJz(norb, N, jz_list):
      0: [3, 10, 17, 36, 24], 1: [], 2: [18, 33, 40], 3: [],
      4: [34, 48], 5: [], 6: []}
     """
-    return get_fock_basis_by_N_abelian(norb, N, jz_list)
+    return get_fock_basis_by_N_abelian(norb, N, jz_list, basis=basis)
 
 
-def get_fock_basis_by_N_abelian(norb, N, a_list):
+def _projection_states(norb, N, basis):
+    """Yield physical determinant integers in the requested basis order."""
+    if basis is None:
+        yield from get_fock_full_N(norb, N)
+        return
+
+    basis = build_fock_basis(basis)
+    if basis.norbs != norb:
+        raise ValueError("basis.norbs must match norb")
+    for i in range(len(basis)):
+        state = basis.decode(i)
+        if state < 0 or state.bit_length() > norb:
+            raise ValueError("basis contains a state outside the physical orbitals")
+        if state.bit_count() != N:
+            raise ValueError("basis states must have N electrons")
+        yield state
+
+
+def _projection_labels(norb, N, values):
+    """Return physical orbital labels and the legacy range of projection keys."""
+    labels = tuple(map(_index, values))
+    if len(labels) != norb:
+        raise ValueError("provide one projection label per spin-orbital")
+    count = _index(N)
+    return labels, range(min(labels, default=0) * count, max(labels, default=0) * count + 1)
+
+
+def get_fock_basis_by_N_abelian(norb, N, a_list, *, basis=None):
     """
-    Get decimal digitals to represent Fock states, use some Abelian good
-    quantum number.
+    Group fixed-particle-number determinants by an additive integer quantum number.
 
     Parameters
     ----------
     norb: int
         Number of orbitals.
     N: int
-        Number of total occupancy.
+        Total number of electrons.
     a_list: list of int
         Quantum number of the Abelian symmetry for each orbital.
+    basis : FockBasisSpec, FockBinByN, FockBasisDirectSum or FockBasis, optional
+        An ``N``-electron basis, such as one returned by :func:`get_basis`.
+        Omit to enumerate states with :func:`get_fock_full_N`.
 
     Returns
     -------
-    basis: dict
-        A dictionary containing the decimal digitals, the key is good quantum
-        numbers, the value is a list of int.
+    sectors : dict
+        Maps every integer from ``N * min(a_list)`` to ``N * max(a_list)`` to
+        the list of retained determinant integers with that projection, in
+        input basis order. Empty sectors have empty lists.
     """
-    result = get_fock_full_N(norb, N)
-    minimum, maximum = min(a_list) * N, max(a_list) * N
-    basis = {value: [] for value in range(minimum, maximum + 1)}
-    for state in result:
+    labels, projections = _projection_labels(norb, N, a_list)
+    sectors = {value: [] for value in projections}
+    for state in _projection_states(norb, N, basis):
         quantum_number = sum(
-            a_list[index]
+            labels[index]
             for index in range(state.bit_length())
             if state >> index & 1
         )
-        basis[quantum_number].append(state)
-    return basis
+        sectors[quantum_number].append(state)
+    return sectors
 
 
-def get_fock_basis_by_N_LzSz(norb, N, lz_list, sz_list):
+def get_fock_basis_by_N_LzSz(norb, N, lz_list, sz_list, *, basis=None):
     """
-    Get decimal digitals to represent Fock states, use good quantum number:
-
-    - orbital angular momentum :math:`L_{z}`
-    - spin angular momentum :math:`S_{z}`
+    Group fixed-particle-number determinants by their orbital and spin projections.
 
     Parameters
     ----------
     norb: int
         Number of orbitals.
     N: int
-        Number of total occupancy.
+        Total number of electrons.
     lz_list: list of int
         Quantum number :math:`l_{z}` for each orbital.
     sz_list: list of int
         Quantum number :math:`s_{z}` for each orbital.
+    basis : FockBasisSpec, FockBinByN, FockBasisDirectSum or FockBasis, optional
+        An ``N``-electron basis, such as one returned by :func:`get_basis`.
+        Omit to enumerate states with :func:`get_fock_full_N`.
 
     Returns
     -------
-    basis: dict
-        A dictionary containing the decimal digitals, the key is a tuple of
-        good quantum numbers (:math:`l_{z}`, :math:`s_{z}`), and the value is
-        a list of int.
+    sectors : dict
+        Integer determinants for each pair (:math:`L_{z}`, :math:`S_{z}`),
+        in input basis order. Empty sectors have empty lists.
 
     Examples
     --------
@@ -937,23 +1023,18 @@ def get_fock_basis_by_N_LzSz(norb, N, lz_list, sz_list):
     >>> edrixs.get_fock_basis_by_N_LzSz(6, 2, lz, sz)[(0, 0)]
     [12, 18, 33]
     """
-    result = get_fock_full_N(norb, N)
-    min_lz, max_lz = min(lz_list) * N, max(lz_list) * N
-    min_sz, max_sz = min(sz_list) * N, max(sz_list) * N
-    basis = {
-        (lz, sz): []
-        for lz in range(min_lz, max_lz + 1)
-        for sz in range(min_sz, max_sz + 1)
-    }
-    for state in result:
+    lz_list, lz_range = _projection_labels(norb, N, lz_list)
+    sz_list, sz_range = _projection_labels(norb, N, sz_list)
+    sectors = {(lz, sz): [] for lz in lz_range for sz in sz_range}
+    for state in _projection_states(norb, N, basis):
         occupied = [
             index for index in range(state.bit_length())
             if state >> index & 1
         ]
         lz = sum(lz_list[index] for index in occupied)
         sz = sum(sz_list[index] for index in occupied)
-        basis[(lz, sz)].append(state)
-    return basis
+        sectors[(lz, sz)].append(state)
+    return sectors
 
 
 def write_fock_dec_by_N(N, r, fname='fock_i.in'):
