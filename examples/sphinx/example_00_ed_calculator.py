@@ -46,8 +46,9 @@ umat = edrixs.get_umat_slater('p', F0, F2)
 # of a series of 1s and 0s where 1 means occupied and
 # 0 means empty. These are in order up, down, up, down, up, down.
 # For computational efficiency, these are encoded as integers, with orbital
-# zero in the least significant bit. We print occupations in orbital order.
-basis = edrixs.get_fock_basis_int(norb, noccu)
+# zero in the least significant bit. Here we request the explicit list to
+# print every determinant with its occupations in orbital order.
+basis = edrixs.get_basis(norb, noccu, method='explicit')
 print("Integer\tOccupations (orbital 0 first)")
 for state in basis.basis_int:
     occupations = "".join(str((state >> orbital) & 1) for orbital in range(norb))

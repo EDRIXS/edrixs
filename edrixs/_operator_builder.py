@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .fock_basis import FockBasis, FockBinByN
+from .fock_basis import FockBasis, FockBasisDirectSum, FockBinByN
 
 
 _NUMBA_KERNELS = None
@@ -168,15 +168,14 @@ def _prepare_entries_kernel(
 
     build_combinadic, build_explicit = _get_numba_kernels()
 
-    if isinstance(lb, FockBinByN) and isinstance(rb, FockBinByN):
+    implicit_types = (FockBinByN, FockBasisDirectSum)
+    if isinstance(lb, implicit_types) and isinstance(rb, implicit_types):
         rb_meta = rb.jit_args()
-        lb_meta = lb.jit_args()
+        lb_meta = rb_meta if lb is rb else lb.jit_args()
 
         def build_range(cstart, cend):
             return build_combinadic(
-                rb_meta[0], rb_meta[1], rb_meta[2], rb_meta[3], rb_meta[4],
-                lb_meta[0], lb_meta[1], lb_meta[2], lb_meta[3], lb_meta[4],
-                e_terms, e_vals, u_terms, u_vals, cstart, cend,
+                rb_meta, lb_meta, e_terms, e_vals, u_terms, u_vals, cstart, cend,
             )
 
         return build_range

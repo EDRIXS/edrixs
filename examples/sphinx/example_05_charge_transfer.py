@@ -13,7 +13,6 @@ calculate it, as we will do here.
 import numpy as np
 import matplotlib.pyplot as plt
 import edrixs
-from edrixs import FockBasisSpec
 
 ################################################################################
 # Determine eigenvectors and occupations
@@ -75,10 +74,9 @@ print(f"Energy to lowest energy ligand state is {E_to_ligand:.3f} eV")
 # When working on a problem with a large basis, one can take advantage of the
 # lack of hybridization and separately diagonalize the impurity-plus-core and
 # bath states. Keeping the filled core with the impurity retains its energy
-# and any initial core interactions. Each block Hamiltonian is built from the
-# relevant sub-blocks of :code:`emat_i` and :code:`umat_i` together with a
-# :class:`~edrixs.fock_basis.FockBasisSpec` fixing that block's occupancy. The
-# blocks are small, so we use the dense backend.
+# and any initial core interactions. For each block, :func:`~edrixs.fock_basis.get_basis`
+# fixes the occupations. We use the corresponding sub-blocks of :code:`emat_i`
+# and :code:`umat_i` to build its Hamiltonian with the dense backend.
 
 core_start = (nbath + 1) * norb_d
 norb_c = emat_i.shape[0] - core_start
@@ -89,11 +87,11 @@ L_block = slice(norb_d, 2 * norb_d)
 
 energies = []
 for n_ligand_holes in [0, 1]:
-    basis_d = FockBasisSpec.from_args(norb_d, nd + n_ligand_holes, norb_c, norb_c)
+    basis_d = edrixs.get_basis(norb_d, nd + n_ligand_holes, norb_c, norb_c)
     Hd = edrixs.build_op(emat_d, umat_d, basis_d, backend='dense')
     e_d = edrixs.ed(Hd, shift=shift, num_evals=1)[0][0]
 
-    basis_L = FockBasisSpec.from_args(norb_d, norb_d - n_ligand_holes)
+    basis_L = edrixs.get_basis(norb_d, norb_d - n_ligand_holes)
     HL = edrixs.build_op(emat_i[L_block, L_block], None, basis_L, backend='dense')
     e_L = edrixs.ed(HL, num_evals=1)[0][0]
 
