@@ -258,7 +258,7 @@ def diagonalize(ten_dq, umat):
     e = edrixs.ed(H, num_evals=len(basis))[0]
     return e - e.min()
 
-basis = edrixs.get_fock_basis_int(10, 2)
+basis = edrixs.get_basis(10, 2)
 umat_no_multiorbital = np.copy(umat)
 for val in [np.sqrt(3)*B/2, np.sqrt(3)*B, 3*B/2]:
     umat_no_multiorbital[(np.abs(umat)- val) < 1e-6] = 0

@@ -118,6 +118,8 @@ Helper functions that return matrices or tensors -- ``get_umat_slater``,
    Use ``T = edrixs.tmat_c2r('d', ispin=True)`` to transform from complex to
    real harmonics, or ``edrixs.tmat_r2c`` for the reverse transformation.
 
+.. _fock-basis-conventions:
+
 Fock basis
 ==========
 
@@ -136,35 +138,36 @@ The EDRIXS convention is to list the valence orbitals before the core orbitals.
 The initial basis includes a filled core, and the intermediate basis includes
 one core hole.
 
-:class:`~edrixs.fock_basis.FockBasisSpec` describes the allowed configurations
-without listing them. Supply ``(norb, nocc)`` pairs to ``from_args``, one per
-group with a fixed electron count. ``norb`` counts spin-orbitals, and ``nocc``
-counts electrons. For ionic Ni :math:`3d^8` with a :math:`2p` core::
+Use :func:`edrixs.get_basis <edrixs.fock_basis.get_basis>` to construct a
+Fock basis. Supply one ``(norb, nocc)`` pair per group with a fixed electron
+count. ``norb`` counts spin-orbitals and ``nocc`` counts electrons.
+For ionic Ni :math:`3d^8` with a :math:`2p` core::
 
-    basis_i = edrixs.FockBasisSpec.from_args(10, 8, 6, 6)  # 3d^8 2p^6
-    basis_n = edrixs.FockBasisSpec.from_args(10, 9, 6, 5)  # 3d^9 2p^5
+    basis_i = edrixs.get_basis(10, 8, 6, 6)  # 3d^8 2p^6
+    basis_n = edrixs.get_basis(10, 9, 6, 5)  # 3d^9 2p^5
 
-There is one pair per fixed-occupancy group, which need not be a physical
-shell. ``model_2v1c`` combines both valence shells into one group so electrons
-can move between them; it uses two pairs (combined valence, core), rather than
-three independently fixed shell occupations. Anderson impurity models likewise
-group impurity and bath orbitals together.
+A group can span several physical shells. ``model_2v1c`` combines both
+valence shells into one group so electrons can move between them. The core
+forms a second group. Anderson impurity models likewise group impurity and
+bath orbitals together.
 
-You can pass a :class:`~edrixs.fock_basis.FockBasisSpec` directly to
-:func:`~edrixs.solvers.build_op`. With the default
-``basis_method='combinadic'``, the basis computes the mapping between state
-integers and matrix indices on demand, without storing a list of all states.
+Pass the returned basis directly to :func:`~edrixs.solvers.build_op`.
+By default, ``get_basis`` uses ``method='combinadic'`` and computes the
+mapping between determinants and matrix indices on demand. Pass
+``method='explicit'`` to store the determinants in the same order. With
+either method, ``basis.decode(i)`` returns the integer determinant at index
+``i`` and ``basis.encode(state)`` returns its index.
 
 In some calculations, the Fock space contains many high-energy configurations
 whose contribution to the quantities of interest is negligible. Excluding
 these configurations can reduce the computational cost; check convergence
 as the restriction is relaxed to establish the accuracy of this approximation.
 
-Use :func:`~edrixs.fock_basis.get_basis` to construct an ordered basis from
-one or more fixed-occupation groups. For example, consider 13 electrons in
-ten impurity spin-orbitals (indices 0--9) and ten ligand spin-orbitals
-(indices 10--19). Keeping at most two ligand holes requires at least eight
-ligand electrons::
+To limit the occupation of selected spin-orbitals, pass ``orbitals`` to
+``get_basis`` with either or both of the inclusive bounds ``min_electrons``
+and ``max_electrons``. Consider 13 electrons in ten impurity spin-orbitals
+(indices 0--9) and ten ligand spin-orbitals (indices 10--19). Keeping at
+most two ligand holes requires at least eight ligand electrons::
 
     restricted = edrixs.get_basis(
         20, 13, orbitals=range(10, 20), min_electrons=8
@@ -174,14 +177,14 @@ ligand electrons::
 The impurity and ligand are orbital groups. Each allowed pair of electron
 counts defines an occupation sector. The three sectors have (impurity, ligand)
 occupations (3, 10), (4, 9), and (5, 8). The basis is their direct sum, in
-that order. The default ``method='combinadic'`` stores the sector descriptions
-and computes determinant indices on demand. With ``method='explicit'``,
-``get_basis`` stores the retained determinants in exactly the same order.
+that order. Combinadic construction enumerates just the allowed occupation
+sectors. Explicit construction stores the retained determinants in the same
+sector order.
 Since the total electron count is fixed, ``orbitals=range(10), max_electrons=5``
 selects the same set of determinants by bounding the impurity occupation.
 To impose another occupation bound on an existing basis, use
 :func:`~edrixs.fock_basis.restrict_fock_basis`. Its explicit mode preserves
-the order of its input. Both constructors use physical orbital indices.
+the order of its input. Orbital selections use physical spin-orbital indices.
 
 To group the retained states by spin projection, supply one integer label
 per physical spin-orbital. For alternating up and down spins, use twice

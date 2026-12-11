@@ -11,6 +11,12 @@ font = {'weight': 'medium',
 plt.rc('font', **font)
 
 
+def occupation_vectors(basis):
+    """Expand determinants into the orbital occupations used by two_fermion and four_fermion."""
+    states = (basis.decode(i) for i in range(len(basis)))
+    return [[(state >> orbital) & 1 for orbital in range(basis.norbs)] for state in states]
+
+
 def ed():
     # 1-10: Ni-3d valence orbitals, 11-16: Ni-2p core orbitals
     # Single particle basis: complex shperical Harmonics
@@ -55,9 +61,9 @@ def ed():
     emat_n[0:ndorb:2, 0:ndorb:2] += tmp
     emat_n[1:ndorb:2, 1:ndorb:2] += tmp
 
-    # Build Fock basis in its binary form
-    basis_i = edrixs.get_fock_bin_by_N(ndorb, 8, nporb, nporb)
-    basis_n = edrixs.get_fock_bin_by_N(ndorb, 9, nporb, nporb - 1)
+    # The initial state has a filled core and the intermediate state has one core hole.
+    basis_i = occupation_vectors(edrixs.get_basis(ndorb, 8, nporb, nporb))
+    basis_n = occupation_vectors(edrixs.get_basis(ndorb, 9, nporb, nporb - 1))
     ncfg_i, ncfg_n = len(basis_i), len(basis_n)
 
     # Build many-body Hamiltonian in Fock basis
