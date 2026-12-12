@@ -5,6 +5,13 @@ import scipy
 import numpy as np
 import edrixs
 
+
+def occupation_vectors(basis):
+    """Expand determinants into the orbital occupations used by two_fermion and four_fermion."""
+    states = (basis.decode(i) for i in range(len(basis)))
+    return [[(state >> orbital) & 1 for orbital in range(basis.norbs)] for state in states]
+
+
 if __name__ == "__main__":
     norbs = 24
 
@@ -119,12 +126,12 @@ if __name__ == "__main__":
     for i in range(6, 12):
         emat_n[1, i, i] -= core_v
 
-    basis_i = edrixs.get_fock_bin_by_N(12, 9, 12, 12)
-    basis_n = []
-    tmp = edrixs.get_fock_bin_by_N(12, 10, 6, 5, 6, 6)
-    basis_n.append(tmp)
-    tmp = edrixs.get_fock_bin_by_N(12, 10, 6, 6, 6, 5)
-    basis_n.append(tmp)
+    basis_i = occupation_vectors(edrixs.get_basis(12, 9, 12, 12))
+    # Intermediate spaces with a core hole on the first or second Ir site.
+    basis_n = [
+        occupation_vectors(edrixs.get_basis(12, 10, 6, 5, 6, 6)),
+        occupation_vectors(edrixs.get_basis(12, 10, 6, 6, 6, 5)),
+    ]
     ncfgs_i, ncfgs_n = len(basis_i), len(basis_n[0])
 
     hmat_i = np.zeros((ncfgs_i, ncfgs_i), dtype=np.complex128)

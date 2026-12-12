@@ -78,18 +78,16 @@ def diagonalize(U, JH, t, eL, n=1):
     emat += 1e-6*spin_mom[2]
 
     # Diagonalize. This problem is small, so we use the dense backend.
-    basis = edrixs.get_fock_basis_int(norb, noccu)
+    basis = edrixs.get_basis(norb, noccu)
     H = edrixs.build_op(emat, umat, basis, backend='dense')
     e, v = edrixs.ed(H, num_evals=len(basis))
     e -= e[0]  # Define ground state as zero energy
 
-    # Operator for holes on Ni. The binary occupation vectors are in the same
-    # order as ``basis``.
-    fock_vectors = np.array(edrixs.get_fock_bin_by_N(norb, noccu))
-    num_d_electrons = fock_vectors[:, :4].sum(1)
-    d0 = np.sum(np.abs(v[num_d_electrons == 0, :])**2, axis=0)
-    d1 = np.sum(np.abs(v[num_d_electrons == 1, :])**2, axis=0)
-    d2 = np.sum(np.abs(v[num_d_electrons == 2, :])**2, axis=0)
+    # In hole notation the lowest four bits count the occupied Ni spin-orbitals.
+    num_d_holes = np.array([(basis.decode(i) & 0b1111).bit_count() for i in range(len(basis))])
+    d0 = np.sum(np.abs(v[num_d_holes == 0, :])**2, axis=0)
+    d1 = np.sum(np.abs(v[num_d_holes == 1, :])**2, axis=0)
+    d2 = np.sum(np.abs(v[num_d_holes == 2, :])**2, axis=0)
 
     # S^2 and Sz operators
     opS = [edrixs.build_op(component, None, basis, backend='dense')()
