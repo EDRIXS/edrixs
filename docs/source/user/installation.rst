@@ -45,8 +45,8 @@ and activate the build environment::
     mamba create --name edrixs_env -c conda-forge --strict-channel-priority \
         python=3.14 "numpy>=2" scipy sympy matplotlib mpi4py \
         "arpack=*=mpi_openmpi*" openmpi gfortran \
-        "petsc=*=complex_*" petsc4py \
-        "slepc=*=complex_*" slepc4py \
+        "petsc>=3.24=complex_*" "petsc4py>=3.24" \
+        "slepc>=3.24=complex_*" "slepc4py>=3.24" \
         "libblas=*=*openblas" cmake ninja numba pip setuptools wheel \
         sphinx ipython numpydoc pillow sphinx-copybutton sphinx-gallery \
         sphinx_rtd_theme pytest ipykernel
@@ -92,10 +92,10 @@ requirements. The supported versions and required components are:
      ``mpif90`` and ``mpicc`` wrappers are used in the recommended environment
    * mpi4py 4 or newer, built with the same MPI implementation used to build
      edrixs
-   * PETSc and SLEPc built for double-precision complex scalars
-     (``complex128``), together with petsc4py and slepc4py. The
-     ``*=complex_*`` package specifications select these complex conda-forge
-     builds.
+   * PETSc and SLEPc 3.24 or newer, built for double-precision complex
+     scalars (``complex128``), together with petsc4py and slepc4py 3.24 or
+     newer. The ``=complex_*`` build strings in the package specifications
+     select these complex conda-forge builds.
    * BLAS and LAPACK; OpenBLAS 0.3 is used in the recommended environment
    * `ARPACK-NG <https://github.com/opencollab/arpack-ng/>`_ 3.9 or newer,
      built with MPI support
