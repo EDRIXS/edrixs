@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Exact diagonalization &mdash; EDRIXS 0.4.0 documentation</title>
+  <title>Exact diagonalization &mdash; EDRIXS 0.5.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
@@ -20,7 +20,7 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=6c02275b"></script>
+      <script src="../_static/documentation_options.js?v=1dd76d02"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -34,7 +34,7 @@
     <link rel="next" title="Crystal fields" href="example_01_crystal_field.html" />
     <link rel="prev" title="Pedagogical examples" href="index.html" />
    
-  <meta name="edrixs-doc-version" content="0.4.0">
+  <meta name="edrixs-doc-version" content="0.5.0">
   <meta name="edrixs-doc-site-root" content="/edrixs/">
 
 </head>
@@ -161,8 +161,9 @@ The Fock basis is the simplest legitimate form for the basis and it consists
 of a series of 1s and 0s where 1 means occupied and
 0 means empty. These are in order up, down, up, down, up, down.
 For computational efficiency, these are encoded as integers, with orbital
-zero in the least significant bit. We print occupations in orbital order.</p>
-<div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-edrixs sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../reference/fock_basis.html#edrixs.fock_basis.FockBasis" title="edrixs.FockBasis"><span class="n">basis</span></a> <span class="o">=</span> <span class="n">edrixs</span><span class="o">.</span><span class="n">get_fock_basis_int</span><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">norb</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">noccu</span></a><span class="p">)</span><span class="w">
+zero in the least significant bit. Here we request the explicit list to
+print every determinant with its occupations in orbital order.</p>
+<div class="highlight-Python notranslate"><div class="highlight"><pre><a class="sphx-glr-backref-module-edrixs sphx-glr-backref-type-py-class sphx-glr-backref-instance reference internal" href="../reference/fock_basis.html#edrixs.fock_basis.FockBasis" title="edrixs.FockBasis"><span class="n">basis</span></a> <span class="o">=</span> <span class="n">edrixs</span><span class="o">.</span><span class="n">get_basis</span><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">norb</span></a><span class="p">,</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">noccu</span></a><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'</span><span class="s1">explicit</span><span class="s1">'</span><span class="p">)</span><span class="w">
 </span><span class="nb">print</span><span class="p">(</span><span class="s2">&quot;</span><span class="s2">Integer</span><span class="se">\t</span><span class="s2">Occupations (orbital 0 first)</span><span class="s2">&quot;</span><span class="p">)</span><span class="w">
 </span><span class="k">for</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">state</span></a> <span class="ow">in</span> <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#list" title="list"><span class="n">basis</span><span class="o">.</span><span class="n">basis_int</span></a><span class="p">:</span><span class="w">
 </span>    <a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="str"><span class="n">occupations</span></a> <span class="o">=</span> <span class="s2">&quot;</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">state</span></a> <span class="o">&gt;&gt;</span> <span class="n">orbital</span><span class="p">)</span> <span class="o">&amp;</span> <span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">orbital</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><a class="sphx-glr-backref-module-builtins sphx-glr-backref-type-py-class sphx-glr-backref-instance reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="int"><span class="n">norb</span></a><span class="p">)</span><span class="p">)</span><span class="w">
@@ -413,7 +414,7 @@ still track the states.</p>
 three states from <span class="math notranslate nohighlight">\(J=|L-S|, |L-S|+1, ..., |L+S|\)</span>. Since the shell is
 less than half full, Hund’s third rule dictates that the smaller <span class="math notranslate nohighlight">\(J\)</span>
 states have the lower energies.</p>
-<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.937 seconds)</p>
+<p class="sphx-glr-timing"><strong>Total running time of the script:</strong> (0 minutes 0.759 seconds)</p>
 <div class="sphx-glr-footer sphx-glr-footer-example docutils container" id="sphx-glr-download-auto-examples-example-00-ed-calculator-py">
 <div class="sphx-glr-download sphx-glr-download-jupyter docutils container">
 <p><a class="reference download internal" download="" href="../_downloads/9533e398daf1eb62ff3e3e097776acb7/example_00_ed_calculator.ipynb"><code class="xref download docutils literal notranslate"><span class="pre">Download</span> <span class="pre">Jupyter</span> <span class="pre">notebook:</span> <span class="pre">example_00_ed_calculator.ipynb</span></code></a></p>

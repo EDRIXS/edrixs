@@ -83,7 +83,7 @@ Within this function, we also create operators to count the number of
 :math:`S^2` and :math:`S_z`. For the latter to make sense, we also include a
 small effective spin interaction along :math:`z`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 54-104
+.. GENERATED FROM PYTHON SOURCE LINES 54-102
 
 .. code-block:: Python
 
@@ -114,18 +114,16 @@ small effective spin interaction along :math:`z`.
         emat += 1e-6*spin_mom[2]
 
         # Diagonalize. This problem is small, so we use the dense backend.
-        basis = edrixs.get_fock_basis_int(norb, noccu)
+        basis = edrixs.get_basis(norb, noccu)
         H = edrixs.build_op(emat, umat, basis, backend='dense')
         e, v = edrixs.ed(H, num_evals=len(basis))
         e -= e[0]  # Define ground state as zero energy
 
-        # Operator for holes on Ni. The binary occupation vectors are in the same
-        # order as ``basis``.
-        fock_vectors = np.array(edrixs.get_fock_bin_by_N(norb, noccu))
-        num_d_electrons = fock_vectors[:, :4].sum(1)
-        d0 = np.sum(np.abs(v[num_d_electrons == 0, :])**2, axis=0)
-        d1 = np.sum(np.abs(v[num_d_electrons == 1, :])**2, axis=0)
-        d2 = np.sum(np.abs(v[num_d_electrons == 2, :])**2, axis=0)
+        # In hole notation the lowest four bits count the occupied Ni spin-orbitals.
+        num_d_holes = np.array([(basis.decode(i) & 0b1111).bit_count() for i in range(len(basis))])
+        d0 = np.sum(np.abs(v[num_d_holes == 0, :])**2, axis=0)
+        d1 = np.sum(np.abs(v[num_d_holes == 1, :])**2, axis=0)
+        d2 = np.sum(np.abs(v[num_d_holes == 2, :])**2, axis=0)
 
         # S^2 and Sz operators
         opS = [edrixs.build_op(component, None, basis, backend='dense')()
@@ -144,7 +142,7 @@ small effective spin interaction along :math:`z`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 105-111
+.. GENERATED FROM PYTHON SOURCE LINES 103-109
 
 The atomic limit
 ------------------------------------------------------------------------------
@@ -153,7 +151,7 @@ where all holes are on nickel. In this case, there are six ways to distribute
 two holes on the four Ni spin-orbitals. Let's examine the expectation values
 of the :math:`S^2` and :math:`S_z` operators.
 
-.. GENERATED FROM PYTHON SOURCE LINES 111-126
+.. GENERATED FROM PYTHON SOURCE LINES 109-124
 
 .. code-block:: Python
 
@@ -195,14 +193,14 @@ of the :math:`S^2` and :math:`S_z` operators.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 127-131
+.. GENERATED FROM PYTHON SOURCE LINES 125-129
 
 The ground state is a high-spin triplet. The fourth and fifth
 states (the first excited state) are low-spin singlet excitons at
 :math:`2 J_H`. These have one hole on each orbital in the antisymmetric
 combination of :math:`|\uparrow\downarrow>-|\downarrow\uparrow>`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 133-139
+.. GENERATED FROM PYTHON SOURCE LINES 131-137
 
 Where are the holes for large hopping
 ------------------------------------------------------------------------------
@@ -211,7 +209,7 @@ and charge-transfer physics, which will obviously depend strongly on whether
 the holes are on Ni or the ligand. Let's see what happens as :math:`e_L` is
 reduced while observing the location of the ground state and exciton holes.
 
-.. GENERATED FROM PYTHON SOURCE LINES 139-163
+.. GENERATED FROM PYTHON SOURCE LINES 137-161
 
 .. code-block:: Python
 
@@ -251,7 +249,7 @@ reduced while observing the location of the ground state and exciton holes.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 164-169
+.. GENERATED FROM PYTHON SOURCE LINES 162-167
 
 For large :math:`e_L`, we see that both holes are on nickel as expected. In
 the opposite limit of :math:`|e_L| \ll t` and :math:`U \ll t` the holes are
@@ -259,7 +257,7 @@ shared in the ratio 0.25:0.5:0.25 as there are two ways to have one hole on
 Ni. Since :math:`t` is large, the location of the holes is essentially the
 same for the ground state and the exciton.
 
-.. GENERATED FROM PYTHON SOURCE LINES 172-177
+.. GENERATED FROM PYTHON SOURCE LINES 170-175
 
 Connection between atomic and charge transfer limits
 ------------------------------------------------------------------------------
@@ -267,7 +265,7 @@ We now examine the quantum numbers during cross over between the two limits
 with :math:`e_L`. Let's first look at the how :math:`<S^2>` changes for the
 ground state and exciton and then examine how the exciton energy changes.
 
-.. GENERATED FROM PYTHON SOURCE LINES 177-214
+.. GENERATED FROM PYTHON SOURCE LINES 175-212
 
 .. code-block:: Python
 
@@ -320,7 +318,7 @@ ground state and exciton and then examine how the exciton energy changes.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 215-227
+.. GENERATED FROM PYTHON SOURCE LINES 213-225
 
 In the left panel, we see that the two limits are adiabatically connected
 as they preserve the same quantum numbers. This is because there is always
@@ -335,7 +333,7 @@ electronic configuration, whenever :math:`t` is appreciable a strong mixing
 with the :math:`d^8` component is always present, and this dominates the
 energy of the exciton.
 
-.. GENERATED FROM PYTHON SOURCE LINES 229-235
+.. GENERATED FROM PYTHON SOURCE LINES 227-233
 
 Charge transfer excitons
 ------------------------------------------------------------------------------
@@ -344,7 +342,7 @@ Coulomb interactions. This, however, tends to produce
 ground state and exciton configurations that correspond to those of distinct
 atomic models. Let's look at the :math:`e_L` dependence in this case.
 
-.. GENERATED FROM PYTHON SOURCE LINES 235-263
+.. GENERATED FROM PYTHON SOURCE LINES 233-261
 
 .. code-block:: Python
 
@@ -388,14 +386,14 @@ atomic models. Let's look at the :math:`e_L` dependence in this case.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 264-268
+.. GENERATED FROM PYTHON SOURCE LINES 262-266
 
 Around :math:`e_L = 7` the plot shows that the exciton is primarily a
 :math:`d^2 \rightarrow d^1` transition or a
 :math:`d^8 \rightarrow d^{9}\underline{L}` transition in electron language.
 Let's examine the energy and quantum numbers.
 
-.. GENERATED FROM PYTHON SOURCE LINES 268-279
+.. GENERATED FROM PYTHON SOURCE LINES 266-277
 
 .. code-block:: Python
 
@@ -433,12 +431,12 @@ Let's examine the energy and quantum numbers.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 280-282
+.. GENERATED FROM PYTHON SOURCE LINES 278-280
 
 We once again see the same quantum numbers, despite the differences in mixing
 in the ground state and exciton.
 
-.. GENERATED FROM PYTHON SOURCE LINES 285-288
+.. GENERATED FROM PYTHON SOURCE LINES 283-286
 
 .. rubric:: Footnotes
 
@@ -447,7 +445,7 @@ in the ground state and exciton.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.847 seconds)
+   **Total running time of the script:** (0 minutes 0.534 seconds)
 
 
 .. _sphx_glr_download_auto_examples_example_08_Hunds_interactions.py:

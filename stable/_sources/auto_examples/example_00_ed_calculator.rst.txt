@@ -92,7 +92,7 @@ EDRIXS can construct the matrix via
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 40-50
+.. GENERATED FROM PYTHON SOURCE LINES 40-51
 
 Create basis
 ------------------------------------------------------------------------------
@@ -103,13 +103,14 @@ The Fock basis is the simplest legitimate form for the basis and it consists
 of a series of 1s and 0s where 1 means occupied and
 0 means empty. These are in order up, down, up, down, up, down.
 For computational efficiency, these are encoded as integers, with orbital
-zero in the least significant bit. We print occupations in orbital order.
+zero in the least significant bit. Here we request the explicit list to
+print every determinant with its occupations in orbital order.
 
-.. GENERATED FROM PYTHON SOURCE LINES 50-55
+.. GENERATED FROM PYTHON SOURCE LINES 51-56
 
 .. code-block:: Python
 
-    basis = edrixs.get_fock_basis_int(norb, noccu)
+    basis = edrixs.get_basis(norb, noccu, method='explicit')
     print("Integer\tOccupations (orbital 0 first)")
     for state in basis.basis_int:
         occupations = "".join(str((state >> orbital) & 1) for orbital in range(norb))
@@ -142,13 +143,13 @@ zero in the least significant bit. We print occupations in orbital order.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 56-59
+.. GENERATED FROM PYTHON SOURCE LINES 57-60
 
 We expect the number of these states to be given by the mathematical
 combination of two electrons distributed among six states (three spin-orbitals
 with two spins per orbital).
 
-.. GENERATED FROM PYTHON SOURCE LINES 59-62
+.. GENERATED FROM PYTHON SOURCE LINES 60-63
 
 .. code-block:: Python
 
@@ -168,12 +169,12 @@ with two spins per orbital).
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 63-65
+.. GENERATED FROM PYTHON SOURCE LINES 64-66
 
 Note that in more complicated problems with both valence and core
 electrons, the edrixs convention is to list the valence electrons first.
 
-.. GENERATED FROM PYTHON SOURCE LINES 67-89
+.. GENERATED FROM PYTHON SOURCE LINES 68-90
 
 Transform interactions into Fock basis
 ------------------------------------------------------------------------------
@@ -198,7 +199,7 @@ For now we just build the :code:`umat` piece. :code:`backend='dense'`
 selects full matrices including the zeros. :code:`build_op` returns
 a callable; ed calls it to construct the matrix when needed.
 
-.. GENERATED FROM PYTHON SOURCE LINES 89-92
+.. GENERATED FROM PYTHON SOURCE LINES 90-93
 
 .. code-block:: Python
 
@@ -212,7 +213,7 @@ a callable; ed calls it to construct the matrix when needed.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 93-98
+.. GENERATED FROM PYTHON SOURCE LINES 94-99
 
 Diagonalize the matrix
 ------------------------------------------------------------------------------
@@ -220,7 +221,7 @@ Diagonalization returns eigenvalues
 :code:`e` and eigenvectors :code:`v` where eigenvalue :code:`e[i]` corresponds
 to eigenvector :code:`v[:,i]`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 98-103
+.. GENERATED FROM PYTHON SOURCE LINES 99-104
 
 .. code-block:: Python
 
@@ -242,7 +243,7 @@ to eigenvector :code:`v[:,i]`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 104-111
+.. GENERATED FROM PYTHON SOURCE LINES 105-112
 
 Computing expectation values
 ------------------------------------------------------------------------------
@@ -252,7 +253,7 @@ and total :math:`\mathbf{J}` angular momentum. We first load the relevant
 matrices for these quantities for a `p` atomic shell.  We need to specify
 that we would like to include spin when loading the orbital operator.
 
-.. GENERATED FROM PYTHON SOURCE LINES 111-115
+.. GENERATED FROM PYTHON SOURCE LINES 112-116
 
 .. code-block:: Python
 
@@ -267,14 +268,14 @@ that we would like to include spin when loading the orbital operator.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 116-120
+.. GENERATED FROM PYTHON SOURCE LINES 117-121
 
 We again transform these matrices to our Fock basis to build the operators.
 Each is a one-body operator, so it is passed as the :code:`emat` argument with
 :code:`umat=None`. They have three Cartesian components, which we build one at
 a time.
 
-.. GENERATED FROM PYTHON SOURCE LINES 120-123
+.. GENERATED FROM PYTHON SOURCE LINES 121-124
 
 .. code-block:: Python
 
@@ -288,7 +289,7 @@ a time.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 124-133
+.. GENERATED FROM PYTHON SOURCE LINES 125-134
 
 Recall that quantum mechanics forbids us from knowing all three Cartesian
 components of angular momentum at once, so we want to compute the squares of
@@ -300,7 +301,7 @@ these operators i.e.
        \mathbf{J}^2 = J^2_x + J^2_y + J^2_z
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 133-137
+.. GENERATED FROM PYTHON SOURCE LINES 134-138
 
 .. code-block:: Python
 
@@ -315,14 +316,14 @@ these operators i.e.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 138-142
+.. GENERATED FROM PYTHON SOURCE LINES 139-143
 
 Remember that the eigenvalues of :math:`\mathbf{S}^2` are in the form
 :math:`S(S+1)` etc. and that they can be obtained by calculating the
 expectation value :math:`\langle v|O|v\rangle` of each operator in each of
 our eigenvectors with :func:`~edrixs.solvers.expectation`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 142-145
+.. GENERATED FROM PYTHON SOURCE LINES 143-146
 
 .. code-block:: Python
 
@@ -336,12 +337,12 @@ our eigenvectors with :func:`~edrixs.solvers.expectation`.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 146-148
+.. GENERATED FROM PYTHON SOURCE LINES 147-149
 
 We can determine the degeneracy of the eigenvalues numerically and print out
 the values as follows
 
-.. GENERATED FROM PYTHON SOURCE LINES 148-156
+.. GENERATED FROM PYTHON SOURCE LINES 149-157
 
 .. code-block:: Python
 
@@ -381,7 +382,7 @@ the values as follows
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 157-166
+.. GENERATED FROM PYTHON SOURCE LINES 158-167
 
 We see :math:`S=0` and :math:`S=1` states coming from the
 two combinations of the spin 1/2 particles. :math:`L` can take values of
@@ -393,13 +394,13 @@ Since these particles are fermions, the
 overall state must be antisymmetric, which dictates the allowed combinations
 of :math:`S` and :math:`L`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 168-171
+.. GENERATED FROM PYTHON SOURCE LINES 169-172
 
 Energy level diagram
 ------------------------------------------------------------------------------
 Let us show our findings graphically
 
-.. GENERATED FROM PYTHON SOURCE LINES 171-191
+.. GENERATED FROM PYTHON SOURCE LINES 172-192
 
 .. code-block:: Python
 
@@ -435,14 +436,14 @@ Let us show our findings graphically
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 192-196
+.. GENERATED FROM PYTHON SOURCE LINES 193-197
 
 We see Hund's rules in action! Rule 1 says that the highest spin :math:`S=1`
 state has the lowest energy. Of the two :math:`S=0` states, the one with the
 larger orbital angular momentum (here :math:`L=2`) is lower in energy,
 following rule 2.
 
-.. GENERATED FROM PYTHON SOURCE LINES 198-205
+.. GENERATED FROM PYTHON SOURCE LINES 199-206
 
 Spin orbit coupling
 ------------------------------------------------------------------------------
@@ -452,7 +453,7 @@ and add to the prior Hamiltonian. To make things easy, let us make the SOC
 small so that the LS coupling approximation is valid and we can
 still track the states.
 
-.. GENERATED FROM PYTHON SOURCE LINES 205-208
+.. GENERATED FROM PYTHON SOURCE LINES 206-209
 
 .. code-block:: Python
 
@@ -466,11 +467,11 @@ still track the states.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 209-210
+.. GENERATED FROM PYTHON SOURCE LINES 210-211
 
 Then, we redo the diagonalization and print the results.
 
-.. GENERATED FROM PYTHON SOURCE LINES 210-224
+.. GENERATED FROM PYTHON SOURCE LINES 211-225
 
 .. code-block:: Python
 
@@ -518,11 +519,11 @@ Then, we redo the diagonalization and print the results.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 225-226
+.. GENERATED FROM PYTHON SOURCE LINES 226-227
 
 and we make an equivalent energy level diagram.
 
-.. GENERATED FROM PYTHON SOURCE LINES 226-246
+.. GENERATED FROM PYTHON SOURCE LINES 227-247
 
 .. code-block:: Python
 
@@ -558,7 +559,7 @@ and we make an equivalent energy level diagram.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 247-251
+.. GENERATED FROM PYTHON SOURCE LINES 248-252
 
 It is clear that we have split the :math:`S=1` state, which branches into
 three states from :math:`J=|L-S|, |L-S|+1, ..., |L+S|`. Since the shell is
@@ -568,7 +569,7 @@ states have the lower energies.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.937 seconds)
+   **Total running time of the script:** (0 minutes 0.759 seconds)
 
 
 .. _sphx_glr_download_auto_examples_example_00_ed_calculator.py:

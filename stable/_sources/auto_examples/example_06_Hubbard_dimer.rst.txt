@@ -64,7 +64,7 @@ two electron occupation and build the Fock basis.
     case = 's'
     norb = 4
     noccu = 2
-    basis = edrixs.get_fock_basis_int(norb, noccu)
+    basis = edrixs.get_basis(norb, noccu)
 
 
 
@@ -261,14 +261,16 @@ Let us plot the changes in  energy with :math:`U`.
 To help interpret this, we can represent the eigenvectors in terms of a sum
 of the single particle states.
 
-.. GENERATED FROM PYTHON SOURCE LINES 143-163
+.. GENERATED FROM PYTHON SOURCE LINES 143-165
 
 .. code-block:: Python
 
 
     def get_single_particle_repesentations(v):
-        # binary occupation vectors, in the same order as ``basis``
-        fock_vectors = np.array(edrixs.get_fock_bin_by_N(norb, noccu))
+        # Row i describes the determinant multiplying v[i, :] in the eigenvectors.
+        states = (basis.decode(i) for i in range(len(basis)))
+        fock_vectors = np.array([[(state >> orbital) & 1 for orbital in range(norb)]
+                                 for state in states])
         reps = []
         for i in range(6):
             rep = sum([vec*weight for weight, vec
@@ -315,7 +317,7 @@ of the single particle states.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 164-169
+.. GENERATED FROM PYTHON SOURCE LINES 166-171
 
 For :math:`U \gg t` the ground state maximizes its magnetic exchange
 energy saving. In the :math:`U \ll t` condition the ground state maximizes
@@ -323,7 +325,7 @@ its kinetic energy saving. Since both states share the same parity, the
 cross-over between them is smooth. This type of physics is at play in current
 research on quantum materials [1]_ [2]_.
 
-.. GENERATED FROM PYTHON SOURCE LINES 171-175
+.. GENERATED FROM PYTHON SOURCE LINES 173-177
 
 .. rubric:: Footnotes
 
@@ -333,7 +335,7 @@ research on quantum materials [1]_ [2]_.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.085 seconds)
+   **Total running time of the script:** (0 minutes 0.058 seconds)
 
 
 .. _sphx_glr_download_auto_examples_example_06_Hubbard_dimer.py:

@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Introduction to EDRIXS &mdash; EDRIXS 0.4.0 documentation</title>
+  <title>Introduction to EDRIXS &mdash; EDRIXS 0.5.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
@@ -20,7 +20,7 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=6c02275b"></script>
+      <script src="../_static/documentation_options.js?v=1dd76d02"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -34,7 +34,7 @@
     <link rel="next" title="Conventions" href="conventions.html" />
     <link rel="prev" title="Dev Container" href="devcontainer.html" />
    
-  <meta name="edrixs-doc-version" content="0.4.0">
+  <meta name="edrixs-doc-version" content="0.5.0">
   <meta name="edrixs-doc-site-root" content="/edrixs/">
 
 </head>
@@ -224,7 +224,9 @@ defined above and evaluates the Hamiltonian in it.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">emat</span></code>, <code class="docutils literal notranslate"><span class="pre">umat</span></code> – the one- and two-body coefficients from the first
 stage.  Pass <code class="docutils literal notranslate"><span class="pre">None</span></code> for whichever of the two is absent.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">basis</span></code> – a Fock-basis specification, or a realized basis.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">basis</span></code> – use the specification returned by a model or construct your own
+basis with <a class="reference internal" href="../reference/fock_basis.html#edrixs.fock_basis.get_basis" title="edrixs.fock_basis.get_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">edrixs.get_basis</span></code></a>.
+See <a class="reference internal" href="conventions.html#fock-basis-conventions"><span class="std std-ref">Fock basis</span></a> for fixed occupations and ligand-hole cutoffs.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">backend</span></code> – the representation the operator is returned in.</p></li>
 </ul>
 <p>It returns a zero-argument callable with a <code class="docutils literal notranslate"><span class="pre">.backend</span></code> label. Calling it builds

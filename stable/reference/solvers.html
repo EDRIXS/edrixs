@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>solvers &mdash; EDRIXS 0.4.0 documentation</title>
+  <title>solvers &mdash; EDRIXS 0.5.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
@@ -20,7 +20,7 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=6c02275b"></script>
+      <script src="../_static/documentation_options.js?v=1dd76d02"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -34,7 +34,7 @@
     <link rel="next" title="utils" href="utils.html" />
     <link rel="prev" title="soc" href="soc.html" />
    
-  <meta name="edrixs-doc-version" content="0.4.0">
+  <meta name="edrixs-doc-version" content="0.5.0">
   <meta name="edrixs-doc-site-root" content="/edrixs/">
 
 </head>
@@ -159,9 +159,9 @@ no one-body contribution.</p>
 <dt><strong>umat</strong><span class="classifier">array-like, sparse matrix, or None</span></dt><dd><p>Coefficients of the two-body part. Pass <code class="docutils literal notranslate"><span class="pre">None</span></code> when the operator has
 no two-body contribution.</p>
 </dd>
-<dt><strong>lb</strong><span class="classifier">FockBasisSpec or FockBasis</span></dt><dd><p>Basis metadata or realized basis for the output (left) many-body space.</p>
+<dt><strong>lb</strong><span class="classifier">FockBasisSpec, FockBasis, FockBinByN or FockBasisDirectSum</span></dt><dd><p>Basis metadata or realized basis for the output (left) many-body space.</p>
 </dd>
-<dt><strong>rb</strong><span class="classifier">FockBasisSpec, FockBasis, or None, optional</span></dt><dd><p>Basis metadata or realized basis for the input (right) many-body space.
+<dt><strong>rb</strong><span class="classifier">FockBasisSpec, FockBasis, FockBinByN, FockBasisDirectSum or None, optional</span></dt><dd><p>Basis metadata or realized basis for the input (right) many-body space.
 When omitted, <code class="docutils literal notranslate"><span class="pre">lb</span></code> is
 used for both sides.</p>
 </dd>
@@ -730,7 +730,9 @@ here; eigenvectors from <a class="reference internal" href="#edrixs.solvers.ed" 
 <dd class="field-odd"><dl class="simple">
 <dt><strong>emat_i, umat_i, basis_i, emat_n, umat_n, basis_n, trans_mat</strong></dt><dd><p>Backend-neutral problem definition returned by <a class="reference internal" href="models.html#module-edrixs.models" title="edrixs.models"><code class="xref py py-mod docutils literal notranslate"><span class="pre">edrixs.models</span></code></a>
 model functions. Both sectors use the full orbital space, with a
-filled initial core. Transitions act directly between these bases.</p>
+filled initial core. Transitions act directly between these bases.
+Numerical backends accept a result of <a class="reference internal" href="fock_basis.html#edrixs.fock_basis.restrict_fock_basis" title="edrixs.fock_basis.restrict_fock_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">restrict_fock_basis()</span></code></a>
+for either sector.</p>
 </dd>
 <dt><strong>backend</strong><span class="classifier">{‘scipy’, ‘dense’, ‘petsc’, ‘fortran’}, optional</span></dt><dd><p>Backend used for the returned operators. The default is <code class="docutils literal notranslate"><span class="pre">'scipy'</span></code>.
 The <code class="docutils literal notranslate"><span class="pre">'fortran'</span></code> backend writes the whole problem to native files in
