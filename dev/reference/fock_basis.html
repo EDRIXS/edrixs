@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>fock_basis &mdash; EDRIXS 0+untagged.1.g5453298 documentation</title>
+  <title>fock_basis &mdash; EDRIXS 0+untagged.1.gb0151f1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
@@ -20,7 +20,7 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=a002799f"></script>
+      <script src="../_static/documentation_options.js?v=3c20f56e"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -73,6 +73,12 @@
 <li class="toctree-l4"><a class="reference internal" href="#edrixs.fock_basis.FockBasis.encode"><code class="docutils literal notranslate"><span class="pre">FockBasis.encode()</span></code></a></li>
 </ul>
 </li>
+<li class="toctree-l3"><a class="reference internal" href="#edrixs.fock_basis.FockBasisDirectSum"><code class="docutils literal notranslate"><span class="pre">FockBasisDirectSum</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#edrixs.fock_basis.FockBasisDirectSum.decode"><code class="docutils literal notranslate"><span class="pre">FockBasisDirectSum.decode()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#edrixs.fock_basis.FockBasisDirectSum.encode"><code class="docutils literal notranslate"><span class="pre">FockBasisDirectSum.encode()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#edrixs.fock_basis.FockBasisDirectSum.jit_args"><code class="docutils literal notranslate"><span class="pre">FockBasisDirectSum.jit_args()</span></code></a></li>
+</ul>
+</li>
 <li class="toctree-l3"><a class="reference internal" href="#edrixs.fock_basis.FockBasisSpec"><code class="docutils literal notranslate"><span class="pre">FockBasisSpec</span></code></a><ul>
 <li class="toctree-l4"><a class="reference internal" href="#edrixs.fock_basis.FockBasisSpec.from_args"><code class="docutils literal notranslate"><span class="pre">FockBasisSpec.from_args()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#edrixs.fock_basis.FockBasisSpec.norbs"><code class="docutils literal notranslate"><span class="pre">FockBasisSpec.norbs</span></code></a></li>
@@ -87,6 +93,7 @@
 </li>
 <li class="toctree-l3"><a class="reference internal" href="#edrixs.fock_basis.build_fock_basis"><code class="docutils literal notranslate"><span class="pre">build_fock_basis()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#edrixs.fock_basis.fock_bin"><code class="docutils literal notranslate"><span class="pre">fock_bin()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#edrixs.fock_basis.get_basis"><code class="docutils literal notranslate"><span class="pre">get_basis()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#edrixs.fock_basis.get_fock_basis_by_NJz"><code class="docutils literal notranslate"><span class="pre">get_fock_basis_by_NJz()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#edrixs.fock_basis.get_fock_basis_by_NLz"><code class="docutils literal notranslate"><span class="pre">get_fock_basis_by_NLz()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#edrixs.fock_basis.get_fock_basis_by_NSz"><code class="docutils literal notranslate"><span class="pre">get_fock_basis_by_NSz()</span></code></a></li>
@@ -143,13 +150,15 @@
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
              
-  <section id="module-edrixs.fock_basis">
-<span id="fock-basis"></span><h1>fock_basis<a class="headerlink" href="#module-edrixs.fock_basis" title="Link to this heading"></a></h1>
-<p>Fock-basis construction and integer-encoded basis objects.</p>
+  <section id="fock-basis">
+<h1>fock_basis<a class="headerlink" href="#fock-basis" title="Link to this heading"></a></h1>
+<p>Use <a class="reference internal" href="#edrixs.fock_basis.get_basis" title="edrixs.fock_basis.get_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">edrixs.get_basis</span></code></a> to construct a
+Fock basis. For worked examples, see <a class="reference internal" href="../user/conventions.html#fock-basis-conventions"><span class="std std-ref">Fock basis</span></a>.</p>
+<p id="module-edrixs.fock_basis">Fock-basis construction and integer-encoded basis objects.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="edrixs.fock_basis.FockBasis">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">edrixs.fock_basis.</span></span><span class="sig-name descname"><span class="pre">FockBasis</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">basis_int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">norbs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">spec</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#FockBasis"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.FockBasis" title="Link to this definition"></a></dt>
-<dd><p>Integer-encoded Fock basis with constant-time state lookup.</p>
+<dd><p>Explicit Fock basis with integer determinants in the caller’s order.</p>
 <p>Orbital zero is stored as the least significant bit, as in native Fortran.
 Orbital <code class="docutils literal notranslate"><span class="pre">i</span></code> has mask <code class="docutils literal notranslate"><span class="pre">1</span> <span class="pre">&lt;&lt;</span> <span class="pre">i</span></code>; occupation lists remain in orbital
 order, with orbital zero first.</p>
@@ -181,9 +190,40 @@ shell occupancies. Arbitrary explicit bases may leave this as <code class="docut
 </dd></dl>
 
 <dl class="py class">
+<dt class="sig sig-object py" id="edrixs.fock_basis.FockBasisDirectSum">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">edrixs.fock_basis.</span></span><span class="sig-name descname"><span class="pre">FockBasisDirectSum</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">groups</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">occupations</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#FockBasisDirectSum"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.FockBasisDirectSum" title="Link to this definition"></a></dt>
+<dd><p>Implicit sum of disjoint fixed-occupation sectors on the same orbitals.</p>
+<p>Constructed by <a class="reference internal" href="#edrixs.fock_basis.get_basis" title="edrixs.fock_basis.get_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_basis()</span></code></a> or <a class="reference internal" href="#edrixs.fock_basis.restrict_fock_basis" title="edrixs.fock_basis.restrict_fock_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">restrict_fock_basis()</span></code></a>. Each group
+lists its physical spin-orbital indices in local combinadic order. Together
+they partition <code class="docutils literal notranslate"><span class="pre">0,</span> <span class="pre">...,</span> <span class="pre">norbs</span> <span class="pre">-</span> <span class="pre">1</span></code>. Each occupation tuple selects one sector.
+Sectors are concatenated in the supplied order. <code class="docutils literal notranslate"><span class="pre">sector_offsets</span></code> includes
+the end of the last sector. The individual sectors use packed group order.
+For state <code class="docutils literal notranslate"><span class="pre">i</span></code> of sector <code class="docutils literal notranslate"><span class="pre">k</span></code>, <code class="docutils literal notranslate"><span class="pre">decode(sector_offsets[k]</span> <span class="pre">+</span> <span class="pre">i)</span></code> returns the
+determinant in physical orbital order.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="edrixs.fock_basis.FockBasisDirectSum.decode">
+<span class="sig-name descname"><span class="pre">decode</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">index</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#FockBasisDirectSum.decode"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.FockBasisDirectSum.decode" title="Link to this definition"></a></dt>
+<dd><p>Return the physical state at a global matrix index.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="edrixs.fock_basis.FockBasisDirectSum.encode">
+<span class="sig-name descname"><span class="pre">encode</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">state</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#FockBasisDirectSum.encode"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.FockBasisDirectSum.encode" title="Link to this definition"></a></dt>
+<dd><p>Return the global matrix index, or raise KeyError for an excluded state.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="edrixs.fock_basis.FockBasisDirectSum.jit_args">
+<span class="sig-name descname"><span class="pre">jit_args</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#FockBasisDirectSum.jit_args"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.FockBasisDirectSum.jit_args" title="Link to this definition"></a></dt>
+<dd><p>Pack only sector and orbital metadata for the shared Numba builder.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="edrixs.fock_basis.FockBasisSpec">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">edrixs.fock_basis.</span></span><span class="sig-name descname"><span class="pre">FockBasisSpec</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shapes</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#FockBasisSpec"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.FockBasisSpec" title="Link to this definition"></a></dt>
-<dd><p>Compact description of fixed occupancies in one or more orbital shells.</p>
+<dd><p>Specify one occupation sector by the electron count of each orbital group.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="edrixs.fock_basis.FockBasisSpec.from_args">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_args</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#FockBasisSpec.from_args"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.FockBasisSpec.from_args" title="Link to this definition"></a></dt>
@@ -201,7 +241,7 @@ shell occupancies. Arbitrary explicit bases may leave this as <code class="docut
 <dl class="py class">
 <dt class="sig sig-object py" id="edrixs.fock_basis.FockBinByN">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">edrixs.fock_basis.</span></span><span class="sig-name descname"><span class="pre">FockBinByN</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">shapes</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)"><span class="pre">tuple</span></a><span class="p"><span class="pre">[</span></span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">,</span></span><span class="w"> </span><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)"><span class="pre">int</span></a><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="p"><span class="pre">...</span></span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#FockBinByN"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.FockBinByN" title="Link to this definition"></a></dt>
-<dd><p>Implicit combinadic basis for a complete fixed-occupancy sector.</p>
+<dd><p>Implicit combinadic basis for one joint occupation pattern across shells.</p>
 <dl class="py method">
 <dt class="sig sig-object py" id="edrixs.fock_basis.FockBinByN.decode">
 <span class="sig-name descname"><span class="pre">decode</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">index</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#FockBinByN.decode"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.FockBinByN.decode" title="Link to this definition"></a></dt>
@@ -269,27 +309,68 @@ where <span class="math notranslate nohighlight">\(k\)</span> of <span class="ma
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="edrixs.fock_basis.get_fock_basis_by_NJz">
-<span class="sig-prename descclassname"><span class="pre">edrixs.fock_basis.</span></span><span class="sig-name descname"><span class="pre">get_fock_basis_by_NJz</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">norb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">jz_list</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#get_fock_basis_by_NJz"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.get_fock_basis_by_NJz" title="Link to this definition"></a></dt>
-<dd><p>Get decimal digitals to represent Fock states, use good quantum number:</p>
-<ul class="simple">
-<li><p>total angular momentum <span class="math notranslate nohighlight">\(J_{z}\)</span></p></li>
-</ul>
+<dt class="sig sig-object py" id="edrixs.fock_basis.get_basis">
+<span class="sig-prename descclassname"><span class="pre">edrixs.fock_basis.</span></span><span class="sig-name descname"><span class="pre">get_basis</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">norbs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nelectrons</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">shell_args</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">orbitals</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_electrons</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_electrons</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'combinadic'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#get_basis"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.get_basis" title="Link to this definition"></a></dt>
+<dd><p>Build an ordered Fock basis, optionally restricting selected spin-orbitals.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl class="simple">
-<dt><strong>norb: int</strong></dt><dd><p>Number of orbitals.</p>
+<dt><strong>norbs, nelectrons</strong><span class="classifier">int</span></dt><dd><p>Number of spin-orbitals and fixed electron count in the first group.</p>
 </dd>
-<dt><strong>N: int</strong></dt><dd><p>Number of total occupancy.</p>
+<dt><strong>*shell_args</strong><span class="classifier">int</span></dt><dd><p>Additional alternating group sizes and electron counts. Groups occupy
+consecutive physical spin-orbitals in the order supplied.</p>
 </dd>
-<dt><strong>jz_list: list of int</strong></dt><dd><p>Quantum number <span class="math notranslate nohighlight">\(j_{z}\)</span> for each orbital.</p>
+<dt><strong>orbitals</strong><span class="classifier">iterable of int or None, optional</span></dt><dd><p>Physical indices to restrict. Indices may cross group boundaries and
+duplicates count once. Omit this argument for the full specified sector.</p>
+</dd>
+<dt><strong>min_electrons, max_electrons</strong><span class="classifier">int, optional</span></dt><dd><p>Inclusive bounds on the total occupation of <code class="docutils literal notranslate"><span class="pre">orbitals</span></code>. The defaults
+are zero and the number of distinct selected orbitals, respectively.</p>
+</dd>
+<dt><strong>method</strong><span class="classifier">{‘combinadic’, ‘explicit’}, optional</span></dt><dd><p>Store only occupation-sector metadata (default), or materialize the
+retained determinants in the same order. With a selection, the factory
+builds the allowed occupation sectors directly, in order of increasing
+holes and then lexicographically by group occupations.</p>
 </dd>
 </dl>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><dl class="simple">
-<dt>res: dict</dt><dd><p>A dictionary containing the decimal digitals, the key is good quantum
-numbers <span class="math notranslate nohighlight">\(j_{z}\)</span>, the value is a list of int.</p>
+<dt>FockBinByN or FockBasisDirectSum or FockBasis</dt><dd><p>A basis supporting <code class="docutils literal notranslate"><span class="pre">len</span></code>, <code class="docutils literal notranslate"><span class="pre">norbs</span></code>, <code class="docutils literal notranslate"><span class="pre">encode</span></code> and <code class="docutils literal notranslate"><span class="pre">decode</span></code>.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<p class="rubric">Examples</p>
+<p>Keep up to two ligand holes in a 13-electron valence space with a filled core.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">basis</span> <span class="o">=</span> <span class="n">get_basis</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">13</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="n">orbitals</span><span class="o">=</span><span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">),</span> <span class="n">min_electrons</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">basis</span><span class="o">.</span><span class="n">norbs</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">basis</span><span class="p">)</span>
+<span class="go">(26, 13560)</span>
+</pre></div>
+</div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="edrixs.fock_basis.get_fock_basis_by_NJz">
+<span class="sig-prename descclassname"><span class="pre">edrixs.fock_basis.</span></span><span class="sig-name descname"><span class="pre">get_fock_basis_by_NJz</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">norb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">jz_list</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">basis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#get_fock_basis_by_NJz"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.get_fock_basis_by_NJz" title="Link to this definition"></a></dt>
+<dd><p>Group fixed-particle-number determinants by total angular momentum projection.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><dl class="simple">
+<dt><strong>norb: int</strong></dt><dd><p>Number of orbitals.</p>
+</dd>
+<dt><strong>N: int</strong></dt><dd><p>Total number of electrons.</p>
+</dd>
+<dt><strong>jz_list: list of int</strong></dt><dd><p>Quantum number <span class="math notranslate nohighlight">\(j_{z}\)</span> for each orbital.</p>
+</dd>
+<dt><strong>basis</strong><span class="classifier">FockBasisSpec, FockBinByN, FockBasisDirectSum or FockBasis, optional</span></dt><dd><p>An <code class="docutils literal notranslate"><span class="pre">N</span></code>-electron basis, such as one returned by <a class="reference internal" href="#edrixs.fock_basis.get_basis" title="edrixs.fock_basis.get_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_basis()</span></code></a>.
+Omit to enumerate states with <a class="reference internal" href="#edrixs.fock_basis.get_fock_full_N" title="edrixs.fock_basis.get_fock_full_N"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_fock_full_N()</span></code></a>.</p>
+</dd>
+</dl>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><dl class="simple">
+<dt>res: dict</dt><dd><p>Integer determinants for each <span class="math notranslate nohighlight">\(J_{z}\)</span>, in input basis order.
+Empty sectors have empty lists.</p>
 </dd>
 </dl>
 </dd>
@@ -306,26 +387,26 @@ numbers <span class="math notranslate nohighlight">\(j_{z}\)</span>, the value i
 
 <dl class="py function">
 <dt class="sig sig-object py" id="edrixs.fock_basis.get_fock_basis_by_NLz">
-<span class="sig-prename descclassname"><span class="pre">edrixs.fock_basis.</span></span><span class="sig-name descname"><span class="pre">get_fock_basis_by_NLz</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">norb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lz_list</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#get_fock_basis_by_NLz"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.get_fock_basis_by_NLz" title="Link to this definition"></a></dt>
-<dd><p>Get decimal digitals to represent Fock states, use good quantum number:</p>
-<ul class="simple">
-<li><p>orbital angular momentum <span class="math notranslate nohighlight">\(L_{z}\)</span></p></li>
-</ul>
+<span class="sig-prename descclassname"><span class="pre">edrixs.fock_basis.</span></span><span class="sig-name descname"><span class="pre">get_fock_basis_by_NLz</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">norb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lz_list</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">basis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#get_fock_basis_by_NLz"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.get_fock_basis_by_NLz" title="Link to this definition"></a></dt>
+<dd><p>Group fixed-particle-number determinants by total orbital projection.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl class="simple">
 <dt><strong>norb: int</strong></dt><dd><p>Number of orbitals.</p>
 </dd>
-<dt><strong>N: int</strong></dt><dd><p>Number of total occupancy.</p>
+<dt><strong>N: int</strong></dt><dd><p>Total number of electrons.</p>
 </dd>
 <dt><strong>lz_list: list of int</strong></dt><dd><p>Quantum number <span class="math notranslate nohighlight">\(l_{z}\)</span> for each orbital.</p>
+</dd>
+<dt><strong>basis</strong><span class="classifier">FockBasisSpec, FockBinByN, FockBasisDirectSum or FockBasis, optional</span></dt><dd><p>An <code class="docutils literal notranslate"><span class="pre">N</span></code>-electron basis, such as one returned by <a class="reference internal" href="#edrixs.fock_basis.get_basis" title="edrixs.fock_basis.get_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_basis()</span></code></a>.
+Omit to enumerate states with <a class="reference internal" href="#edrixs.fock_basis.get_fock_full_N" title="edrixs.fock_basis.get_fock_full_N"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_fock_full_N()</span></code></a>.</p>
 </dd>
 </dl>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><dl class="simple">
-<dt>res: dict</dt><dd><p>A dictionary containing the decimal digitals, the key is good
-quantum numbers <span class="math notranslate nohighlight">\(L_{z}\)</span>, the value is a list of int.</p>
+<dt>res: dict</dt><dd><p>Integer determinants for each <span class="math notranslate nohighlight">\(L_{z}\)</span>, in input basis order.
+Empty sectors have empty lists.</p>
 </dd>
 </dl>
 </dd>
@@ -341,26 +422,26 @@ quantum numbers <span class="math notranslate nohighlight">\(L_{z}\)</span>, the
 
 <dl class="py function">
 <dt class="sig sig-object py" id="edrixs.fock_basis.get_fock_basis_by_NSz">
-<span class="sig-prename descclassname"><span class="pre">edrixs.fock_basis.</span></span><span class="sig-name descname"><span class="pre">get_fock_basis_by_NSz</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">norb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sz_list</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#get_fock_basis_by_NSz"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.get_fock_basis_by_NSz" title="Link to this definition"></a></dt>
-<dd><p>Get decimal digitals to represent Fock states, use good quantum number:</p>
-<ul class="simple">
-<li><p>spin angular momentum <span class="math notranslate nohighlight">\(S_{z}\)</span></p></li>
-</ul>
+<span class="sig-prename descclassname"><span class="pre">edrixs.fock_basis.</span></span><span class="sig-name descname"><span class="pre">get_fock_basis_by_NSz</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">norb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sz_list</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">basis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#get_fock_basis_by_NSz"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.get_fock_basis_by_NSz" title="Link to this definition"></a></dt>
+<dd><p>Group fixed-particle-number determinants by total spin projection.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl class="simple">
 <dt><strong>norb: int</strong></dt><dd><p>Number of orbitals.</p>
 </dd>
-<dt><strong>N: int</strong></dt><dd><p>Number of total occupancy.</p>
+<dt><strong>N: int</strong></dt><dd><p>Total number of electrons.</p>
 </dd>
 <dt><strong>sz_list: list of int</strong></dt><dd><p>Quantum number <span class="math notranslate nohighlight">\(s_{z}\)</span> for each orbital.</p>
+</dd>
+<dt><strong>basis</strong><span class="classifier">FockBasisSpec, FockBinByN, FockBasisDirectSum or FockBasis, optional</span></dt><dd><p>An <code class="docutils literal notranslate"><span class="pre">N</span></code>-electron basis, such as one returned by <a class="reference internal" href="#edrixs.fock_basis.get_basis" title="edrixs.fock_basis.get_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_basis()</span></code></a>.
+Omit to enumerate states with <a class="reference internal" href="#edrixs.fock_basis.get_fock_full_N" title="edrixs.fock_basis.get_fock_full_N"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_fock_full_N()</span></code></a>.</p>
 </dd>
 </dl>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><dl class="simple">
-<dt>res: dict</dt><dd><p>A dictionary containing the decimal digitals, the key is good quantum
-numbers <span class="math notranslate nohighlight">\(S_{z}\)</span>, the value is a list of int.</p>
+<dt>res: dict</dt><dd><p>Integer determinants for each <span class="math notranslate nohighlight">\(S_{z}\)</span>, in input basis order.
+Empty sectors have empty lists.</p>
 </dd>
 </dl>
 </dd>
@@ -376,30 +457,28 @@ numbers <span class="math notranslate nohighlight">\(S_{z}\)</span>, the value i
 
 <dl class="py function">
 <dt class="sig sig-object py" id="edrixs.fock_basis.get_fock_basis_by_N_LzSz">
-<span class="sig-prename descclassname"><span class="pre">edrixs.fock_basis.</span></span><span class="sig-name descname"><span class="pre">get_fock_basis_by_N_LzSz</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">norb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lz_list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sz_list</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#get_fock_basis_by_N_LzSz"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.get_fock_basis_by_N_LzSz" title="Link to this definition"></a></dt>
-<dd><p>Get decimal digitals to represent Fock states, use good quantum number:</p>
-<ul class="simple">
-<li><p>orbital angular momentum <span class="math notranslate nohighlight">\(L_{z}\)</span></p></li>
-<li><p>spin angular momentum <span class="math notranslate nohighlight">\(S_{z}\)</span></p></li>
-</ul>
+<span class="sig-prename descclassname"><span class="pre">edrixs.fock_basis.</span></span><span class="sig-name descname"><span class="pre">get_fock_basis_by_N_LzSz</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">norb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">lz_list</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">sz_list</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">basis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#get_fock_basis_by_N_LzSz"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.get_fock_basis_by_N_LzSz" title="Link to this definition"></a></dt>
+<dd><p>Group fixed-particle-number determinants by their orbital and spin projections.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl class="simple">
 <dt><strong>norb: int</strong></dt><dd><p>Number of orbitals.</p>
 </dd>
-<dt><strong>N: int</strong></dt><dd><p>Number of total occupancy.</p>
+<dt><strong>N: int</strong></dt><dd><p>Total number of electrons.</p>
 </dd>
 <dt><strong>lz_list: list of int</strong></dt><dd><p>Quantum number <span class="math notranslate nohighlight">\(l_{z}\)</span> for each orbital.</p>
 </dd>
 <dt><strong>sz_list: list of int</strong></dt><dd><p>Quantum number <span class="math notranslate nohighlight">\(s_{z}\)</span> for each orbital.</p>
 </dd>
+<dt><strong>basis</strong><span class="classifier">FockBasisSpec, FockBinByN, FockBasisDirectSum or FockBasis, optional</span></dt><dd><p>An <code class="docutils literal notranslate"><span class="pre">N</span></code>-electron basis, such as one returned by <a class="reference internal" href="#edrixs.fock_basis.get_basis" title="edrixs.fock_basis.get_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_basis()</span></code></a>.
+Omit to enumerate states with <a class="reference internal" href="#edrixs.fock_basis.get_fock_full_N" title="edrixs.fock_basis.get_fock_full_N"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_fock_full_N()</span></code></a>.</p>
+</dd>
 </dl>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><dl class="simple">
-<dt>basis: dict</dt><dd><p>A dictionary containing the decimal digitals, the key is a tuple of
-good quantum numbers (<span class="math notranslate nohighlight">\(l_{z}\)</span>, <span class="math notranslate nohighlight">\(s_{z}\)</span>), and the value is
-a list of int.</p>
+<dt><strong>sectors</strong><span class="classifier">dict</span></dt><dd><p>Integer determinants for each pair (<span class="math notranslate nohighlight">\(L_{z}\)</span>, <span class="math notranslate nohighlight">\(S_{z}\)</span>),
+in input basis order. Empty sectors have empty lists.</p>
 </dd>
 </dl>
 </dd>
@@ -416,24 +495,27 @@ a list of int.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="edrixs.fock_basis.get_fock_basis_by_N_abelian">
-<span class="sig-prename descclassname"><span class="pre">edrixs.fock_basis.</span></span><span class="sig-name descname"><span class="pre">get_fock_basis_by_N_abelian</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">norb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">a_list</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#get_fock_basis_by_N_abelian"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.get_fock_basis_by_N_abelian" title="Link to this definition"></a></dt>
-<dd><p>Get decimal digitals to represent Fock states, use some Abelian good
-quantum number.</p>
+<span class="sig-prename descclassname"><span class="pre">edrixs.fock_basis.</span></span><span class="sig-name descname"><span class="pre">get_fock_basis_by_N_abelian</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">norb</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">N</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">a_list</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">basis</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#get_fock_basis_by_N_abelian"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.get_fock_basis_by_N_abelian" title="Link to this definition"></a></dt>
+<dd><p>Group fixed-particle-number determinants by an additive integer quantum number.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl class="simple">
 <dt><strong>norb: int</strong></dt><dd><p>Number of orbitals.</p>
 </dd>
-<dt><strong>N: int</strong></dt><dd><p>Number of total occupancy.</p>
+<dt><strong>N: int</strong></dt><dd><p>Total number of electrons.</p>
 </dd>
 <dt><strong>a_list: list of int</strong></dt><dd><p>Quantum number of the Abelian symmetry for each orbital.</p>
+</dd>
+<dt><strong>basis</strong><span class="classifier">FockBasisSpec, FockBinByN, FockBasisDirectSum or FockBasis, optional</span></dt><dd><p>An <code class="docutils literal notranslate"><span class="pre">N</span></code>-electron basis, such as one returned by <a class="reference internal" href="#edrixs.fock_basis.get_basis" title="edrixs.fock_basis.get_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_basis()</span></code></a>.
+Omit to enumerate states with <a class="reference internal" href="#edrixs.fock_basis.get_fock_full_N" title="edrixs.fock_basis.get_fock_full_N"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_fock_full_N()</span></code></a>.</p>
 </dd>
 </dl>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><dl class="simple">
-<dt>basis: dict</dt><dd><p>A dictionary containing the decimal digitals, the key is good quantum
-numbers, the value is a list of int.</p>
+<dt><strong>sectors</strong><span class="classifier">dict</span></dt><dd><p>Maps every integer from <code class="docutils literal notranslate"><span class="pre">N</span> <span class="pre">*</span> <span class="pre">min(a_list)</span></code> to <code class="docutils literal notranslate"><span class="pre">N</span> <span class="pre">*</span> <span class="pre">max(a_list)</span></code> to
+the list of retained determinant integers with that projection, in
+input basis order. Empty sectors have empty lists.</p>
 </dd>
 </dl>
 </dd>
@@ -551,12 +633,12 @@ numbers, the value is a list of int.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="edrixs.fock_basis.restrict_fock_basis">
-<span class="sig-prename descclassname"><span class="pre">edrixs.fock_basis.</span></span><span class="sig-name descname"><span class="pre">restrict_fock_basis</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">basis</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">orbitals</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_electrons</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_electrons</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#restrict_fock_basis"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.restrict_fock_basis" title="Link to this definition"></a></dt>
+<span class="sig-prename descclassname"><span class="pre">edrixs.fock_basis.</span></span><span class="sig-name descname"><span class="pre">restrict_fock_basis</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">basis</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">orbitals</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_electrons</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_electrons</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'explicit'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/edrixs/fock_basis.html#restrict_fock_basis"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#edrixs.fock_basis.restrict_fock_basis" title="Link to this definition"></a></dt>
 <dd><p>Keep states whose occupation of selected spin-orbitals lies in a range.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><dl class="simple">
-<dt><strong>basis</strong><span class="classifier">FockBasisSpec, FockBasis or FockBinByN</span></dt><dd><p>Sector specification for direct generation, or a realized basis to filter.</p>
+<dt><strong>basis</strong><span class="classifier">FockBasisSpec, FockBasis, FockBinByN or FockBasisDirectSum</span></dt><dd><p>Sector specification for direct generation, or a realized basis to filter.</p>
 </dd>
 <dt><strong>orbitals</strong><span class="classifier">iterable of int</span></dt><dd><p>Zero-based spin-orbital indices. Duplicate indices count only once.</p>
 </dd>
@@ -566,19 +648,29 @@ numbers, the value is a list of int.</p>
 means the number of distinct selected orbitals. The bounds must
 satisfy <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&lt;=</span> <span class="pre">min_electrons</span> <span class="pre">&lt;=</span> <span class="pre">max_electrons</span> <span class="pre">&lt;=</span> <span class="pre">len(set(orbitals))</span></code>.</p>
 </dd>
+<dt><strong>method</strong><span class="classifier">{‘explicit’, ‘combinadic’}, optional</span></dt><dd><p>The default returns an explicit list-backed basis in input order.
+Use <code class="docutils literal notranslate"><span class="pre">'combinadic'</span></code> on a sector specification, an implicit fixed
+sector or a previous direct sum to store only fixed sector descriptions.</p>
+</dd>
 </dl>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><dl class="simple">
-<dt>FockBasis</dt><dd><p>Explicit basis in the original state order, with the same <code class="docutils literal notranslate"><span class="pre">norbs</span></code>
-and <code class="docutils literal notranslate"><span class="pre">spec=None</span></code>. If no states qualify, the basis is empty.</p>
+<dt>FockBasis or FockBasisDirectSum</dt><dd><p>Both use the input physical orbital numbering. An empty selection of
+qualifying states gives a basis of dimension zero.</p>
 </dd>
 </dl>
 </dd>
 </dl>
 <p class="rubric">Notes</p>
-<p>For a specification, generation skips branches that cannot meet the
-occupancy bounds. For a realized basis, all input states are scanned.</p>
+<p>The explicit method prunes infeasible branches of a specification or filters
+the states of a realized basis. The combinadic method splits each existing
+orbital group into unselected and selected orbitals. It enumerates feasible
+group occupations. Blocks are ordered by increasing holes on the selection
+of this call, then lexicographically by their electron occupations.
+Use <code class="docutils literal notranslate"><span class="pre">encode</span></code> and <code class="docutils literal notranslate"><span class="pre">decode</span></code> to translate vector indices between this and
+other basis orderings. Applying a second restriction refines the retained
+blocks, including when the two orbital selections overlap.</p>
 <p class="rubric">Examples</p>
 <p>For ten impurity spin-orbitals followed by ten ligand spin-orbitals,
 retain at most two ligand holes in a 13-electron basis:</p>
@@ -586,6 +678,12 @@ retain at most two ligand holes in a 13-electron basis:</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">restricted</span> <span class="o">=</span> <span class="n">restrict_fock_basis</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">),</span> <span class="mi">8</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">restricted</span><span class="p">)</span>
 <span class="go">13560</span>
+</pre></div>
+</div>
+<p>Store the same states as three implicit sectors, ordered by ligand holes:</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span class="gp">&gt;&gt;&gt; </span><span class="n">compact</span> <span class="o">=</span> <span class="n">restrict_fock_basis</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">),</span> <span class="mi">8</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'combinadic'</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">len</span><span class="p">(</span><span class="n">compact</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">compact</span><span class="o">.</span><span class="n">sectors</span><span class="p">)</span>
+<span class="go">(13560, 3)</span>
 </pre></div>
 </div>
 <p>Equivalently, allow at most five impurity electrons:</p>

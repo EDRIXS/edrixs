@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Conventions &mdash; EDRIXS 0+untagged.1.g5453298 documentation</title>
+  <title>Conventions &mdash; EDRIXS 0+untagged.1.gb0151f1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
@@ -20,7 +20,7 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=a002799f"></script>
+      <script src="../_static/documentation_options.js?v=3c20f56e"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -219,7 +219,7 @@ real harmonics, or <code class="docutils literal notranslate"><span class="pre">
 </div>
 </section>
 <section id="fock-basis">
-<h2>Fock basis<a class="headerlink" href="#fock-basis" title="Link to this heading"></a></h2>
+<span id="fock-basis-conventions"></span><h2>Fock basis<a class="headerlink" href="#fock-basis" title="Link to this heading"></a></h2>
 <p>A Fock state specifies which single-particle spin-orbitals contain electrons.
 Each orbital is either occupied (1) or empty (0). EDRIXS stores this string as
 an integer, with orbital indices running <strong>from right to left</strong> in its binary
@@ -232,50 +232,62 @@ in the basis determines the corresponding matrix row or column.</p>
 <p>The EDRIXS convention is to list the valence orbitals before the core orbitals.
 The initial basis includes a filled core, and the intermediate basis includes
 one core hole.</p>
-<p><a class="reference internal" href="../reference/fock_basis.html#edrixs.fock_basis.FockBasisSpec" title="edrixs.fock_basis.FockBasisSpec"><code class="xref py py-class docutils literal notranslate"><span class="pre">FockBasisSpec</span></code></a> describes the allowed configurations
-without listing them. Supply <code class="docutils literal notranslate"><span class="pre">(norb,</span> <span class="pre">nocc)</span></code> pairs to <code class="docutils literal notranslate"><span class="pre">from_args</span></code>, one per
-group with a fixed electron count. <code class="docutils literal notranslate"><span class="pre">norb</span></code> counts spin-orbitals, and <code class="docutils literal notranslate"><span class="pre">nocc</span></code>
-counts electrons. For ionic Ni <span class="math notranslate nohighlight">\(3d^8\)</span> with a <span class="math notranslate nohighlight">\(2p\)</span> core:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">basis_i</span> <span class="o">=</span> <span class="n">edrixs</span><span class="o">.</span><span class="n">FockBasisSpec</span><span class="o">.</span><span class="n">from_args</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">6</span><span class="p">)</span>  <span class="c1"># 3d^8 2p^6</span>
-<span class="n">basis_n</span> <span class="o">=</span> <span class="n">edrixs</span><span class="o">.</span><span class="n">FockBasisSpec</span><span class="o">.</span><span class="n">from_args</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>  <span class="c1"># 3d^9 2p^5</span>
+<p>Use <a class="reference internal" href="../reference/fock_basis.html#edrixs.fock_basis.get_basis" title="edrixs.fock_basis.get_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">edrixs.get_basis</span></code></a> to construct a
+Fock basis. Supply one <code class="docutils literal notranslate"><span class="pre">(norb,</span> <span class="pre">nocc)</span></code> pair per group with a fixed electron
+count. <code class="docutils literal notranslate"><span class="pre">norb</span></code> counts spin-orbitals and <code class="docutils literal notranslate"><span class="pre">nocc</span></code> counts electrons.
+For ionic Ni <span class="math notranslate nohighlight">\(3d^8\)</span> with a <span class="math notranslate nohighlight">\(2p\)</span> core:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">basis_i</span> <span class="o">=</span> <span class="n">edrixs</span><span class="o">.</span><span class="n">get_basis</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">6</span><span class="p">)</span>  <span class="c1"># 3d^8 2p^6</span>
+<span class="n">basis_n</span> <span class="o">=</span> <span class="n">edrixs</span><span class="o">.</span><span class="n">get_basis</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>  <span class="c1"># 3d^9 2p^5</span>
 </pre></div>
 </div>
-<p>There is one pair per fixed-occupancy group, which need not be a physical
-shell. <code class="docutils literal notranslate"><span class="pre">model_2v1c</span></code> combines both valence shells into one group so electrons
-can move between them; it uses two pairs (combined valence, core), rather than
-three independently fixed shell occupations. Anderson impurity models likewise
-group impurity and bath orbitals together.</p>
-<p>You can pass a <a class="reference internal" href="../reference/fock_basis.html#edrixs.fock_basis.FockBasisSpec" title="edrixs.fock_basis.FockBasisSpec"><code class="xref py py-class docutils literal notranslate"><span class="pre">FockBasisSpec</span></code></a> directly to
-<a class="reference internal" href="../reference/solvers.html#edrixs.solvers.build_op" title="edrixs.solvers.build_op"><code class="xref py py-func docutils literal notranslate"><span class="pre">build_op()</span></code></a>. With the default
-<code class="docutils literal notranslate"><span class="pre">basis_method='combinadic'</span></code>, the basis computes the mapping between state
-integers and matrix indices on demand, without storing a list of all states.</p>
+<p>A group can span several physical shells. <code class="docutils literal notranslate"><span class="pre">model_2v1c</span></code> combines both
+valence shells into one group so electrons can move between them. The core
+forms a second group. Anderson impurity models likewise group impurity and
+bath orbitals together.</p>
+<p>Pass the returned basis directly to <a class="reference internal" href="../reference/solvers.html#edrixs.solvers.build_op" title="edrixs.solvers.build_op"><code class="xref py py-func docutils literal notranslate"><span class="pre">build_op()</span></code></a>.
+By default, <code class="docutils literal notranslate"><span class="pre">get_basis</span></code> uses <code class="docutils literal notranslate"><span class="pre">method='combinadic'</span></code> and computes the
+mapping between determinants and matrix indices on demand. Pass
+<code class="docutils literal notranslate"><span class="pre">method='explicit'</span></code> to store the determinants in the same order. With
+either method, <code class="docutils literal notranslate"><span class="pre">basis.decode(i)</span></code> returns the integer determinant at index
+<code class="docutils literal notranslate"><span class="pre">i</span></code> and <code class="docutils literal notranslate"><span class="pre">basis.encode(state)</span></code> returns its index.</p>
 <p>In some calculations, the Fock space contains many high-energy configurations
 whose contribution to the quantities of interest is negligible. Excluding
 these configurations can reduce the computational cost; check convergence
 as the restriction is relaxed to establish the accuracy of this approximation.</p>
-<p>Pass the specification to <a class="reference internal" href="../reference/fock_basis.html#edrixs.fock_basis.restrict_fock_basis" title="edrixs.fock_basis.restrict_fock_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">restrict_fock_basis()</span></code></a> to
-set a minimum, a maximum, or both on the number of electrons in selected
-spin-orbitals. The result is a <a class="reference internal" href="../reference/fock_basis.html#edrixs.fock_basis.FockBasis" title="edrixs.fock_basis.FockBasis"><code class="xref py py-class docutils literal notranslate"><span class="pre">FockBasis</span></code></a> with an
-explicit list of the states that satisfy the bounds.</p>
-<p>For example, consider 13 electrons in ten impurity spin-orbitals (indices
-0–9) and ten ligand spin-orbitals (indices 10–19). To allow at most two
-ligand holes, require at least eight ligand electrons:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">basis</span> <span class="o">=</span> <span class="n">edrixs</span><span class="o">.</span><span class="n">FockBasisSpec</span><span class="o">.</span><span class="n">from_args</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">13</span><span class="p">)</span>
-<span class="n">restricted</span> <span class="o">=</span> <span class="n">edrixs</span><span class="o">.</span><span class="n">restrict_fock_basis</span><span class="p">(</span>
-    <span class="n">basis</span><span class="p">,</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">),</span> <span class="n">min_electrons</span><span class="o">=</span><span class="mi">8</span>
+<p>To limit the occupation of selected spin-orbitals, pass <code class="docutils literal notranslate"><span class="pre">orbitals</span></code> to
+<code class="docutils literal notranslate"><span class="pre">get_basis</span></code> with either or both of the inclusive bounds <code class="docutils literal notranslate"><span class="pre">min_electrons</span></code>
+and <code class="docutils literal notranslate"><span class="pre">max_electrons</span></code>. Consider 13 electrons in ten impurity spin-orbitals
+(indices 0–9) and ten ligand spin-orbitals (indices 10–19). Keeping at
+most two ligand holes requires at least eight ligand electrons:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">restricted</span> <span class="o">=</span> <span class="n">edrixs</span><span class="o">.</span><span class="n">get_basis</span><span class="p">(</span>
+    <span class="mi">20</span><span class="p">,</span> <span class="mi">13</span><span class="p">,</span> <span class="n">orbitals</span><span class="o">=</span><span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">),</span> <span class="n">min_electrons</span><span class="o">=</span><span class="mi">8</span>
 <span class="p">)</span>
 <span class="c1"># len(restricted) == 13560</span>
 </pre></div>
 </div>
-<p>This keeps ligand occupations of 8, 9, or 10 while preserving the total
-electron count. Because the total is fixed, the same space follows from an
-upper bound on the impurity, <code class="docutils literal notranslate"><span class="pre">restrict_fock_basis(basis,</span> <span class="pre">range(10),</span>
-<span class="pre">max_electrons=5)</span></code>.</p>
-<p>With a specification, generation skips partial configurations that cannot
-satisfy the bounds. You can also pass an existing explicit or combinadic
-basis to filter its states in their current order. Pass the restricted basis
-to <a class="reference internal" href="../reference/solvers.html#edrixs.solvers.build_op" title="edrixs.solvers.build_op"><code class="xref py py-func docutils literal notranslate"><span class="pre">build_op()</span></code></a> or <a class="reference internal" href="../reference/solvers.html#edrixs.solvers.get_ops" title="edrixs.solvers.get_ops"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_ops()</span></code></a> to
-construct operators in that space.</p>
+<p>The impurity and ligand are orbital groups. Each allowed pair of electron
+counts defines an occupation sector. The three sectors have (impurity, ligand)
+occupations (3, 10), (4, 9), and (5, 8). The basis is their direct sum, in
+that order. Combinadic construction enumerates just the allowed occupation
+sectors. Explicit construction stores the retained determinants in the same
+sector order.
+Since the total electron count is fixed, <code class="docutils literal notranslate"><span class="pre">orbitals=range(10),</span> <span class="pre">max_electrons=5</span></code>
+selects the same set of determinants by bounding the impurity occupation.
+To impose another occupation bound on an existing basis, use
+<a class="reference internal" href="../reference/fock_basis.html#edrixs.fock_basis.restrict_fock_basis" title="edrixs.fock_basis.restrict_fock_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">restrict_fock_basis()</span></code></a>. Its explicit mode preserves
+the order of its input. Orbital selections use physical spin-orbital indices.</p>
+<p>To group the retained states by spin projection, supply one integer label
+per physical spin-orbital. For alternating up and down spins, use twice
+the spin projection to obtain integer keys:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">by_sz</span> <span class="o">=</span> <span class="n">edrixs</span><span class="o">.</span><span class="n">get_fock_basis_by_NSz</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span> <span class="mi">13</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="mi">10</span><span class="p">,</span> <span class="n">basis</span><span class="o">=</span><span class="n">restricted</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>The projection helper visits each retained determinant once and returns
+explicit lists, in the order of <code class="docutils literal notranslate"><span class="pre">restricted</span></code>. Empty sectors have empty lists.
+The orbital, total angular momentum and joint orbital/spin projection helpers
+accept the same <code class="docutils literal notranslate"><span class="pre">basis=</span></code> keyword.
+Pass <code class="docutils literal notranslate"><span class="pre">restricted</span></code> to <a class="reference internal" href="../reference/solvers.html#edrixs.solvers.build_op" title="edrixs.solvers.build_op"><code class="xref py py-func docutils literal notranslate"><span class="pre">build_op()</span></code></a> or
+<a class="reference internal" href="../reference/solvers.html#edrixs.solvers.get_ops" title="edrixs.solvers.get_ops"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_ops()</span></code></a> to construct operators in that space.</p>
 </section>
 <section id="spectral-conventions">
 <h2>Spectral conventions<a class="headerlink" href="#spectral-conventions" title="Link to this heading"></a></h2>

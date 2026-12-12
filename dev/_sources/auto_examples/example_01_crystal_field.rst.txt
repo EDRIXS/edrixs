@@ -26,14 +26,13 @@ This example explains how to implement crystal fields in edrixs.
 
 We need to import these modules.
 
-.. GENERATED FROM PYTHON SOURCE LINES 9-16
+.. GENERATED FROM PYTHON SOURCE LINES 9-15
 
 .. code-block:: Python
 
     import edrixs
     import numpy as np
     import scipy
-    from edrixs.fock_basis import FockBasisSpec
 
     np.set_printoptions(precision=2, suppress=True, linewidth=90)
 
@@ -44,7 +43,7 @@ We need to import these modules.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 17-23
+.. GENERATED FROM PYTHON SOURCE LINES 16-22
 
 Crystal field matrices
 ------------------------------------------------------------------------------
@@ -53,7 +52,7 @@ cubic crystal field. This is controlled by parameter :math:`10D_q` and is
 described in terms of a matrix which we will assign to :code:`cfmat`. edrixs
 can make this matrix via
 
-.. GENERATED FROM PYTHON SOURCE LINES 23-26
+.. GENERATED FROM PYTHON SOURCE LINES 22-25
 
 .. code-block:: Python
 
@@ -67,7 +66,7 @@ can make this matrix via
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 27-34
+.. GENERATED FROM PYTHON SOURCE LINES 26-33
 
 Note this matrix is in a complex harmonic basis :math:`Y^m_l` where :math:`m`
 goes from :math:`-l, -l+1, ..., l-1, l`. There is an up spin and a down
@@ -77,7 +76,7 @@ harmonic basis, but it would be diagonal in the real harmonic basis
 Let us diagonalize this matrix as a check and print out the energies
 and their degeneracies.
 
-.. GENERATED FROM PYTHON SOURCE LINES 34-45
+.. GENERATED FROM PYTHON SOURCE LINES 33-44
 
 .. code-block:: Python
 
@@ -108,12 +107,12 @@ and their degeneracies.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 46-48
+.. GENERATED FROM PYTHON SOURCE LINES 45-47
 
 This makes sense! We see two different energies split by :math:`10D_q=10`. Let
 us look at the six columns corresponding to the lower energy eigenvalues.
 
-.. GENERATED FROM PYTHON SOURCE LINES 48-51
+.. GENERATED FROM PYTHON SOURCE LINES 47-50
 
 .. code-block:: Python
 
@@ -142,13 +141,13 @@ us look at the six columns corresponding to the lower energy eigenvalues.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 52-55
+.. GENERATED FROM PYTHON SOURCE LINES 51-54
 
 These are the set of so-called :math:`t_{2g}` orbitals, composed of
 :math:`Y^2_2, Y^{-2}_2, Y^{1}_2, Y^{-1}_2`. The rest of the eigenvectors
 (the last four) are
 
-.. GENERATED FROM PYTHON SOURCE LINES 55-57
+.. GENERATED FROM PYTHON SOURCE LINES 54-56
 
 .. code-block:: Python
 
@@ -176,7 +175,7 @@ These are the set of so-called :math:`t_{2g}` orbitals, composed of
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 58-70
+.. GENERATED FROM PYTHON SOURCE LINES 57-69
 
 These are the set of so-called :math:`e_{g}` orbitals, composed of
 :math:`Y^2_2, Y^{-2}_2, Y^{0}_2`. We can use edrixs to prove that
@@ -191,7 +190,7 @@ transformation matrix :math:`T` as
 
 This is computed as follows
 
-.. GENERATED FROM PYTHON SOURCE LINES 70-73
+.. GENERATED FROM PYTHON SOURCE LINES 69-72
 
 .. code-block:: Python
 
@@ -220,7 +219,7 @@ This is computed as follows
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 74-79
+.. GENERATED FROM PYTHON SOURCE LINES 73-78
 
 where :code:`edrixs.tmat_c2r('d', ispin=True)` is the transformation matrix.
 We needed to tell edrixs that we are working with a :math:`d`-shell and that it
@@ -228,14 +227,14 @@ should include spin. We could also have transformed :code:`evecs_i` to see how
 these eigenvectors are composed of the real harmonic basis. We will see an
 example of this later.
 
-.. GENERATED FROM PYTHON SOURCE LINES 81-85
+.. GENERATED FROM PYTHON SOURCE LINES 80-84
 
 Crystal field on an atom
 ------------------------------------------------------------------------------
 To simulate the solid state, we need to combine the crystal field with Coulomb
 interactions. Let us choose an atomic model for Ni.
 
-.. GENERATED FROM PYTHON SOURCE LINES 85-89
+.. GENERATED FROM PYTHON SOURCE LINES 84-88
 
 .. code-block:: Python
 
@@ -250,13 +249,13 @@ interactions. Let us choose an atomic model for Ni.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 90-93
+.. GENERATED FROM PYTHON SOURCE LINES 89-92
 
 Let us implement a tetragonal crystal field, for which we need to pass
 :code:`d1` the splitting of :math:`d_{yz}/d_{zx}` and :math:`d_{xy}` and
 :code:`d3` the splitting of :math:`d_{3z^2-r^2}` and :math:`d_{x^2-y^2}`.
 
-.. GENERATED FROM PYTHON SOURCE LINES 93-95
+.. GENERATED FROM PYTHON SOURCE LINES 92-94
 
 .. code-block:: Python
 
@@ -269,13 +268,13 @@ Let us implement a tetragonal crystal field, for which we need to pass
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 96-107
+.. GENERATED FROM PYTHON SOURCE LINES 95-106
 
 Since this is a purely atomic calculation with no core shell, we assemble the
 single-particle ingredients directly rather than going through
 :func:`~edrixs.models.model_1v1c`.
-:class:`~edrixs.fock_basis.FockBasisSpec` describes the
-:math:`d^8` Fock space (8 electrons in 10 spin-orbitals),
+:func:`~edrixs.fock_basis.get_basis` constructs the
+:math:`d^8` Fock basis (8 electrons in 10 spin-orbitals).
 :func:`~edrixs.angular_momentum.cf_tetragonal_d` builds the one-body
 crystal-field matrix and :func:`~edrixs.coulomb_utensor.get_umat_slater` the
 Coulomb tensor, both in the default complex-harmonic basis.
@@ -283,14 +282,14 @@ Coulomb tensor, both in the default complex-harmonic basis.
 :func:`~edrixs.solvers.ed` diagonalizes it. We put this procedure into
 a function, with the option to scale the Coulomb interactions.
 
-.. GENERATED FROM PYTHON SOURCE LINES 107-120
+.. GENERATED FROM PYTHON SOURCE LINES 106-119
 
 .. code-block:: Python
 
 
 
     def diagonalize(scaleU=1):
-        basis_i = FockBasisSpec.from_args(10, 8)
+        basis_i = edrixs.get_basis(norb, noccu)
         slater_i = [term[1] * scaleU for term in atomic_slater[:3]]
         cfmat = edrixs.angular_momentum.cf_tetragonal_d(ten_dq=ten_dq, d1=d1, d3=d3)
         umat_i = edrixs.get_umat_slater('d', *slater_i)
@@ -307,7 +306,7 @@ a function, with the option to scale the Coulomb interactions.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 121-126
+.. GENERATED FROM PYTHON SOURCE LINES 120-125
 
 Let us look what happens when we run the function with the Coulomb
 interactions switched off and check the degeneracy of the output. Look at this
@@ -315,7 +314,7 @@ python
 `string formatting tutorial <https://realpython.com/python-formatted-output/>`_
 if the code is confusing.
 
-.. GENERATED FROM PYTHON SOURCE LINES 126-136
+.. GENERATED FROM PYTHON SOURCE LINES 125-135
 
 .. code-block:: Python
 
@@ -353,7 +352,7 @@ if the code is confusing.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 137-151
+.. GENERATED FROM PYTHON SOURCE LINES 136-150
 
 We see 10 distinct energies, which is the number of ways one can arrange
 two holes among 4 energy levels -- which makes sense as the tetragonal field
@@ -370,7 +369,7 @@ out the
 `NumPy indexing notes <https://numpy.org/doc/stable/user/basics.indexing.html>`_
 if needed.
 
-.. GENERATED FROM PYTHON SOURCE LINES 151-155
+.. GENERATED FROM PYTHON SOURCE LINES 150-154
 
 .. code-block:: Python
 
@@ -385,14 +384,14 @@ if needed.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 156-160
+.. GENERATED FROM PYTHON SOURCE LINES 155-159
 
 Recalling the necessity to put everything in the same basis, we transform
 into the complex harmonic basis and then transform into our Fock basis.
 :func:`~edrixs.solvers.expectation` then gives the expectation value of each
 occupancy operator in each eigenvector.
 
-.. GENERATED FROM PYTHON SOURCE LINES 160-174
+.. GENERATED FROM PYTHON SOURCE LINES 159-173
 
 .. code-block:: Python
 
@@ -417,14 +416,14 @@ occupancy operator in each eigenvector.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 175-179
+.. GENERATED FROM PYTHON SOURCE LINES 174-178
 
 We print out the occupancies as follows. Check the
 `numpy docs <https://numpy.org/doc/1.18/reference/generated/numpy.reshape.html>`_
 if the details of how the spin pairs have been added up is not immediately
 transparent.
 
-.. GENERATED FROM PYTHON SOURCE LINES 179-187
+.. GENERATED FROM PYTHON SOURCE LINES 178-186
 
 .. code-block:: Python
 
@@ -494,14 +493,14 @@ transparent.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 188-192
+.. GENERATED FROM PYTHON SOURCE LINES 187-191
 
 The lowest energy state involves putting both holes in the :math:`x^2-y^2`
 orbital, which makes sense.  Now, let us redo the procedure including Coulomb
 repulsion, which imposes an energy cost to putting multiple electrons in the
 same orbital.
 
-.. GENERATED FROM PYTHON SOURCE LINES 192-205
+.. GENERATED FROM PYTHON SOURCE LINES 191-204
 
 .. code-block:: Python
 
@@ -576,7 +575,7 @@ same orbital.
 
 
 
-.. GENERATED FROM PYTHON SOURCE LINES 206-211
+.. GENERATED FROM PYTHON SOURCE LINES 205-210
 
 Now the lowest energy state involves splitting the holes between the two
 highest energy :math:`x^2-y^2` and :math:`3z^2-r^2` orbitals. i.e. we have
@@ -584,7 +583,7 @@ gone from low-spin to high spin. Working out the balance between these two
 states is often one of the first things one wants to determine upon the
 discovery of an interesting new material [1]_.
 
-.. GENERATED FROM PYTHON SOURCE LINES 213-216
+.. GENERATED FROM PYTHON SOURCE LINES 212-215
 
 .. rubric:: Footnotes
 
@@ -593,7 +592,7 @@ discovery of an interesting new material [1]_.
 
 .. rst-class:: sphx-glr-timing
 
-   **Total running time of the script:** (0 minutes 0.035 seconds)
+   **Total running time of the script:** (0 minutes 0.037 seconds)
 
 
 .. _sphx_glr_download_auto_examples_example_01_crystal_field.py:

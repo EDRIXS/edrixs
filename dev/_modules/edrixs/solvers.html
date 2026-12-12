@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>edrixs.solvers &mdash; EDRIXS 0+untagged.1.g5453298 documentation</title>
+  <title>edrixs.solvers &mdash; EDRIXS 0+untagged.1.gb0151f1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
@@ -19,7 +19,7 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=a002799f"></script>
+      <script src="../../_static/documentation_options.js?v=3c20f56e"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -116,7 +116,7 @@
 <span class="kn">from</span><span class="w"> </span><span class="nn">.coulomb_utensor</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_umat_slater</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.manybody_operator</span><span class="w"> </span><span class="kn">import</span> <span class="n">two_fermion</span><span class="p">,</span> <span class="n">four_fermion</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.fock_basis</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">FockBasis</span><span class="p">,</span> <span class="n">build_fock_basis</span><span class="p">,</span> <span class="n">get_fock_bin_by_N</span><span class="p">,</span> <span class="n">write_fock_dec_by_N</span>
+    <span class="n">FockBasis</span><span class="p">,</span> <span class="n">FockBasisDirectSum</span><span class="p">,</span> <span class="n">build_fock_basis</span><span class="p">,</span> <span class="n">get_fock_bin_by_N</span><span class="p">,</span> <span class="n">write_fock_dec_by_N</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.basis_transform</span><span class="w"> </span><span class="kn">import</span> <span class="n">tmat_r2c</span><span class="p">,</span> <span class="n">cb_op</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">info_atomic_shell</span><span class="p">,</span> <span class="n">slater_integrals_name</span><span class="p">,</span> <span class="n">boltz_dist</span>
@@ -167,9 +167,9 @@
 <span class="sd">    umat : array-like, sparse matrix, or None</span>
 <span class="sd">        Coefficients of the two-body part. Pass ``None`` when the operator has</span>
 <span class="sd">        no two-body contribution.</span>
-<span class="sd">    lb : FockBasisSpec or FockBasis</span>
+<span class="sd">    lb : FockBasisSpec, FockBasis, FockBinByN or FockBasisDirectSum</span>
 <span class="sd">        Basis metadata or realized basis for the output (left) many-body space.</span>
-<span class="sd">    rb : FockBasisSpec, FockBasis, or None, optional</span>
+<span class="sd">    rb : FockBasisSpec, FockBasis, FockBinByN, FockBasisDirectSum or None, optional</span>
 <span class="sd">        Basis metadata or realized basis for the input (right) many-body space.</span>
 <span class="sd">        When omitted, ``lb`` is</span>
 <span class="sd">        used for both sides.</span>
@@ -257,6 +257,8 @@
 <span class="sd">        Backend-neutral problem definition returned by :mod:`edrixs.models`</span>
 <span class="sd">        model functions. Both sectors use the full orbital space, with a</span>
 <span class="sd">        filled initial core. Transitions act directly between these bases.</span>
+<span class="sd">        Numerical backends accept a result of :func:`~edrixs.fock_basis.restrict_fock_basis`</span>
+<span class="sd">        for either sector.</span>
 <span class="sd">    backend : {'scipy', 'dense', 'petsc', 'fortran'}, optional</span>
 <span class="sd">        Backend used for the returned operators. The default is ``'scipy'``.</span>
 <span class="sd">        The ``'fortran'`` backend writes the whole problem to native files in</span>
@@ -281,6 +283,8 @@
 <span class="sd">        for Fortran. Call a numerical factory to obtain its matrix.</span>
 <span class="sd">    """</span>
     <span class="k">if</span> <span class="n">backend</span> <span class="o">==</span> <span class="s1">'fortran'</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">basis_i</span><span class="p">,</span> <span class="n">FockBasisDirectSum</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">basis_n</span><span class="p">,</span> <span class="n">FockBasisDirectSum</span><span class="p">):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"FockBasisDirectSum requires a scipy, dense or petsc backend"</span><span class="p">)</span>
         <span class="n">trans_mat</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">trans_mat</span><span class="p">)</span>
         <span class="k">if</span> <span class="n">trans_mat</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">3</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"trans_mat must be a three-dimensional array"</span><span class="p">)</span>

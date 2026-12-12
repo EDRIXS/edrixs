@@ -5,7 +5,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>edrixs.fock_basis &mdash; EDRIXS 0+untagged.1.g5453298 documentation</title>
+  <title>edrixs.fock_basis &mdash; EDRIXS 0+untagged.1.gb0151f1 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
@@ -19,7 +19,7 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=a002799f"></script>
+      <script src="../../_static/documentation_options.js?v=3c20f56e"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -92,16 +92,18 @@
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">bisect</span><span class="w"> </span><span class="kn">import</span> <span class="n">bisect_right</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">itertools</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">math</span><span class="w"> </span><span class="kn">import</span> <span class="n">comb</span><span class="p">,</span> <span class="n">prod</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">operator</span><span class="w"> </span><span class="kn">import</span> <span class="n">index</span> <span class="k">as</span> <span class="n">_index</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">NamedTuple</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 
 <span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
-    <span class="s1">'FockBasisSpec'</span><span class="p">,</span> <span class="s1">'FockBasis'</span><span class="p">,</span> <span class="s1">'FockBinByN'</span><span class="p">,</span>
-    <span class="s1">'build_fock_basis'</span><span class="p">,</span> <span class="s1">'get_fock_basis_int'</span><span class="p">,</span> <span class="s1">'get_fock_basis_combinadic'</span><span class="p">,</span>
+    <span class="s1">'FockBasisSpec'</span><span class="p">,</span> <span class="s1">'FockBasis'</span><span class="p">,</span> <span class="s1">'FockBinByN'</span><span class="p">,</span> <span class="s1">'FockBasisDirectSum'</span><span class="p">,</span>
+    <span class="s1">'get_basis'</span><span class="p">,</span> <span class="s1">'build_fock_basis'</span><span class="p">,</span> <span class="s1">'get_fock_basis_int'</span><span class="p">,</span> <span class="s1">'get_fock_basis_combinadic'</span><span class="p">,</span>
     <span class="s1">'restrict_fock_basis'</span><span class="p">,</span>
     <span class="s1">'fock_bin'</span><span class="p">,</span> <span class="s1">'get_fock_bin_by_N'</span><span class="p">,</span> <span class="s1">'get_fock_half_N'</span><span class="p">,</span>
     <span class="s1">'get_fock_full_N'</span><span class="p">,</span> <span class="s1">'get_fock_basis_by_NLz'</span><span class="p">,</span> <span class="s1">'get_fock_basis_by_NSz'</span><span class="p">,</span>
@@ -114,7 +116,7 @@
 <a class="viewcode-back" href="../../reference/fock_basis.html#edrixs.fock_basis.FockBasisSpec">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">slots</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">FockBasisSpec</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Compact description of fixed occupancies in one or more orbital shells."""</span>
+<span class="w">    </span><span class="sd">"""Specify one occupation sector by the electron count of each orbital group."""</span>
 
     <span class="n">shapes</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span>
 
@@ -146,7 +148,7 @@
 <a class="viewcode-back" href="../../reference/fock_basis.html#edrixs.fock_basis.FockBasis">[docs]</a>
 <span class="k">class</span><span class="w"> </span><span class="nc">FockBasis</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Integer-encoded Fock basis with constant-time state lookup.</span>
+<span class="sd">    Explicit Fock basis with integer determinants in the caller's order.</span>
 
 <span class="sd">    Orbital zero is stored as the least significant bit, as in native Fortran.</span>
 <span class="sd">    Orbital ``i`` has mask ``1 &lt;&lt; i``; occupation lists remain in orbital</span>
@@ -192,7 +194,7 @@
 <a class="viewcode-back" href="../../reference/fock_basis.html#edrixs.fock_basis.FockBinByN">[docs]</a>
 <span class="nd">@dataclass</span><span class="p">(</span><span class="n">slots</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="k">class</span><span class="w"> </span><span class="nc">FockBinByN</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Implicit combinadic basis for a complete fixed-occupancy sector."""</span>
+<span class="w">    </span><span class="sd">"""Implicit combinadic basis for one joint occupation pattern across shells."""</span>
 
     <span class="n">shapes</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span> <span class="o">...</span><span class="p">]</span>
     <span class="n">spec</span><span class="p">:</span> <span class="n">FockBasisSpec</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">init</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
@@ -284,6 +286,135 @@
             <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">strides</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">),</span>
             <span class="n">np</span><span class="o">.</span><span class="n">uint64</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">min_decode</span><span class="p">),</span>
             <span class="n">np</span><span class="o">.</span><span class="n">uint64</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">max_decode</span><span class="p">),</span>
+        <span class="p">)</span></div>
+</div>
+
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_DirectSumJitArgs</span><span class="p">(</span><span class="n">NamedTuple</span><span class="p">):</span>
+    <span class="n">widths</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">shell_offsets</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">occupations</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">sizes</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">strides</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">sector_offsets</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">group_masks</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">sorted_keys</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">sector_indices</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+    <span class="n">runs</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span>
+
+
+<div class="viewcode-block" id="FockBasisDirectSum">
+<a class="viewcode-back" href="../../reference/fock_basis.html#edrixs.fock_basis.FockBasisDirectSum">[docs]</a>
+<span class="k">class</span><span class="w"> </span><span class="nc">FockBasisDirectSum</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Implicit sum of disjoint fixed-occupation sectors on the same orbitals.</span>
+
+<span class="sd">    Constructed by :func:`get_basis` or :func:`restrict_fock_basis`. Each group</span>
+<span class="sd">    lists its physical spin-orbital indices in local combinadic order. Together</span>
+<span class="sd">    they partition ``0, ..., norbs - 1``. Each occupation tuple selects one sector.</span>
+<span class="sd">    Sectors are concatenated in the supplied order. ``sector_offsets`` includes</span>
+<span class="sd">    the end of the last sector. The individual sectors use packed group order.</span>
+<span class="sd">    For state ``i`` of sector ``k``, ``decode(sector_offsets[k] + i)`` returns the</span>
+<span class="sd">    determinant in physical orbital order.</span>
+<span class="sd">    """</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">groups</span><span class="p">,</span> <span class="n">occupations</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">groups</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">_index</span><span class="p">,</span> <span class="n">group</span><span class="p">))</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">)</span>
+        <span class="n">widths</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">groups</span><span class="p">))</span>
+        <span class="n">orbitals</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">itertools</span><span class="o">.</span><span class="n">chain</span><span class="o">.</span><span class="n">from_iterable</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">groups</span><span class="p">))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">norbs</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">orbitals</span><span class="p">)</span>
+        <span class="k">if</span> <span class="mi">0</span> <span class="ow">in</span> <span class="n">widths</span> <span class="ow">or</span> <span class="nb">set</span><span class="p">(</span><span class="n">orbitals</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">set</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">norbs</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"groups must partition the physical orbitals into nonempty groups"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_masks</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">group</span><span class="p">)</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">groups</span><span class="p">)</span>
+        <span class="c1"># Each run moves as a bit field. The common case of consecutive</span>
+        <span class="c1"># shells in physical order needs no packing at all.</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_runs</span> <span class="o">=</span> <span class="p">()</span>
+        <span class="k">if</span> <span class="n">orbitals</span> <span class="o">!=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">norbs</span><span class="p">)):</span>
+            <span class="n">starts</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">norbs</span><span class="p">)</span>
+                            <span class="k">if</span> <span class="n">orbitals</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">!=</span> <span class="n">orbitals</span><span class="p">[</span><span class="n">i</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_runs</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">((</span><span class="n">orbitals</span><span class="p">[</span><span class="n">a</span><span class="p">],</span> <span class="n">a</span><span class="p">,</span> <span class="p">(</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="p">(</span><span class="n">b</span> <span class="o">-</span> <span class="n">a</span><span class="p">))</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+                               <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">starts</span><span class="p">,</span> <span class="n">starts</span><span class="p">[</span><span class="mi">1</span><span class="p">:]</span> <span class="o">+</span> <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">norbs</span><span class="p">]))</span>
+
+        <span class="n">sectors</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_sector_index</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">for</span> <span class="n">counts</span> <span class="ow">in</span> <span class="n">occupations</span><span class="p">:</span>
+            <span class="n">counts</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">_index</span><span class="p">,</span> <span class="n">counts</span><span class="p">))</span>
+            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">counts</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">widths</span><span class="p">)</span> <span class="ow">or</span> <span class="nb">any</span><span class="p">(</span><span class="n">c</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">c</span> <span class="o">&gt;</span> <span class="n">w</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">w</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">counts</span><span class="p">,</span> <span class="n">widths</span><span class="p">)):</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"sector occupations must fit their orbital groups"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">counts</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sector_index</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"duplicate sector occupations"</span><span class="p">)</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">_sector_index</span><span class="p">[</span><span class="n">counts</span><span class="p">]</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">sectors</span><span class="p">)</span>
+            <span class="n">sectors</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">FockBinByN</span><span class="p">(</span><span class="nb">tuple</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">widths</span><span class="p">,</span> <span class="n">counts</span><span class="p">))))</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sectors</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">sectors</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">sector_offsets</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">itertools</span><span class="o">.</span><span class="n">accumulate</span><span class="p">((</span><span class="n">s</span><span class="o">.</span><span class="n">dim</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">sectors</span><span class="p">),</span> <span class="n">initial</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__len__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">sector_offsets</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+
+<div class="viewcode-block" id="FockBasisDirectSum.decode">
+<a class="viewcode-back" href="../../reference/fock_basis.html#edrixs.fock_basis.FockBasisDirectSum.decode">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">decode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">index</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Return the physical state at a global matrix index."""</span>
+        <span class="n">index</span> <span class="o">=</span> <span class="n">_index</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
+        <span class="n">dim</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sector_offsets</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">index</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="n">index</span> <span class="o">+=</span> <span class="n">dim</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">index</span> <span class="o">&lt;</span> <span class="n">dim</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">IndexError</span><span class="p">(</span><span class="n">index</span><span class="p">)</span>
+        <span class="n">block</span> <span class="o">=</span> <span class="n">bisect_right</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sector_offsets</span><span class="p">,</span> <span class="n">index</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+        <span class="n">packed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">sectors</span><span class="p">[</span><span class="n">block</span><span class="p">]</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">index</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">sector_offsets</span><span class="p">[</span><span class="n">block</span><span class="p">])</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runs</span><span class="p">:</span>
+            <span class="k">return</span> <span class="nb">sum</span><span class="p">(((</span><span class="n">packed</span> <span class="o">&gt;&gt;</span> <span class="n">local</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">bits</span><span class="p">)</span> <span class="o">&lt;&lt;</span> <span class="n">phys</span> <span class="k">for</span> <span class="n">phys</span><span class="p">,</span> <span class="n">local</span><span class="p">,</span> <span class="n">bits</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runs</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">packed</span></div>
+
+
+<div class="viewcode-block" id="FockBasisDirectSum.encode">
+<a class="viewcode-back" href="../../reference/fock_basis.html#edrixs.fock_basis.FockBasisDirectSum.encode">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">encode</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">state</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Return the global matrix index, or raise KeyError for an excluded state."""</span>
+        <span class="n">state</span> <span class="o">=</span> <span class="n">_index</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">state</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">state</span><span class="o">.</span><span class="n">bit_length</span><span class="p">()</span> <span class="o">&gt;</span> <span class="bp">self</span><span class="o">.</span><span class="n">norbs</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
+        <span class="n">counts</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">((</span><span class="n">state</span> <span class="o">&amp;</span> <span class="n">mask</span><span class="p">)</span><span class="o">.</span><span class="n">bit_count</span><span class="p">()</span> <span class="k">for</span> <span class="n">mask</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_masks</span><span class="p">)</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">block</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sector_index</span><span class="p">[</span><span class="n">counts</span><span class="p">]</span>
+        <span class="k">except</span> <span class="ne">KeyError</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="n">state</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+        <span class="n">packed</span> <span class="o">=</span> <span class="n">state</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runs</span><span class="p">:</span>
+            <span class="n">packed</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(((</span><span class="n">state</span> <span class="o">&gt;&gt;</span> <span class="n">phys</span><span class="p">)</span> <span class="o">&amp;</span> <span class="n">bits</span><span class="p">)</span> <span class="o">&lt;&lt;</span> <span class="n">local</span> <span class="k">for</span> <span class="n">phys</span><span class="p">,</span> <span class="n">local</span><span class="p">,</span> <span class="n">bits</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_runs</span><span class="p">)</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">sector_offsets</span><span class="p">[</span><span class="n">block</span><span class="p">]</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">sectors</span><span class="p">[</span><span class="n">block</span><span class="p">]</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="n">packed</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="FockBasisDirectSum.jit_args">
+<a class="viewcode-back" href="../../reference/fock_basis.html#edrixs.fock_basis.FockBasisDirectSum.jit_args">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">jit_args</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+<span class="w">        </span><span class="sd">"""Pack only sector and orbital metadata for the shared Numba builder."""</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">norbs</span> <span class="o">&gt;</span> <span class="mi">64</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Numba operator construction supports at most 64 orbitals"</span><span class="p">)</span>
+        <span class="n">widths</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">groups</span><span class="p">))</span>
+        <span class="n">shape</span> <span class="o">=</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sectors</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">widths</span><span class="p">))</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">table</span><span class="p">(</span><span class="n">attribute</span><span class="p">):</span>
+            <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span><span class="nb">getattr</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">attribute</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">sectors</span><span class="p">]</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="n">shape</span><span class="p">)</span>
+
+        <span class="c1"># Mixed-radix occupation keys fit in uint64: product(w + 1) &lt;= 2**sum(w).</span>
+        <span class="n">keys</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">sector</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">sectors</span><span class="p">:</span>
+            <span class="n">key</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="k">for</span> <span class="n">count</span><span class="p">,</span> <span class="n">width</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">sector</span><span class="o">.</span><span class="n">noccus</span><span class="p">,</span> <span class="n">widths</span><span class="p">):</span>
+                <span class="n">key</span> <span class="o">=</span> <span class="n">key</span> <span class="o">*</span> <span class="p">(</span><span class="n">width</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">+</span> <span class="n">count</span>
+            <span class="n">keys</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+        <span class="n">keys</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">keys</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">uint64</span><span class="p">)</span>
+        <span class="n">order</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argsort</span><span class="p">(</span><span class="n">keys</span><span class="p">)</span>
+        <span class="n">offsets</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">itertools</span><span class="o">.</span><span class="n">accumulate</span><span class="p">(</span><span class="n">widths</span><span class="p">,</span> <span class="n">initial</span><span class="o">=</span><span class="mi">0</span><span class="p">))[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">_DirectSumJitArgs</span><span class="p">(</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">widths</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">offsets</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">),</span>
+            <span class="n">table</span><span class="p">(</span><span class="s1">'noccus'</span><span class="p">),</span> <span class="n">table</span><span class="p">(</span><span class="s1">'sizes'</span><span class="p">),</span> <span class="n">table</span><span class="p">(</span><span class="s1">'strides'</span><span class="p">),</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sector_offsets</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_masks</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">uint64</span><span class="p">),</span>
+            <span class="n">keys</span><span class="p">[</span><span class="n">order</span><span class="p">],</span> <span class="n">order</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int64</span><span class="p">,</span> <span class="n">copy</span><span class="o">=</span><span class="kc">False</span><span class="p">),</span>
+            <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_runs</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">uint64</span><span class="p">)</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span>
         <span class="p">)</span></div>
 </div>
 
@@ -403,7 +534,7 @@
 <a class="viewcode-back" href="../../reference/fock_basis.html#edrixs.fock_basis.build_fock_basis">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">build_fock_basis</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'combinadic'</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Realize a compact basis specification with the requested representation."""</span>
-    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="p">(</span><span class="n">FockBasis</span><span class="p">,</span> <span class="n">FockBinByN</span><span class="p">)):</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="p">(</span><span class="n">FockBasis</span><span class="p">,</span> <span class="n">FockBinByN</span><span class="p">,</span> <span class="n">FockBasisDirectSum</span><span class="p">)):</span>
         <span class="k">return</span> <span class="n">basis</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="n">FockBasisSpec</span><span class="p">):</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"basis must be a FockBasisSpec or a realized Fock basis"</span><span class="p">)</span>
@@ -414,6 +545,62 @@
         <span class="n">args</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">value</span> <span class="k">for</span> <span class="n">shape</span> <span class="ow">in</span> <span class="n">basis</span><span class="o">.</span><span class="n">shapes</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">shape</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">get_fock_basis_int</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">)</span>
     <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"basis method must be 'combinadic' or 'explicit'"</span><span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="get_basis">
+<a class="viewcode-back" href="../../reference/fock_basis.html#edrixs.fock_basis.get_basis">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_basis</span><span class="p">(</span><span class="n">norbs</span><span class="p">,</span> <span class="n">nelectrons</span><span class="p">,</span> <span class="o">*</span><span class="n">shell_args</span><span class="p">,</span> <span class="n">orbitals</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">min_electrons</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+              <span class="n">max_electrons</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'combinadic'</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Build an ordered Fock basis, optionally restricting selected spin-orbitals.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    norbs, nelectrons : int</span>
+<span class="sd">        Number of spin-orbitals and fixed electron count in the first group.</span>
+<span class="sd">    *shell_args : int</span>
+<span class="sd">        Additional alternating group sizes and electron counts. Groups occupy</span>
+<span class="sd">        consecutive physical spin-orbitals in the order supplied.</span>
+<span class="sd">    orbitals : iterable of int or None, optional</span>
+<span class="sd">        Physical indices to restrict. Indices may cross group boundaries and</span>
+<span class="sd">        duplicates count once. Omit this argument for the full specified sector.</span>
+<span class="sd">    min_electrons, max_electrons : int, optional</span>
+<span class="sd">        Inclusive bounds on the total occupation of ``orbitals``. The defaults</span>
+<span class="sd">        are zero and the number of distinct selected orbitals, respectively.</span>
+<span class="sd">    method : {'combinadic', 'explicit'}, optional</span>
+<span class="sd">        Store only occupation-sector metadata (default), or materialize the</span>
+<span class="sd">        retained determinants in the same order. With a selection, the factory</span>
+<span class="sd">        builds the allowed occupation sectors directly, in order of increasing</span>
+<span class="sd">        holes and then lexicographically by group occupations.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    FockBinByN or FockBasisDirectSum or FockBasis</span>
+<span class="sd">        A basis supporting ``len``, ``norbs``, ``encode`` and ``decode``.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    Keep up to two ligand holes in a 13-electron valence space with a filled core.</span>
+
+<span class="sd">    &gt;&gt;&gt; basis = get_basis(20, 13, 6, 6, orbitals=range(10, 20), min_electrons=8)</span>
+<span class="sd">    &gt;&gt;&gt; basis.norbs, len(basis)</span>
+<span class="sd">    (26, 13560)</span>
+<span class="sd">    """</span>
+    <span class="n">spec</span> <span class="o">=</span> <span class="n">FockBasisSpec</span><span class="o">.</span><span class="n">from_args</span><span class="p">(</span><span class="o">*</span><span class="nb">map</span><span class="p">(</span><span class="n">_index</span><span class="p">,</span> <span class="p">(</span><span class="n">norbs</span><span class="p">,</span> <span class="n">nelectrons</span><span class="p">,</span> <span class="o">*</span><span class="n">shell_args</span><span class="p">)))</span>
+    <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">count</span> <span class="o">&lt;=</span> <span class="n">width</span> <span class="k">for</span> <span class="n">width</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="n">spec</span><span class="o">.</span><span class="n">shapes</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"shell occupancy must be between zero and the shell size"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">orbitals</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">min_electrons</span> <span class="o">!=</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">max_electrons</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"occupation bounds require an orbital selection"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">build_fock_basis</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">method</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'combinadic'</span><span class="p">,</span> <span class="s1">'explicit'</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"basis method must be 'combinadic' or 'explicit'"</span><span class="p">)</span>
+    <span class="n">compact</span> <span class="o">=</span> <span class="n">restrict_fock_basis</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">orbitals</span><span class="p">,</span> <span class="n">min_electrons</span><span class="p">,</span> <span class="n">max_electrons</span><span class="p">,</span>
+                                  <span class="n">method</span><span class="o">=</span><span class="s1">'combinadic'</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s1">'combinadic'</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">compact</span>
+    <span class="k">return</span> <span class="n">FockBasis</span><span class="p">((</span><span class="n">compact</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">compact</span><span class="p">))),</span> <span class="n">compact</span><span class="o">.</span><span class="n">norbs</span><span class="p">)</span></div>
 
 
 
@@ -468,14 +655,77 @@
             <span class="k">yield</span> <span class="n">state</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_split_occupations</span><span class="p">(</span><span class="n">splits</span><span class="p">,</span> <span class="n">counts</span><span class="p">,</span> <span class="n">minimum</span><span class="p">,</span> <span class="n">maximum</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Distribute each parent occupation over its unselected and selected orbitals."""</span>
+    <span class="n">bounds</span> <span class="o">=</span> <span class="p">[(</span><span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">count</span> <span class="o">-</span> <span class="nb">len</span><span class="p">(</span><span class="n">outside</span><span class="p">)),</span> <span class="nb">min</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">inside</span><span class="p">)))</span>
+              <span class="k">for</span> <span class="p">(</span><span class="n">outside</span><span class="p">,</span> <span class="n">inside</span><span class="p">),</span> <span class="n">count</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">splits</span><span class="p">,</span> <span class="n">counts</span><span class="p">)]</span>
+    <span class="c1"># Bound the total contribution of the undivided groups before expanding a branch.</span>
+    <span class="n">suffix_low</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">counts</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">suffix_high</span> <span class="o">=</span> <span class="n">suffix_low</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">counts</span><span class="p">))):</span>
+        <span class="n">suffix_low</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">suffix_low</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">bounds</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">suffix_high</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">suffix_high</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="n">bounds</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">suffix_low</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">maximum</span> <span class="ow">or</span> <span class="n">suffix_high</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">minimum</span><span class="p">:</span>
+        <span class="k">return</span>
+
+    <span class="n">stack</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="p">())]</span>
+    <span class="k">while</span> <span class="n">stack</span><span class="p">:</span>
+        <span class="n">i</span><span class="p">,</span> <span class="n">selected</span><span class="p">,</span> <span class="n">prefix</span> <span class="o">=</span> <span class="n">stack</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+        <span class="k">if</span> <span class="n">i</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">counts</span><span class="p">):</span>
+            <span class="k">yield</span> <span class="o">-</span><span class="n">selected</span><span class="p">,</span> <span class="n">prefix</span>  <span class="c1"># Sort sectors by increasing selected holes.</span>
+            <span class="k">continue</span>
+        <span class="n">lo</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">bounds</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="n">minimum</span> <span class="o">-</span> <span class="n">selected</span> <span class="o">-</span> <span class="n">suffix_high</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">])</span>
+        <span class="n">hi</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">bounds</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="mi">1</span><span class="p">],</span> <span class="n">maximum</span> <span class="o">-</span> <span class="n">selected</span> <span class="o">-</span> <span class="n">suffix_low</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">])</span>
+        <span class="n">outside</span><span class="p">,</span> <span class="n">inside</span> <span class="o">=</span> <span class="n">splits</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+        <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">lo</span><span class="p">,</span> <span class="n">hi</span> <span class="o">+</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="n">child</span> <span class="o">=</span> <span class="n">prefix</span>
+            <span class="k">if</span> <span class="n">outside</span><span class="p">:</span>
+                <span class="n">child</span> <span class="o">+=</span> <span class="p">(</span><span class="n">counts</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-</span> <span class="n">k</span><span class="p">,)</span>
+            <span class="k">if</span> <span class="n">inside</span><span class="p">:</span>
+                <span class="n">child</span> <span class="o">+=</span> <span class="p">(</span><span class="n">k</span><span class="p">,)</span>
+            <span class="n">stack</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">selected</span> <span class="o">+</span> <span class="n">k</span><span class="p">,</span> <span class="n">child</span><span class="p">))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_restricted_combinadic</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">minimum</span><span class="p">,</span> <span class="n">maximum</span><span class="p">):</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="n">FockBasisDirectSum</span><span class="p">):</span>
+        <span class="n">groups</span> <span class="o">=</span> <span class="n">basis</span><span class="o">.</span><span class="n">groups</span>
+        <span class="n">occupations</span> <span class="o">=</span> <span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">noccus</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">basis</span><span class="o">.</span><span class="n">sectors</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">groups</span><span class="p">,</span> <span class="n">counts</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+        <span class="n">offset</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">width</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="n">basis</span><span class="o">.</span><span class="n">shapes</span><span class="p">:</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">count</span> <span class="o">&lt;=</span> <span class="n">width</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"shell occupancy must be between zero and the shell size"</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">width</span><span class="p">:</span>
+                <span class="n">groups</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">offset</span><span class="p">,</span> <span class="n">offset</span> <span class="o">+</span> <span class="n">width</span><span class="p">))</span>
+                <span class="n">counts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">count</span><span class="p">)</span>
+            <span class="n">offset</span> <span class="o">+=</span> <span class="n">width</span>
+        <span class="n">occupations</span> <span class="o">=</span> <span class="p">(</span><span class="n">counts</span><span class="p">,)</span>
+
+    <span class="n">splits</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">:</span>
+        <span class="n">outside</span><span class="p">,</span> <span class="n">inside</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">orbital</span> <span class="ow">in</span> <span class="n">group</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">mask</span> <span class="o">&amp;</span> <span class="p">(</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="n">orbital</span><span class="p">):</span>
+                <span class="n">inside</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">orbital</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="n">outside</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">orbital</span><span class="p">)</span>
+        <span class="n">splits</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">outside</span><span class="p">,</span> <span class="n">inside</span><span class="p">))</span>
+    <span class="n">refined_groups</span> <span class="o">=</span> <span class="p">[</span><span class="n">group</span> <span class="k">for</span> <span class="n">pair</span> <span class="ow">in</span> <span class="n">splits</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">pair</span> <span class="k">if</span> <span class="n">group</span><span class="p">]</span>
+    <span class="n">sectors</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">sector</span> <span class="k">for</span> <span class="n">counts</span> <span class="ow">in</span> <span class="n">occupations</span>
+                     <span class="k">for</span> <span class="n">sector</span> <span class="ow">in</span> <span class="n">_split_occupations</span><span class="p">(</span><span class="n">splits</span><span class="p">,</span> <span class="n">counts</span><span class="p">,</span> <span class="n">minimum</span><span class="p">,</span> <span class="n">maximum</span><span class="p">))</span>
+    <span class="k">return</span> <span class="n">FockBasisDirectSum</span><span class="p">(</span><span class="n">refined_groups</span><span class="p">,</span> <span class="p">(</span><span class="n">counts</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">counts</span> <span class="ow">in</span> <span class="n">sectors</span><span class="p">))</span>
+
+
 <div class="viewcode-block" id="restrict_fock_basis">
 <a class="viewcode-back" href="../../reference/fock_basis.html#edrixs.fock_basis.restrict_fock_basis">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">restrict_fock_basis</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="n">orbitals</span><span class="p">,</span> <span class="n">min_electrons</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">max_electrons</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">restrict_fock_basis</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="n">orbitals</span><span class="p">,</span> <span class="n">min_electrons</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">max_electrons</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                        <span class="n">method</span><span class="o">=</span><span class="s1">'explicit'</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Keep states whose occupation of selected spin-orbitals lies in a range.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
-<span class="sd">    basis : FockBasisSpec, FockBasis or FockBinByN</span>
+<span class="sd">    basis : FockBasisSpec, FockBasis, FockBinByN or FockBasisDirectSum</span>
 <span class="sd">        Sector specification for direct generation, or a realized basis to filter.</span>
 <span class="sd">    orbitals : iterable of int</span>
 <span class="sd">        Zero-based spin-orbital indices. Duplicate indices count only once.</span>
@@ -485,17 +735,27 @@
 <span class="sd">        Maximum occupation of the selected orbitals. ``None`` (the default)</span>
 <span class="sd">        means the number of distinct selected orbitals. The bounds must</span>
 <span class="sd">        satisfy ``0 &lt;= min_electrons &lt;= max_electrons &lt;= len(set(orbitals))``.</span>
+<span class="sd">    method : {'explicit', 'combinadic'}, optional</span>
+<span class="sd">        The default returns an explicit list-backed basis in input order.</span>
+<span class="sd">        Use ``'combinadic'`` on a sector specification, an implicit fixed</span>
+<span class="sd">        sector or a previous direct sum to store only fixed sector descriptions.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
-<span class="sd">    FockBasis</span>
-<span class="sd">        Explicit basis in the original state order, with the same ``norbs``</span>
-<span class="sd">        and ``spec=None``. If no states qualify, the basis is empty.</span>
+<span class="sd">    FockBasis or FockBasisDirectSum</span>
+<span class="sd">        Both use the input physical orbital numbering. An empty selection of</span>
+<span class="sd">        qualifying states gives a basis of dimension zero.</span>
 
 <span class="sd">    Notes</span>
 <span class="sd">    -----</span>
-<span class="sd">    For a specification, generation skips branches that cannot meet the</span>
-<span class="sd">    occupancy bounds. For a realized basis, all input states are scanned.</span>
+<span class="sd">    The explicit method prunes infeasible branches of a specification or filters</span>
+<span class="sd">    the states of a realized basis. The combinadic method splits each existing</span>
+<span class="sd">    orbital group into unselected and selected orbitals. It enumerates feasible</span>
+<span class="sd">    group occupations. Blocks are ordered by increasing holes on the selection</span>
+<span class="sd">    of this call, then lexicographically by their electron occupations.</span>
+<span class="sd">    Use ``encode`` and ``decode`` to translate vector indices between this and</span>
+<span class="sd">    other basis orderings. Applying a second restriction refines the retained</span>
+<span class="sd">    blocks, including when the two orbital selections overlap.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -507,13 +767,24 @@
 <span class="sd">    &gt;&gt;&gt; len(restricted)</span>
 <span class="sd">    13560</span>
 
+<span class="sd">    Store the same states as three implicit sectors, ordered by ligand holes:</span>
+
+<span class="sd">    &gt;&gt;&gt; compact = restrict_fock_basis(basis, range(10, 20), 8, method='combinadic')</span>
+<span class="sd">    &gt;&gt;&gt; len(compact), len(compact.sectors)</span>
+<span class="sd">    (13560, 3)</span>
+
 <span class="sd">    Equivalently, allow at most five impurity electrons:</span>
 
 <span class="sd">    &gt;&gt;&gt; len(restrict_fock_basis(basis, range(10), max_electrons=5))</span>
 <span class="sd">    13560</span>
 <span class="sd">    """</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="p">(</span><span class="n">FockBasisSpec</span><span class="p">,</span> <span class="n">FockBasis</span><span class="p">,</span> <span class="n">FockBinByN</span><span class="p">)):</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="p">(</span><span class="n">FockBasisSpec</span><span class="p">,</span> <span class="n">FockBasis</span><span class="p">,</span> <span class="n">FockBinByN</span><span class="p">,</span> <span class="n">FockBasisDirectSum</span><span class="p">)):</span>
         <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"basis must be a FockBasisSpec or a realized Fock basis"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">method</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'explicit'</span><span class="p">,</span> <span class="s1">'combinadic'</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"restriction method must be 'explicit' or 'combinadic'"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s1">'combinadic'</span> <span class="ow">and</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="n">FockBasis</span><span class="p">):</span>
+        <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span><span class="s2">"combinadic restriction requires a sector specification or implicit "</span>
+                        <span class="s2">"basis; use method='explicit' to filter a determinant list"</span><span class="p">)</span>
 
     <span class="n">mask</span> <span class="o">=</span> <span class="mi">0</span>
     <span class="k">for</span> <span class="n">orbital</span> <span class="ow">in</span> <span class="n">orbitals</span><span class="p">:</span>
@@ -531,6 +802,8 @@
             <span class="s2">"&lt;= number of selected orbitals"</span>
         <span class="p">)</span>
 
+    <span class="k">if</span> <span class="n">method</span> <span class="o">==</span> <span class="s1">'combinadic'</span><span class="p">:</span>
+        <span class="k">return</span> <span class="n">_restricted_combinadic</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">min_electrons</span><span class="p">,</span> <span class="n">max_electrons</span><span class="p">)</span>
     <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="n">FockBasisSpec</span><span class="p">):</span>
         <span class="k">return</span> <span class="n">FockBasis</span><span class="p">(</span><span class="n">_restricted_states</span><span class="p">(</span><span class="n">basis</span><span class="p">,</span> <span class="n">mask</span><span class="p">,</span> <span class="n">min_electrons</span><span class="p">,</span> <span class="n">max_electrons</span><span class="p">),</span>
                          <span class="n">basis</span><span class="o">.</span><span class="n">norbs</span><span class="p">)</span>
@@ -719,26 +992,27 @@
 
 <div class="viewcode-block" id="get_fock_basis_by_NLz">
 <a class="viewcode-back" href="../../reference/fock_basis.html#edrixs.fock_basis.get_fock_basis_by_NLz">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_fock_basis_by_NLz</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">lz_list</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_fock_basis_by_NLz</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">lz_list</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">basis</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Get decimal digitals to represent Fock states, use good quantum number:</span>
-
-<span class="sd">    - orbital angular momentum :math:`L_{z}`</span>
+<span class="sd">    Group fixed-particle-number determinants by total orbital projection.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    norb: int</span>
 <span class="sd">        Number of orbitals.</span>
 <span class="sd">    N: int</span>
-<span class="sd">        Number of total occupancy.</span>
+<span class="sd">        Total number of electrons.</span>
 <span class="sd">    lz_list: list of int</span>
 <span class="sd">        Quantum number :math:`l_{z}` for each orbital.</span>
+<span class="sd">    basis : FockBasisSpec, FockBinByN, FockBasisDirectSum or FockBasis, optional</span>
+<span class="sd">        An ``N``-electron basis, such as one returned by :func:`get_basis`.</span>
+<span class="sd">        Omit to enumerate states with :func:`get_fock_full_N`.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    res: dict</span>
-<span class="sd">        A dictionary containing the decimal digitals, the key is good</span>
-<span class="sd">        quantum numbers :math:`L_{z}`, the value is a list of int.</span>
+<span class="sd">        Integer determinants for each :math:`L_{z}`, in input basis order.</span>
+<span class="sd">        Empty sectors have empty lists.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -747,32 +1021,33 @@
 <span class="sd">    {-2: [3], -1: [5, 6, 9, 10], 0: [12, 17, 18, 33, 34],</span>
 <span class="sd">     1: [20, 36, 24, 40], 2: [48]}</span>
 <span class="sd">    """</span>
-    <span class="k">return</span> <span class="n">get_fock_basis_by_N_abelian</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">lz_list</span><span class="p">)</span></div>
+    <span class="k">return</span> <span class="n">get_fock_basis_by_N_abelian</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">lz_list</span><span class="p">,</span> <span class="n">basis</span><span class="o">=</span><span class="n">basis</span><span class="p">)</span></div>
 
 
 
 <div class="viewcode-block" id="get_fock_basis_by_NSz">
 <a class="viewcode-back" href="../../reference/fock_basis.html#edrixs.fock_basis.get_fock_basis_by_NSz">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_fock_basis_by_NSz</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">sz_list</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_fock_basis_by_NSz</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">sz_list</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">basis</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Get decimal digitals to represent Fock states, use good quantum number:</span>
-
-<span class="sd">    - spin angular momentum :math:`S_{z}`</span>
+<span class="sd">    Group fixed-particle-number determinants by total spin projection.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    norb: int</span>
 <span class="sd">        Number of orbitals.</span>
 <span class="sd">    N: int</span>
-<span class="sd">        Number of total occupancy.</span>
+<span class="sd">        Total number of electrons.</span>
 <span class="sd">    sz_list: list of int</span>
 <span class="sd">        Quantum number :math:`s_{z}` for each orbital.</span>
+<span class="sd">    basis : FockBasisSpec, FockBinByN, FockBasisDirectSum or FockBasis, optional</span>
+<span class="sd">        An ``N``-electron basis, such as one returned by :func:`get_basis`.</span>
+<span class="sd">        Omit to enumerate states with :func:`get_fock_full_N`.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    res: dict</span>
-<span class="sd">        A dictionary containing the decimal digitals, the key is good quantum</span>
-<span class="sd">        numbers :math:`S_{z}`, the value is a list of int.</span>
+<span class="sd">        Integer determinants for each :math:`S_{z}`, in input basis order.</span>
+<span class="sd">        Empty sectors have empty lists.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -781,32 +1056,33 @@
 <span class="sd">    {-2: [10, 34, 40], -1: [],</span>
 <span class="sd">     0: [3, 6, 9, 12, 18, 33, 36, 24, 48], 1: [], 2: [5, 17, 20]}</span>
 <span class="sd">    """</span>
-    <span class="k">return</span> <span class="n">get_fock_basis_by_N_abelian</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">sz_list</span><span class="p">)</span></div>
+    <span class="k">return</span> <span class="n">get_fock_basis_by_N_abelian</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">sz_list</span><span class="p">,</span> <span class="n">basis</span><span class="o">=</span><span class="n">basis</span><span class="p">)</span></div>
 
 
 
 <div class="viewcode-block" id="get_fock_basis_by_NJz">
 <a class="viewcode-back" href="../../reference/fock_basis.html#edrixs.fock_basis.get_fock_basis_by_NJz">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_fock_basis_by_NJz</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">jz_list</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_fock_basis_by_NJz</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">jz_list</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">basis</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Get decimal digitals to represent Fock states, use good quantum number:</span>
-
-<span class="sd">    - total angular momentum :math:`J_{z}`</span>
+<span class="sd">    Group fixed-particle-number determinants by total angular momentum projection.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    norb: int</span>
 <span class="sd">        Number of orbitals.</span>
 <span class="sd">    N: int</span>
-<span class="sd">        Number of total occupancy.</span>
+<span class="sd">        Total number of electrons.</span>
 <span class="sd">    jz_list: list of int</span>
 <span class="sd">        Quantum number :math:`j_{z}` for each orbital.</span>
+<span class="sd">    basis : FockBasisSpec, FockBinByN, FockBasisDirectSum or FockBasis, optional</span>
+<span class="sd">        An ``N``-electron basis, such as one returned by :func:`get_basis`.</span>
+<span class="sd">        Omit to enumerate states with :func:`get_fock_full_N`.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    res: dict</span>
-<span class="sd">        A dictionary containing the decimal digitals, the key is good quantum</span>
-<span class="sd">        numbers :math:`j_{z}`, the value is a list of int.</span>
+<span class="sd">        Integer determinants for each :math:`J_{z}`, in input basis order.</span>
+<span class="sd">        Empty sectors have empty lists.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -816,72 +1092,100 @@
 <span class="sd">     0: [3, 10, 17, 36, 24], 1: [], 2: [18, 33, 40], 3: [],</span>
 <span class="sd">     4: [34, 48], 5: [], 6: []}</span>
 <span class="sd">    """</span>
-    <span class="k">return</span> <span class="n">get_fock_basis_by_N_abelian</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">jz_list</span><span class="p">)</span></div>
+    <span class="k">return</span> <span class="n">get_fock_basis_by_N_abelian</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">jz_list</span><span class="p">,</span> <span class="n">basis</span><span class="o">=</span><span class="n">basis</span><span class="p">)</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_projection_states</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">basis</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Yield physical determinant integers in the requested basis order."""</span>
+    <span class="k">if</span> <span class="n">basis</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">yield from</span> <span class="n">get_fock_full_N</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">)</span>
+        <span class="k">return</span>
+
+    <span class="n">basis</span> <span class="o">=</span> <span class="n">build_fock_basis</span><span class="p">(</span><span class="n">basis</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">basis</span><span class="o">.</span><span class="n">norbs</span> <span class="o">!=</span> <span class="n">norb</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"basis.norbs must match norb"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">basis</span><span class="p">)):</span>
+        <span class="n">state</span> <span class="o">=</span> <span class="n">basis</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">state</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="ow">or</span> <span class="n">state</span><span class="o">.</span><span class="n">bit_length</span><span class="p">()</span> <span class="o">&gt;</span> <span class="n">norb</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"basis contains a state outside the physical orbitals"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">state</span><span class="o">.</span><span class="n">bit_count</span><span class="p">()</span> <span class="o">!=</span> <span class="n">N</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"basis states must have N electrons"</span><span class="p">)</span>
+        <span class="k">yield</span> <span class="n">state</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_projection_labels</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">values</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Return physical orbital labels and the legacy range of projection keys."""</span>
+    <span class="n">labels</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="n">_index</span><span class="p">,</span> <span class="n">values</span><span class="p">))</span>
+    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span> <span class="o">!=</span> <span class="n">norb</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"provide one projection label per spin-orbital"</span><span class="p">)</span>
+    <span class="n">count</span> <span class="o">=</span> <span class="n">_index</span><span class="p">(</span><span class="n">N</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">labels</span><span class="p">,</span> <span class="nb">range</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">*</span> <span class="n">count</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span> <span class="o">*</span> <span class="n">count</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="get_fock_basis_by_N_abelian">
 <a class="viewcode-back" href="../../reference/fock_basis.html#edrixs.fock_basis.get_fock_basis_by_N_abelian">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_fock_basis_by_N_abelian</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">a_list</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_fock_basis_by_N_abelian</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">a_list</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">basis</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Get decimal digitals to represent Fock states, use some Abelian good</span>
-<span class="sd">    quantum number.</span>
+<span class="sd">    Group fixed-particle-number determinants by an additive integer quantum number.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    norb: int</span>
 <span class="sd">        Number of orbitals.</span>
 <span class="sd">    N: int</span>
-<span class="sd">        Number of total occupancy.</span>
+<span class="sd">        Total number of electrons.</span>
 <span class="sd">    a_list: list of int</span>
 <span class="sd">        Quantum number of the Abelian symmetry for each orbital.</span>
+<span class="sd">    basis : FockBasisSpec, FockBinByN, FockBasisDirectSum or FockBasis, optional</span>
+<span class="sd">        An ``N``-electron basis, such as one returned by :func:`get_basis`.</span>
+<span class="sd">        Omit to enumerate states with :func:`get_fock_full_N`.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
-<span class="sd">    basis: dict</span>
-<span class="sd">        A dictionary containing the decimal digitals, the key is good quantum</span>
-<span class="sd">        numbers, the value is a list of int.</span>
+<span class="sd">    sectors : dict</span>
+<span class="sd">        Maps every integer from ``N * min(a_list)`` to ``N * max(a_list)`` to</span>
+<span class="sd">        the list of retained determinant integers with that projection, in</span>
+<span class="sd">        input basis order. Empty sectors have empty lists.</span>
 <span class="sd">    """</span>
-    <span class="n">result</span> <span class="o">=</span> <span class="n">get_fock_full_N</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">)</span>
-    <span class="n">minimum</span><span class="p">,</span> <span class="n">maximum</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">a_list</span><span class="p">)</span> <span class="o">*</span> <span class="n">N</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">a_list</span><span class="p">)</span> <span class="o">*</span> <span class="n">N</span>
-    <span class="n">basis</span> <span class="o">=</span> <span class="p">{</span><span class="n">value</span><span class="p">:</span> <span class="p">[]</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">minimum</span><span class="p">,</span> <span class="n">maximum</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)}</span>
-    <span class="k">for</span> <span class="n">state</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
+    <span class="n">labels</span><span class="p">,</span> <span class="n">projections</span> <span class="o">=</span> <span class="n">_projection_labels</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">a_list</span><span class="p">)</span>
+    <span class="n">sectors</span> <span class="o">=</span> <span class="p">{</span><span class="n">value</span><span class="p">:</span> <span class="p">[]</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">projections</span><span class="p">}</span>
+    <span class="k">for</span> <span class="n">state</span> <span class="ow">in</span> <span class="n">_projection_states</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">basis</span><span class="p">):</span>
         <span class="n">quantum_number</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span>
-            <span class="n">a_list</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
+            <span class="n">labels</span><span class="p">[</span><span class="n">index</span><span class="p">]</span>
             <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">bit_length</span><span class="p">())</span>
             <span class="k">if</span> <span class="n">state</span> <span class="o">&gt;&gt;</span> <span class="n">index</span> <span class="o">&amp;</span> <span class="mi">1</span>
         <span class="p">)</span>
-        <span class="n">basis</span><span class="p">[</span><span class="n">quantum_number</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">basis</span></div>
+        <span class="n">sectors</span><span class="p">[</span><span class="n">quantum_number</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">sectors</span></div>
 
 
 
 <div class="viewcode-block" id="get_fock_basis_by_N_LzSz">
 <a class="viewcode-back" href="../../reference/fock_basis.html#edrixs.fock_basis.get_fock_basis_by_N_LzSz">[docs]</a>
-<span class="k">def</span><span class="w"> </span><span class="nf">get_fock_basis_by_N_LzSz</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">lz_list</span><span class="p">,</span> <span class="n">sz_list</span><span class="p">):</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_fock_basis_by_N_LzSz</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">lz_list</span><span class="p">,</span> <span class="n">sz_list</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">basis</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">"""</span>
-<span class="sd">    Get decimal digitals to represent Fock states, use good quantum number:</span>
-
-<span class="sd">    - orbital angular momentum :math:`L_{z}`</span>
-<span class="sd">    - spin angular momentum :math:`S_{z}`</span>
+<span class="sd">    Group fixed-particle-number determinants by their orbital and spin projections.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    norb: int</span>
 <span class="sd">        Number of orbitals.</span>
 <span class="sd">    N: int</span>
-<span class="sd">        Number of total occupancy.</span>
+<span class="sd">        Total number of electrons.</span>
 <span class="sd">    lz_list: list of int</span>
 <span class="sd">        Quantum number :math:`l_{z}` for each orbital.</span>
 <span class="sd">    sz_list: list of int</span>
 <span class="sd">        Quantum number :math:`s_{z}` for each orbital.</span>
+<span class="sd">    basis : FockBasisSpec, FockBinByN, FockBasisDirectSum or FockBasis, optional</span>
+<span class="sd">        An ``N``-electron basis, such as one returned by :func:`get_basis`.</span>
+<span class="sd">        Omit to enumerate states with :func:`get_fock_full_N`.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
-<span class="sd">    basis: dict</span>
-<span class="sd">        A dictionary containing the decimal digitals, the key is a tuple of</span>
-<span class="sd">        good quantum numbers (:math:`l_{z}`, :math:`s_{z}`), and the value is</span>
-<span class="sd">        a list of int.</span>
+<span class="sd">    sectors : dict</span>
+<span class="sd">        Integer determinants for each pair (:math:`L_{z}`, :math:`S_{z}`),</span>
+<span class="sd">        in input basis order. Empty sectors have empty lists.</span>
 
 <span class="sd">    Examples</span>
 <span class="sd">    --------</span>
@@ -891,23 +1195,18 @@
 <span class="sd">    &gt;&gt;&gt; edrixs.get_fock_basis_by_N_LzSz(6, 2, lz, sz)[(0, 0)]</span>
 <span class="sd">    [12, 18, 33]</span>
 <span class="sd">    """</span>
-    <span class="n">result</span> <span class="o">=</span> <span class="n">get_fock_full_N</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">)</span>
-    <span class="n">min_lz</span><span class="p">,</span> <span class="n">max_lz</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">lz_list</span><span class="p">)</span> <span class="o">*</span> <span class="n">N</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">lz_list</span><span class="p">)</span> <span class="o">*</span> <span class="n">N</span>
-    <span class="n">min_sz</span><span class="p">,</span> <span class="n">max_sz</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">sz_list</span><span class="p">)</span> <span class="o">*</span> <span class="n">N</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="n">sz_list</span><span class="p">)</span> <span class="o">*</span> <span class="n">N</span>
-    <span class="n">basis</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="p">(</span><span class="n">lz</span><span class="p">,</span> <span class="n">sz</span><span class="p">):</span> <span class="p">[]</span>
-        <span class="k">for</span> <span class="n">lz</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">min_lz</span><span class="p">,</span> <span class="n">max_lz</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
-        <span class="k">for</span> <span class="n">sz</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">min_sz</span><span class="p">,</span> <span class="n">max_sz</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
-    <span class="p">}</span>
-    <span class="k">for</span> <span class="n">state</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
+    <span class="n">lz_list</span><span class="p">,</span> <span class="n">lz_range</span> <span class="o">=</span> <span class="n">_projection_labels</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">lz_list</span><span class="p">)</span>
+    <span class="n">sz_list</span><span class="p">,</span> <span class="n">sz_range</span> <span class="o">=</span> <span class="n">_projection_labels</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">sz_list</span><span class="p">)</span>
+    <span class="n">sectors</span> <span class="o">=</span> <span class="p">{(</span><span class="n">lz</span><span class="p">,</span> <span class="n">sz</span><span class="p">):</span> <span class="p">[]</span> <span class="k">for</span> <span class="n">lz</span> <span class="ow">in</span> <span class="n">lz_range</span> <span class="k">for</span> <span class="n">sz</span> <span class="ow">in</span> <span class="n">sz_range</span><span class="p">}</span>
+    <span class="k">for</span> <span class="n">state</span> <span class="ow">in</span> <span class="n">_projection_states</span><span class="p">(</span><span class="n">norb</span><span class="p">,</span> <span class="n">N</span><span class="p">,</span> <span class="n">basis</span><span class="p">):</span>
         <span class="n">occupied</span> <span class="o">=</span> <span class="p">[</span>
             <span class="n">index</span> <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">bit_length</span><span class="p">())</span>
             <span class="k">if</span> <span class="n">state</span> <span class="o">&gt;&gt;</span> <span class="n">index</span> <span class="o">&amp;</span> <span class="mi">1</span>
         <span class="p">]</span>
         <span class="n">lz</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">lz_list</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="n">occupied</span><span class="p">)</span>
         <span class="n">sz</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">sz_list</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="n">occupied</span><span class="p">)</span>
-        <span class="n">basis</span><span class="p">[(</span><span class="n">lz</span><span class="p">,</span> <span class="n">sz</span><span class="p">)]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">basis</span></div>
+        <span class="n">sectors</span><span class="p">[(</span><span class="n">lz</span><span class="p">,</span> <span class="n">sz</span><span class="p">)]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">state</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">sectors</span></div>
 
 
 

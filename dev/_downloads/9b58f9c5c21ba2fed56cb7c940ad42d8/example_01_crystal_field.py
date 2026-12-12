@@ -9,7 +9,6 @@ This example explains how to implement crystal fields in edrixs.
 import edrixs
 import numpy as np
 import scipy
-from edrixs.fock_basis import FockBasisSpec
 
 np.set_printoptions(precision=2, suppress=True, linewidth=90)
 
@@ -96,8 +95,8 @@ ten_dq, d1, d3 = 2.5, 0.9, .2
 # Since this is a purely atomic calculation with no core shell, we assemble the
 # single-particle ingredients directly rather than going through
 # :func:`~edrixs.models.model_1v1c`.
-# :class:`~edrixs.fock_basis.FockBasisSpec` describes the
-# :math:`d^8` Fock space (8 electrons in 10 spin-orbitals),
+# :func:`~edrixs.fock_basis.get_basis` constructs the
+# :math:`d^8` Fock basis (8 electrons in 10 spin-orbitals).
 # :func:`~edrixs.angular_momentum.cf_tetragonal_d` builds the one-body
 # crystal-field matrix and :func:`~edrixs.coulomb_utensor.get_umat_slater` the
 # Coulomb tensor, both in the default complex-harmonic basis.
@@ -107,7 +106,7 @@ ten_dq, d1, d3 = 2.5, 0.9, .2
 
 
 def diagonalize(scaleU=1):
-    basis_i = FockBasisSpec.from_args(10, 8)
+    basis_i = edrixs.get_basis(norb, noccu)
     slater_i = [term[1] * scaleU for term in atomic_slater[:3]]
     cfmat = edrixs.angular_momentum.cf_tetragonal_d(ten_dq=ten_dq, d1=d1, d3=d3)
     umat_i = edrixs.get_umat_slater('d', *slater_i)
