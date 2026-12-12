@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Release History &mdash; EDRIXS 0+untagged.1.gb0151f1 documentation</title>
+  <title>Release History &mdash; EDRIXS 0+untagged.1.g89186f1 documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/plot_directive.css" />
@@ -20,7 +20,7 @@
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=3c20f56e"></script>
+      <script src="_static/documentation_options.js?v=740d1685"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -63,26 +63,31 @@
 <li class="toctree-l1"><a class="reference internal" href="auto_examples/index.html">Pedagogical examples</a></li>
 <li class="toctree-l1"><a class="reference internal" href="reference/index.html">EDRIXS Reference</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Release History</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#v0-5-0-2026-12-12">v0.5.0 (2026-12-12)</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#fock-spaces-and-operators">Fock spaces and operators</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#compatibility-and-migration">Compatibility and migration</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="#v0-4-0-2026-12-05">v0.4.0 (2026-12-05)</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#atomic-data">Atomic data</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#fock-spaces-and-operators">Fock spaces and operators</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#id1">Fock spaces and operators</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#fixes">Fixes</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#compatibility-and-migration">Compatibility and migration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#id2">Compatibility and migration</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#documentation-and-packaging">Documentation and packaging</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#v0-3-0-2026-11-29">v0.3.0 (2026-11-29)</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#petsc-backend-and-deferred-operators">PETSc backend and deferred operators</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#numerical-methods">Numerical methods</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#id1">Compatibility and migration</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#id2">Documentation and packaging</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#id3">Compatibility and migration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#id4">Documentation and packaging</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#v0-2-0-2026-10-08">v0.2.0 (2026-10-08)</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#new-calculation-interface">New calculation interface</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#numerical-methods-and-utilities">Numerical methods and utilities</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#id3">Compatibility and migration</a></li>
-<li class="toctree-l3"><a class="reference internal" href="#id4">Documentation and packaging</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#id5">Compatibility and migration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#id6">Documentation and packaging</a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#v0-1-3-2026-09-08">v0.1.3 (2026-09-08)</a></li>
@@ -130,6 +135,49 @@
 <p>This page summarizes the user-visible changes in each tagged release.  See the
 <a class="reference external" href="https://github.com/EDRIXS/edrixs/releases">GitHub releases page</a> for the
 complete release notes and downloadable artifacts.</p>
+<section id="v0-5-0-2026-12-12">
+<h2>v0.5.0 (2026-12-12)<a class="headerlink" href="#v0-5-0-2026-12-12" title="Link to this heading"></a></h2>
+<section id="fock-spaces-and-operators">
+<h3>Fock spaces and operators<a class="headerlink" href="#fock-spaces-and-operators" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p>Add <a class="reference internal" href="reference/fock_basis.html#edrixs.fock_basis.get_basis" title="edrixs.fock_basis.get_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">get_basis()</span></code></a> as the standard way to construct a
+Fock basis. Give alternating group sizes and electron counts, for example
+<code class="docutils literal notranslate"><span class="pre">get_basis(10,</span> <span class="pre">8,</span> <span class="pre">6,</span> <span class="pre">6)</span></code> for <span class="math notranslate nohighlight">\(3d^8 2p^6\)</span>, and optionally bound the
+total occupation of selected spin-orbitals with <code class="docutils literal notranslate"><span class="pre">orbitals</span></code>,
+<code class="docutils literal notranslate"><span class="pre">min_electrons</span></code> and <code class="docutils literal notranslate"><span class="pre">max_electrons</span></code>. The basis is implicit
+(<code class="docutils literal notranslate"><span class="pre">method='combinadic'</span></code>) by default; <code class="docutils literal notranslate"><span class="pre">method='explicit'</span></code> stores the
+determinants in the same order. The documentation and examples now use
+<code class="docutils literal notranslate"><span class="pre">get_basis</span></code>.</p></li>
+<li><p>Store restricted bases without listing their determinants. With a selection,
+<code class="docutils literal notranslate"><span class="pre">get_basis</span></code> returns a <a class="reference internal" href="reference/fock_basis.html#edrixs.fock_basis.FockBasisDirectSum" title="edrixs.fock_basis.FockBasisDirectSum"><code class="xref py py-class docutils literal notranslate"><span class="pre">FockBasisDirectSum</span></code></a>: the
+direct sum of the allowed fixed-occupation sectors, ordered by increasing
+holes on the selected orbitals. It is built without enumerating the parent
+Fock space, and the basis stores only sector metadata.
+<code class="docutils literal notranslate"><span class="pre">restrict_fock_basis(...,</span> <span class="pre">method='combinadic')</span></code> builds the same basis and
+can restrict a direct sum again. Dense, SciPy, and PETSc
+operators, including those built with Numba, act on it, with hopping between
+sectors. The Fortran backend rejects it with a clear error.</p></li>
+<li><p>Add a <code class="docutils literal notranslate"><span class="pre">basis=</span></code> keyword to <code class="docutils literal notranslate"><span class="pre">get_fock_basis_by_NLz</span></code>, <code class="docutils literal notranslate"><span class="pre">get_fock_basis_by_NSz</span></code>,
+<code class="docutils literal notranslate"><span class="pre">get_fock_basis_by_NJz</span></code>, <code class="docutils literal notranslate"><span class="pre">get_fock_basis_by_N_abelian</span></code> and
+<code class="docutils literal notranslate"><span class="pre">get_fock_basis_by_N_LzSz</span></code> to group the states of any <span class="math notranslate nohighlight">\(N\)</span>-electron
+basis, including a restricted one, in that basis’s order. These helpers now
+raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> unless they receive one label per spin-orbital.</p></li>
+</ul>
+</section>
+<section id="compatibility-and-migration">
+<h3>Compatibility and migration<a class="headerlink" href="#compatibility-and-migration" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">FockBasisSpec.from_args</span></code> and <code class="docutils literal notranslate"><span class="pre">restrict_fock_basis</span></code> still work as
+before. <code class="docutils literal notranslate"><span class="pre">restrict_fock_basis</span></code> keeps its explicit default, and <code class="docutils literal notranslate"><span class="pre">method</span></code> is
+keyword-only. New code should use <code class="docutils literal notranslate"><span class="pre">get_basis</span></code>.</p></li>
+<li><p>The PETSc backend requires PETSc, SLEPc, petsc4py and slepc4py 3.24 or newer,
+the first petsc4py release with <code class="docutils literal notranslate"><span class="pre">Mat.setPreallocationCOO</span></code>. CI and the
+installation guide now require these versions.</p></li>
+</ul>
+<p><a class="reference external" href="https://github.com/EDRIXS/edrixs/releases/tag/v0.5.0">Release notes</a> |
+<a class="reference external" href="https://github.com/EDRIXS/edrixs/compare/v0.4.0...v0.5.0">Changes since v0.4.0</a></p>
+</section>
+</section>
 <section id="v0-4-0-2026-12-05">
 <h2>v0.4.0 (2026-12-05)<a class="headerlink" href="#v0-4-0-2026-12-05" title="Link to this heading"></a></h2>
 <section id="atomic-data">
@@ -147,8 +195,8 @@ configurations with a 4p, 5p, 6p, 5d, or 6d second shell.</p></li>
 than 1 meV.</p></li>
 </ul>
 </section>
-<section id="fock-spaces-and-operators">
-<h3>Fock spaces and operators<a class="headerlink" href="#fock-spaces-and-operators" title="Link to this heading"></a></h3>
+<section id="id1">
+<h3>Fock spaces and operators<a class="headerlink" href="#id1" title="Link to this heading"></a></h3>
 <ul class="simple">
 <li><p>Add <a class="reference internal" href="reference/fock_basis.html#edrixs.fock_basis.restrict_fock_basis" title="edrixs.fock_basis.restrict_fock_basis"><code class="xref py py-func docutils literal notranslate"><span class="pre">restrict_fock_basis()</span></code></a> to keep only the
 configurations whose occupation of selected spin-orbitals lies within a
@@ -177,8 +225,8 @@ incorrectly; rerun calculations that used them.</p></li>
 reporting the residuals and returning the computed eigenpairs.</p></li>
 </ul>
 </section>
-<section id="compatibility-and-migration">
-<h3>Compatibility and migration<a class="headerlink" href="#compatibility-and-migration" title="Link to this heading"></a></h3>
+<section id="id2">
+<h3>Compatibility and migration<a class="headerlink" href="#id2" title="Link to this heading"></a></h3>
 <ul class="simple">
 <li><p>Deprecate <code class="docutils literal notranslate"><span class="pre">cb_op2</span></code>, which now emits a <code class="docutils literal notranslate"><span class="pre">DeprecationWarning</span></code>. Use
 <code class="docutils literal notranslate"><span class="pre">cb_op(O,</span> <span class="pre">TL,</span> <span class="pre">TR)</span></code>, which is identical.</p></li>
@@ -225,8 +273,8 @@ tolerance, reporting the solver state and continuing.</p></li>
 staged Fortran RIXS <code class="docutils literal notranslate"><span class="pre">linsys_max</span></code> default from 1000 to 5000.</p></li>
 </ul>
 </section>
-<section id="id1">
-<h3>Compatibility and migration<a class="headerlink" href="#id1" title="Link to this heading"></a></h3>
+<section id="id3">
+<h3>Compatibility and migration<a class="headerlink" href="#id3" title="Link to this heading"></a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">build_op</span></code> and numerical <code class="docutils literal notranslate"><span class="pre">get_ops</span></code> now return factories rather than
 matrices. Call a factory to obtain a matrix for arithmetic. Public <code class="docutils literal notranslate"><span class="pre">ed</span></code>,
@@ -235,8 +283,8 @@ reject the removed <code class="docutils literal notranslate"><span class="pre">
 require factories. See <a class="reference internal" href="user/backend.html#lazy-operators"><span class="std std-ref">Preparing and using operators</span></a>.</p></li>
 </ul>
 </section>
-<section id="id2">
-<h3>Documentation and packaging<a class="headerlink" href="#id2" title="Link to this heading"></a></h3>
+<section id="id4">
+<h3>Documentation and packaging<a class="headerlink" href="#id4" title="Link to this heading"></a></h3>
 <ul class="simple">
 <li><p>Combine the overview and reading guide into a “Start here” page and clarify
 model inputs, custom Hamiltonians, and calculation conventions.</p></li>
@@ -285,8 +333,8 @@ channels sharing the same incoming polarization.</p></li>
 backend consistency, and XAS/RIXS spectra.</p></li>
 </ul>
 </section>
-<section id="id3">
-<h3>Compatibility and migration<a class="headerlink" href="#id3" title="Link to this heading"></a></h3>
+<section id="id5">
+<h3>Compatibility and migration<a class="headerlink" href="#id5" title="Link to this heading"></a></h3>
 <ul class="simple">
 <li><p>Deprecate the legacy model-specific Python and Fortran solver wrappers in
 favor of the staged interface. Existing wrappers emit deprecation warnings.</p></li>
@@ -294,8 +342,8 @@ favor of the staged interface. Existing wrappers emit deprecation warnings.</p><
 polarization channels explicitly. Isotropic XAS remains supported.</p></li>
 </ul>
 </section>
-<section id="id4">
-<h3>Documentation and packaging<a class="headerlink" href="#id4" title="Link to this heading"></a></h3>
+<section id="id6">
+<h3>Documentation and packaging<a class="headerlink" href="#id6" title="Link to this heading"></a></h3>
 <ul class="simple">
 <li><p>Update the examples for the staged workflow and document the SciPy, dense,
 and Fortran backend options and numerical-precision considerations.</p></li>
