@@ -98,6 +98,10 @@ Advanced MSBiCG options
 
 * ``mode`` defaults to ``'auto'``; explicit choices are ``'bicg'`` and ``'cocg'``.
   COCG requires a real symmetric Hamiltonian and a real source.
+  MSBiCG probes Hermiticity with random vectors. For ``'auto'`` and ``'cocg'``,
+  it also checks the imaginary part of the products with real probe vectors.
+  This randomized check avoids copying the sparse matrix. ``'auto'`` selects
+  COCG only when both the Hamiltonian and the source pass the reality checks.
 * ``max_reseeds`` (5) limits additional passes on unresolved shifts.
   Failure to meet the absolute tolerance raises ``RuntimeError``.
 * ``seed`` (``'central'``) chooses the incident energy that drives the shared

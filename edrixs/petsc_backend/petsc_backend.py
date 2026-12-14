@@ -9,6 +9,7 @@ module stays cheap and side-effect free.
 from __future__ import annotations
 
 import warnings
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -309,7 +310,6 @@ def xas_petsc(eval_i, evec_i, hmat_n, trans_op, ominc, *,
 
 def _rixs_method(method, backend_kws):
     """Select a PETSc RIXS implementation and translate the legacy KSP selector."""
-    import warnings
     from collections.abc import Mapping
 
     if backend_kws is not None and not isinstance(backend_kws, Mapping):
@@ -332,6 +332,58 @@ def _rixs_method(method, backend_kws):
     if method is not None:
         kws['ksp_type'] = 'shifted_pminres' if method == 'pminres' else method
     return rixs_petsc, kws
+
+
+def _prepare_rixs_inputs(eval_i, evec_i, trans_op, ominc, eloss, *,
+                         gamma_c, gamma_f, thin, thout, phi, pol_type, scatter_axis):
+    """Prepare the energy grids, states and polarization groups for both PETSc solvers."""
+    from .._solvers_helpers import _expand_broadening, _group_rixs_incoming
+
+    eval_i = np.asarray(eval_i, dtype=float)
+    ominc = np.asarray(ominc, dtype=float)
+    eloss = np.asarray(eloss, dtype=float)
+    evec_i = list(evec_i)
+    if len(eval_i) != len(evec_i):
+        raise ValueError("len(eval_i) must equal len(evec_i)")
+
+    ntrans = len(trans_op)
+    if ntrans not in (3, 5):
+        raise ValueError(
+            "len(trans_op) must be 3 for dipole or 5 for quadrupole transitions"
+        )
+
+    if pol_type is None:
+        pol_type = [('linear', 0, 'linear', 0)]
+    if scatter_axis is None:
+        scatter_axis = np.eye(3)
+    else:
+        scatter_axis = np.asarray(scatter_axis, dtype=float)
+    if scatter_axis.shape != (3, 3):
+        raise ValueError("scatter_axis must have shape (3, 3)")
+
+    n_om = len(ominc)
+    neloss = len(eloss)
+    gamma_core = _expand_broadening(gamma_c, n_om, 'gamma_c')
+    gamma_final = _expand_broadening(gamma_f, neloss, 'gamma_f')
+
+    polarizations = [
+        _rixs_polarization_vectors(
+            ntrans, thin, thout, phi,
+            incoming_kind, alpha, outgoing_kind, beta, scatter_axis,
+        )
+        for incoming_kind, alpha, outgoing_kind, beta in pol_type
+    ]
+    incoming_groups = _group_rixs_incoming(polarizations)
+
+    energy_ref = min(eval_i, default=0.0)
+    omega_ref = ominc[0] if n_om else 0.0
+    relative_evals = eval_i - energy_ref
+    return SimpleNamespace(
+        eval_i=eval_i, evec_i=evec_i, ominc=ominc, eloss=eloss,
+        gamma_core=gamma_core, gamma_final=gamma_final,
+        energy_ref=energy_ref, omega_ref=omega_ref, relative_evals=relative_evals,
+        incoming_groups=incoming_groups, npol=len(polarizations),
+    )
 
 
 def rixs_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
@@ -418,7 +470,6 @@ def rixs_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
     PETSc = _petsc_module()
     from .lanczos import lanczos_tridiagonal
     from ..poles import get_spectra_from_poles
-    from .._solvers_helpers import _expand_broadening, _group_rixs_incoming
 
     nkryl = int(kws.pop('nkryl', OPTIONS['rixs']['nkryl'].default))
     linsys_tol = float(
@@ -432,48 +483,12 @@ def rixs_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
     if pminres_library is not None and ksp_type != 'shifted_pminres':
         raise ValueError('pminres_library requires ksp_type=shifted_pminres')
 
-    eval_i = np.asarray(eval_i, dtype=float)
-    ominc = np.asarray(ominc, dtype=float)
-    eloss = np.asarray(eloss, dtype=float)
-    evec_i = list(evec_i)
-    num_gs = len(evec_i)
-    if len(eval_i) != num_gs:
-        raise ValueError("len(eval_i) must equal len(evec_i)")
-
-    ntrans = len(trans_op)
-    if ntrans not in (3, 5):
-        raise ValueError(
-            "len(trans_op) must be 3 for dipole or 5 for quadrupole transitions"
-        )
-
-    if pol_type is None:
-        pol_type = [('linear', 0, 'linear', 0)]
-    if scatter_axis is None:
-        scatter_axis = np.eye(3)
-    else:
-        scatter_axis = np.asarray(scatter_axis, dtype=float)
-    if scatter_axis.shape != (3, 3):
-        raise ValueError("scatter_axis must have shape (3, 3)")
-
-    n_om = len(ominc)
-    neloss = len(eloss)
-    gamma_core = _expand_broadening(gamma_c, n_om, 'gamma_c')
-    gamma_final = _expand_broadening(gamma_f, neloss, 'gamma_f')
-
-    polarizations = [
-        _rixs_polarization_vectors(
-            ntrans, thin, thout, phi,
-            incoming_kind, alpha, outgoing_kind, beta, scatter_axis,
-        )
-        for incoming_kind, alpha, outgoing_kind, beta in pol_type
-    ]
-    incoming_groups = _group_rixs_incoming(polarizations)
-
-    energy_ref = min(eval_i, default=0.0)
-    omega_ref = ominc[0] if n_om else 0.0
-    relative_evals = eval_i - energy_ref
+    data = _prepare_rixs_inputs(
+        eval_i, evec_i, trans_op, ominc, eloss, gamma_c=gamma_c, gamma_f=gamma_f,
+        thin=thin, thout=thout, phi=phi, pol_type=pol_type, scatter_axis=scatter_axis,
+    )
     matrix_lifetime = kws.pop('matrix_lifetime', OPTIONS['rixs']['matrix_lifetime'].default)
-    matrices = [None] * ntrans
+    matrices = [None] * len(trans_op)
     centered_i = None
     shifted = None
     ksp = None
@@ -481,19 +496,19 @@ def rixs_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
     rhs = None
     previous_z = 0.0
     try:
-        rixs = np.zeros((n_om, neloss, len(pol_type)), dtype=float)
+        rixs = np.zeros((len(data.ominc), len(data.eloss), data.npol), dtype=float)
         poles = []
-        for iom, omega in enumerate(ominc):
+        for iom, omega in enumerate(data.ominc):
             poles_per_om = [
                 {'npoles': [], 'eigval': [], 'norm': [], 'alpha': [], 'beta': []}
-                for _ in polarizations
+                for _ in range(data.npol)
             ]
-            for ig in range(num_gs):
-                if not incoming_groups:
+            for ig, energy in enumerate(data.relative_evals):
+                if not data.incoming_groups:
                     continue
-                z = (omega - omega_ref) + relative_evals[ig] + 1j * gamma_core[iom]
+                z = (omega - data.omega_ref) + energy + 1j * data.gamma_core[iom]
 
-                for polvec_i, channels in incoming_groups:
+                for polvec_i, channels in data.incoming_groups:
                     # Absorption: assemble only components with nonzero coefficients.
                     rhs = None
                     for index, coefficient in enumerate(polvec_i):
@@ -506,7 +521,7 @@ def rixs_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
                         if matrix_lifetime == 'recompute':
                             matrix = trans_op[index]()
                         term = matrix.createVecLeft()
-                        matrix.mult(evec_i[ig], term)
+                        matrix.mult(data.evec_i[ig], term)
                         term.scale(coefficient)
                         if matrix_lifetime == 'recompute':
                             matrix.destroy()
@@ -521,8 +536,8 @@ def rixs_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
                     if rhs is not None and rhs.norm() != 0:
                         if shifted is None:
                             shifted = hmat_n()
-                            shifted.shift(-energy_ref)
-                            shifted.shift(-omega_ref)
+                            shifted.shift(-data.energy_ref)
+                            shifted.shift(-data.omega_ref)
                             shifted.scale(-1.0)
                             previous_z = 0.0
                             ksp = PETSc.KSP().create(shifted.getComm())
@@ -564,7 +579,7 @@ def rixs_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
                     for ip, polvec_f in channels:
                         alpha_i, beta_i, norm_i = np.array([0.0]), np.array([]), 0.0
                         if sol is not None:
-                            seed = evec_i[ig].duplicate()
+                            seed = data.evec_i[ig].duplicate()
                             seed.set(0)
                             # Emission: apply and release each component separately.
                             for index, coefficient in enumerate(np.conj(polvec_f)):
@@ -584,13 +599,13 @@ def rixs_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
                                     matrix.destroy()
                             try:
                                 if skip_gs:
-                                    for gs_vec in evec_i:
+                                    for gs_vec in data.evec_i:
                                         # PETSc dot conjugates its second argument.
                                         seed.axpy(-seed.dot(gs_vec), gs_vec)
                                 if seed.norm() != 0:
                                     if centered_i is None:
                                         centered_i = hmat_i()
-                                        centered_i.shift(-energy_ref)
+                                        centered_i.shift(-data.energy_ref)
                                     alpha_i, beta_i, norm_i = lanczos_tridiagonal(
                                         centered_i, seed, nkryl=nkryl
                                     )
@@ -602,19 +617,20 @@ def rixs_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
 
                         pole_dict = poles_per_om[ip]
                         pole_dict['npoles'].append(len(alpha_i))
-                        pole_dict['eigval'].append(relative_evals[ig])
+                        pole_dict['eigval'].append(energy)
                         pole_dict['norm'].append(norm_i)
                         pole_dict['alpha'].append(alpha_i)
                         pole_dict['beta'].append(beta_i)
 
             for ip, pole_dict in enumerate(poles_per_om):
-                rixs[iom, :, ip] = get_spectra_from_poles(
-                    pole_dict, eloss, gamma_final, temperature
-                )
+                if data.evec_i:
+                    rixs[iom, :, ip] = get_spectra_from_poles(
+                        pole_dict, data.eloss, data.gamma_final, temperature
+                    )
                 if return_poles:
-                    pole_dict['eigval'] = list(eval_i)
+                    pole_dict['eigval'] = list(data.eval_i)
                     pole_dict['alpha'] = [
-                        alpha + energy_ref if norm != 0 else alpha
+                        alpha + data.energy_ref if norm != 0 else alpha
                         for alpha, norm in zip(pole_dict['alpha'], pole_dict['norm'])
                     ]
             if return_poles:

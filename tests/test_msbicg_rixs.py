@@ -1,4 +1,6 @@
 """MSBiCG RIXS checks; PETSc cases also support MPI pytest runs."""
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose
@@ -21,6 +23,47 @@ def test_options_and_operator_validation():
             validate_options('rixs', bad)
     with pytest.raises(ValueError, match='petsc'):
         edrixs.rixs([], [], None, None, [], [], [], method='msbicg')
+    petsc = operator_factory(np.eye(2), 'petsc')
+    for method in ('pminres', 'msbicg'):
+        with pytest.raises(ValueError, match='petsc'):
+            edrixs.rixs([], [], petsc, petsc, [petsc, petsc, operator_factory(np.eye(2))],
+                        [], [], method=method)
+
+
+def test_matrix_probes_without_csr():
+    PETSc = pytest.importorskip('petsc4py.PETSc')
+    from edrixs.petsc_backend.msbicg import matrix_checks, solve_distributed
+
+    h = PETSc.Mat().createAIJ((4, 4), comm=PETSc.COMM_WORLD)
+    h.setUp()
+    lo, hi = h.getOwnershipRange()
+    # Only the second rank owns the imaginary entries in a two-rank run.
+    for row in range(lo, hi):
+        h[row, row] = row + 1
+        if row == 2:
+            h[2, 3] = 1j
+        if row == 3:
+            h[3, 2] = -1j
+    h.assemble()
+    b = h.createVecRight()
+    try:
+        # Expose only the operations needed by the probes.
+        probe = SimpleNamespace(norm=h.norm, getComm=h.getComm,
+                                createVecRight=h.createVecRight, mult=h.mult)
+        real_h = matrix_checks(probe)
+        assert not real_h
+        b.set(1.)
+        assert solve_distributed(h, b, [1j], real_h=real_h).mode == 'bicg'
+        with pytest.raises(ValueError, match='real symmetric'):
+            solve_distributed(h, b, [1j], real_h=real_h, mode='cocg')
+        if lo <= 3 < hi:
+            h[3, 2] = 1j
+        h.assemble()
+        with pytest.raises(ValueError, match='Hermitian'):
+            matrix_checks(probe, check_real=False)
+    finally:
+        b.destroy()
+        h.destroy()
 
 
 @pytest.mark.parametrize('skip_gs', [False, True])
@@ -54,6 +97,11 @@ def test_msbicg_matches_petsc(skip_gs, batch):
         args = (energies, states, operator_factory(initial, 'petsc'),
                 operator_factory(intermediate, 'petsc'), operator_factories(ops, 'petsc'),
                 ominc, eloss)
+        for method in ('pminres', 'msbicg'):
+            with pytest.raises(ValueError, match='scatter_axis'):
+                edrixs.rixs(*args, method=method, scatter_axis=np.eye(2))
+            empty = edrixs.rixs([], [], *args[2:], method=method)
+            assert_allclose(empty, np.zeros((len(ominc), len(eloss), 1)))
         opts = dict(gamma_c=[.125, .25, .2], gamma_f=np.full(len(eloss), .05),
                     pol_type=[('left', 0., 'right', 0.), ('left', 0., 'linear', .4)],
                     temperature=3000., skip_gs=skip_gs, return_poles=True)
@@ -117,6 +165,12 @@ def test_absolute_residual_and_independent_lanczos_columns():
     residual_vec = b.duplicate()
     try:
         shifts = np.array([1j, 2+1j])
+        b.set(1j)
+        with pytest.raises(ValueError, match='real source'):
+            solve_distributed(h, b, shifts, real_h=True, mode='cocg')
+        for invalid in ({'mode': 'bad'}, {'atol': 0.}, {'maxiter': 0}, {'max_reseeds': -1}):
+            with pytest.raises(ValueError):
+                solve_distributed(h, b, shifts, real_h=True, **invalid)
         for scale, atol in [(0, 1.), (.25, 1.), (.25, 1e-10), (100., 1e-8)]:
             b.set(scale)
             result = solve_distributed(h, b, shifts, real_h=True, atol=atol)

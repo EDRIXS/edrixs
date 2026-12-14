@@ -4,23 +4,13 @@ from __future__ import annotations
 
 import numpy as np
 
-from .._solvers_helpers import _expand_broadening, _group_rixs_incoming
-from .petsc_backend import _rixs_polarization_vectors
 from ..utils import boltz_dist
 from .batched_lanczos import batched_lanczos_distributed, continued_fraction_spectra
-from .msbicg import basis_block, column, matrix_checks, solve_distributed
+from .msbicg import _select_mode, _solve_batch, basis_block, column, matrix_checks
 from .msbicg_options import OPTIONS, validate_options
+from .petsc_backend import _prepare_rixs_inputs
 
 __all__ = ['rixs_msbicg_petsc']
-
-# backend_kws name -> keyword of solve_distributed
-_SOLVER_KEYS = {
-    'mode': 'mode',
-    'linsys_tol': 'atol',
-    'linsys_maxiter': 'maxiter',
-    'max_reseeds': 'max_reseeds',
-    'breakdown_tol': 'breakdown_tol',
-}
 
 
 def _defaults(operation, backend_kws):
@@ -63,8 +53,6 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
         recurrence.
         ``gamma_c`` must be positive.
     """
-    if any(getattr(op, 'backend', None) != 'petsc' for op in (hmat_i, hmat_n, *trans_op)):
-        raise ValueError("msbicg requires operators built with backend='petsc'")
     kws = _defaults('rixs', backend_kws)
     batch = kws['batch_size']
     seed = kws['seed']
@@ -73,47 +61,22 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
                          "zero-based position within each batch".format(seed, batch))
     nkryl = kws['nkryl']
     diagnostics = kws['diagnostics']
-    solver_opts = {argument: kws[name] for name, argument in _SOLVER_KEYS.items()}
+    mode = kws['mode']
+    data = _prepare_rixs_inputs(
+        eval_i, evec_i, trans_op, ominc, eloss, gamma_c=gamma_c, gamma_f=gamma_f,
+        thin=thin, thout=thout, phi=phi, pol_type=pol_type, scatter_axis=scatter_axis,
+    )
+    if not np.all(np.isfinite(data.gamma_core) & (data.gamma_core > 0)):
+        raise ValueError("gamma_c must be positive and finite for MSBiCG (Im z > 0)")
 
-    eval_i = np.asarray(eval_i, dtype=float)
-    ominc = np.asarray(ominc, dtype=float)
-    eloss = np.asarray(eloss, dtype=float)
-    evec_i = list(evec_i)
-    num_gs = len(evec_i)
-    if len(eval_i) != num_gs:
-        raise ValueError("len(eval_i) must equal len(evec_i)")
-    ntrans = len(trans_op)
-    if ntrans not in (3, 5):
-        raise ValueError("len(trans_op) must be 3 for dipole or 5 for quadrupole transitions")
-    if pol_type is None:
-        pol_type = [('linear', 0, 'linear', 0)]
-    scatter_axis = np.eye(3) if scatter_axis is None else np.asarray(scatter_axis, dtype=float)
-    if scatter_axis.shape != (3, 3):
-        raise ValueError("scatter_axis must have shape (3, 3)")
+    ninc = len(data.ominc)
+    weights = boltz_dist(data.relative_evals, temperature) if data.evec_i else np.zeros(0)
+    spectrum = np.zeros((ninc, len(data.eloss), data.npol))
+    if return_poles:
+        poles_all = [[{'eigval': [], 'npoles': [], 'norm': [], 'alpha': [], 'beta': []}
+                      for _ in range(data.npol)] for _ in range(ninc)]
 
-    ninc, nloss = len(ominc), len(eloss)
-    gamma_core = np.asarray(_expand_broadening(gamma_c, ninc, 'gamma_c'), dtype=float)
-    gamma_final = _expand_broadening(gamma_f, nloss, 'gamma_f')
-    if np.any(gamma_core <= 0):
-        raise ValueError("gamma_c must be positive for MSBiCG (Im z > 0)")
-
-    polarizations = [
-        _rixs_polarization_vectors(ntrans, thin, thout, phi,
-                                   incoming_kind, alpha, outgoing_kind, beta, scatter_axis)
-        for incoming_kind, alpha, outgoing_kind, beta in pol_type
-    ]
-    incoming_groups = _group_rixs_incoming(polarizations)
-
-    energy_ref = min(eval_i, default=0.0)
-    omega_ref = ominc[0] if ninc else 0.0
-    relative_evals = eval_i - energy_ref
-    weights = boltz_dist(relative_evals, temperature) if num_gs else np.zeros(0)
-
-    spectrum = np.zeros((ninc, nloss, len(pol_type)))
-    poles_all = [[{'eigval': [], 'npoles': [], 'norm': [], 'alpha': [], 'beta': []}
-                  for _ in polarizations] for _ in range(ninc)]
-
-    matrices = [None] * ntrans
+    matrices = [None] * len(trans_op)
     centered_n = centered_i = None
     rhs = None
     sol = term_i = None
@@ -124,16 +87,15 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
                 matrices[index] = trans_op[index]()
             return matrices[index]
 
-        for ig in range(num_gs):
-            energy = relative_evals[ig]
-            for igroup, (polvec_i, channels) in enumerate(incoming_groups):
+        for ig, energy in enumerate(data.relative_evals):
+            for igroup, (polvec_i, channels) in enumerate(data.incoming_groups):
                 # Absorption: b = D_in |g>, common to every incident energy.
                 for index, coefficient in enumerate(polvec_i):
                     if coefficient == 0:
                         continue
                     matrix = transition(index)
                     term = matrix.createVecLeft()
-                    matrix.mult(evec_i[ig], term)
+                    matrix.mult(data.evec_i[ig], term)
                     term.scale(coefficient)
                     if rhs is None:
                         rhs = term
@@ -141,20 +103,25 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
                         rhs.axpy(1.0, term)
                         term.destroy()
                 has_source = rhs is not None and rhs.norm() != 0
-                if has_source and centered_n is None:
-                    centered_n = hmat_n()
-                    centered_n.shift(-(energy_ref + omega_ref))
-                    real_h = matrix_checks(centered_n)
-                    sol = centered_n.createVecRight()
+                if has_source:
+                    if centered_n is None:
+                        centered_n = hmat_n()
+                        centered_n.shift(-(data.energy_ref + data.omega_ref))
+                        real_h = matrix_checks(centered_n, check_real=(mode != 'bicg'))
+                        sol = centered_n.createVecRight()
+                    selected = _select_mode(real_h, rhs, mode)
 
                 for lo in range(0, ninc, batch):
                     hi = min(ninc, lo + batch)
                     X = None
                     if has_source:
-                        shifts = (ominc[lo:hi] - omega_ref) + energy + 1j * gamma_core[lo:hi]
-                        opts = dict(solver_opts, seed=(
-                            seed if isinstance(seed, str) else min(seed, len(shifts) - 1)))
-                        result = solve_distributed(centered_n, rhs, shifts, real_h=real_h, **opts)
+                        shifts = (data.ominc[lo:hi] - data.omega_ref) + energy + 1j * data.gamma_core[lo:hi]
+                        batch_seed = seed if isinstance(seed, str) else min(seed, len(shifts) - 1)
+                        result = _solve_batch(
+                            centered_n, rhs, shifts, mode=selected, seed=batch_seed,
+                            atol=kws['linsys_tol'], maxiter=kws['linsys_maxiter'],
+                            max_reseeds=kws['max_reseeds'], breakdown_tol=kws['breakdown_tol'],
+                        )
                         X = result.values
                         if diagnostics is not None:
                             diagnostics.append(_record(
@@ -165,7 +132,7 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
                         if X is not None:
                             if centered_i is None:
                                 centered_i = hmat_i()
-                                centered_i.shift(-energy_ref)
+                                centered_i.shift(-data.energy_ref)
                                 term_i = centered_i.createVecRight()
                             with basis_block(centered_i, hi - lo) as seeds:
                                 for j in range(hi - lo):
@@ -177,12 +144,12 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
                                                 transition(index).multHermitian(sol, term_i)
                                                 seed_vec.axpy(coefficient, term_i)
                                         if skip_gs:
-                                            for g in evec_i:
+                                            for g in data.evec_i:
                                                 seed_vec.axpy(-seed_vec.dot(g), g)
                                 alphas, betas, npoles, norms = batched_lanczos_distributed(
                                     centered_i, seeds, nkryl)
                             spectra = continued_fraction_spectra(
-                                alphas, betas, npoles, norms, eloss + 1j * gamma_final + energy)
+                                alphas, betas, npoles, norms, data.eloss + 1j * data.gamma_final + energy)
                             spectrum[lo:hi, :, ip] += weights[ig] * spectra
                         if return_poles:
                             for j in range(hi - lo):
@@ -200,8 +167,8 @@ def rixs_msbicg_petsc(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
         if return_poles:
             for incident_poles in poles_all:
                 for poles in incident_poles:
-                    poles['eigval'] = list(eval_i)
-                    poles['alpha'] = [alpha + energy_ref if norm != 0 else alpha
+                    poles['eigval'] = list(data.eval_i)
+                    poles['alpha'] = [alpha + data.energy_ref if norm != 0 else alpha
                                       for alpha, norm in zip(poles['alpha'], poles['norm'])]
             return spectrum, poles_all
         return spectrum

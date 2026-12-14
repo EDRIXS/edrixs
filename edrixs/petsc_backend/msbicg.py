@@ -23,6 +23,8 @@ from types import SimpleNamespace
 import numpy as np
 from slepc4py import SLEPc
 
+from .msbicg_options import validate_options
+
 FLOATMIN = np.finfo(np.float64).tiny    # tiny positive lower bound in denominator checks
 EPS = np.finfo(np.float64).eps          # detects an exhausted seed residual
 
@@ -67,44 +69,49 @@ def column(bv, index):
         bv.restoreColumn(index, vec)
 
 
-def matrix_checks(H):
-    """Probe Hermiticity and check whether all matrix entries are real."""
+def matrix_checks(H, *, check_real=True):
+    """Probe Hermiticity and, if requested, eligibility for the real recurrence.
+
+    For standard normal real v, E[||Im(Hv)||²] = ||Im(H)||_F². Reuse the
+    Hermiticity products so the probes need no access to matrix storage.
+    Return False when the reality check is disabled for explicit BiCG.
+    """
     hnorm = H.norm()
     if not np.isfinite(hnorm):
         raise ValueError("nonfinite H")
-    comm = H.getComm()
-    rng = np.random.default_rng(1234 + comm.getRank())
+    rng = np.random.default_rng(1234 + H.getComm().getRank())
+    real_h = check_real
     with _work_vectors(H.createVecRight, 3) as (u, v, product):
+        n = u.getLocalSize()
         for _ in range(2):
-            for probe in (u, v):
-                n = probe.getLocalSize()
-                probe.getArray()[:] = rng.standard_normal(n) + 1j * rng.standard_normal(n)
+            u.getArray()[:] = rng.standard_normal(n) + 1j * rng.standard_normal(n)
+            v.getArray()[:] = rng.standard_normal(n)
             H.mult(v, product)
             lhs = product.dot(u)
+            if real_h:
+                # The next matvec overwrites product. Its norm is global under MPI.
+                product.getArray().real.fill(0)
+                real_h = product.norm() <= 1e-14 * hnorm
             H.mult(u, product)
             rhs = v.dot(product)
             if abs(lhs - rhs) > 1e-12 * max(hnorm, 1.0) * u.norm() * v.norm():
                 raise ValueError("physical H must be Hermitian")
-    _, _, values = H.getValuesCSR()
-    imag_max = np.array([np.max(np.abs(values.imag), initial=0.)])
-    if comm.getSize() > 1:
-        from mpi4py import MPI
-        comm.tompi4py().Allreduce(MPI.IN_PLACE, imag_max, op=MPI.MAX)
-    return imag_max[0] <= 1e-14 * max(hnorm, 1.0)
+    return real_h
 
 
 def _select_mode(real_h, b, mode):
-    if mode not in ('auto', 'bicg', 'cocg'):
-        raise ValueError("mode must be auto, bicg, or cocg")
+    """Resolve a validated mode once for all batches sharing this source."""
     if mode == 'bicg':
         return mode
-    with _work_vectors(b.duplicate, 1) as (imag,):
-        imag.getArray()[:] = b.getArray(readonly=True).imag
-        real_b = imag.norm() <= 1e-14 * max(b.norm(), FLOATMIN)
-    if mode == 'cocg' and not (real_h and real_b):
+    if real_h:
+        with _work_vectors(b.duplicate, 1) as (imag,):
+            imag.getArray()[:] = b.getArray(readonly=True).imag
+            if imag.norm() <= 1e-14 * max(b.norm(), FLOATMIN):
+                return 'cocg'
+    if mode == 'cocg':
         raise ValueError("cocg requires real symmetric H and a real source; "
                          "use bicg for complex inputs")
-    return ('cocg' if real_h and real_b else 'bicg') if mode == 'auto' else mode
+    return 'bicg'
 
 
 def _ms_pass(H, b, z, values, directions, *, seed=0, mode='bicg', atol=1e-6, maxiter=1000, breakdown_tol=1e-14):
@@ -233,15 +240,21 @@ def solve_distributed(H, b, shifts, *, real_h, seed='central', mode='auto', atol
     index into ``shifts``. Each reseeding pass uses the unresolved shift with
     the largest true residual instead.
     """
+    validate_options('rixs', {
+        'mode': mode, 'linsys_tol': atol, 'linsys_maxiter': maxiter,
+        'max_reseeds': max_reseeds, 'breakdown_tol': breakdown_tol,
+    })
+    return _solve_batch(H, b, shifts, mode=_select_mode(real_h, b, mode), seed=seed,
+                        atol=atol, maxiter=maxiter, max_reseeds=max_reseeds,
+                        breakdown_tol=breakdown_tol)
+
+
+def _solve_batch(H, b, shifts, *, mode, seed, atol, maxiter, max_reseeds, breakdown_tol):
+    """Solve one shift batch with validated options and a resolved recurrence."""
     z = np.asarray(shifts, dtype=complex).reshape(-1)
     if not (len(z) > 0 and np.all(np.isfinite(z)) and np.all(np.imag(z) > 0)):
         raise ValueError("shifts must be finite, nonempty, with Im(z)>0")
-    if not np.isfinite(atol) or atol <= 0:
-        raise ValueError("atol must be finite and positive")
-    if not (maxiter > 0 and max_reseeds >= 0):
-        raise ValueError("invalid iteration/reseed limits")
     first_seed = _seed_position(seed, len(z))
-    selected = _select_mode(real_h, b, mode)
     ns = len(z)
     values = np.zeros((b.getLocalSize(), ns), complex, order='F')
     estimates, residuals = np.full(ns, np.inf), np.full(ns, np.inf)
@@ -249,7 +262,7 @@ def solve_distributed(H, b, shifts, *, real_h, seed='central', mode='auto', atol
     bn = b.norm()
     if bn <= atol:
         return SimpleNamespace(values=values, estimated=np.full(ns, bn), true_absolute=np.full(ns, bn),
-                               iterations=0, matvecs=0, mode=selected, passes=passes,
+                               iterations=0, matvecs=0, mode=mode, passes=passes,
                                acceptance="true_residual")
     for attempt in range(0, max_reseeds + 1):
         unresolved = np.flatnonzero(residuals > atol)
@@ -259,7 +272,7 @@ def solve_distributed(H, b, shifts, *, real_h, seed='central', mode='auto', atol
         width = len(unresolved)
         with basis_block(H, width) as X, basis_block(H, width) as work:
             pass_ = _ms_pass(H, b, z[unresolved], X, work, seed=local_seed,
-                             mode=selected, atol=0.1 * atol, maxiter=maxiter,
+                             mode=mode, atol=0.1 * atol, maxiter=maxiter,
                              breakdown_tol=breakdown_tol)
             X.matMult(H, work)
             true = np.empty(width)
@@ -283,5 +296,5 @@ def solve_distributed(H, b, shifts, *, real_h, seed='central', mode='auto', atol
             "MSBiCG failed true residual acceptance: worst={}, atol={}; passes={}".format(
                 np.max(residuals), atol, passes))
     return SimpleNamespace(values=values, estimated=estimates, true_absolute=residuals,
-                           iterations=iterations, matvecs=matvecs, mode=selected,
+                           iterations=iterations, matvecs=matvecs, mode=mode,
                            passes=passes, acceptance="true_residual")

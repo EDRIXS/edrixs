@@ -560,6 +560,8 @@ def rixs(eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss, *,
     }[hmat_i.backend]
 
     if hmat_i.backend == 'petsc':
+        if any(getattr(op, 'backend', 'petsc') != 'petsc' for op in (hmat_n, *trans_op)):
+            raise ValueError("PETSc RIXS requires consistent backend='petsc' operators")
         rixs_backend, backend_kws = petsc_backend._rixs_method(method, backend_kws)
     return rixs_backend(
         eval_i, evec_i, hmat_i, hmat_n, trans_op, ominc, eloss,
