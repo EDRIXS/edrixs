@@ -14,7 +14,8 @@ their Python bindings, and MPI. These install only on **Linux and macOS**.
 
 We recommend these installation options in order of preference:
 
-1. On Linux or macOS, :ref:`install with conda-forge <conda-installation>`.
+1. On Linux or macOS, :ref:`install from conda-forge with conda or Pixi
+   <conda-installation>`.
 2. On Windows, use the :ref:`EDRIXS Docker image <edrixsanddocker>` to run
    the PETSc backend in a container.
 3. For smaller problems on Windows, :ref:`install with pip <pip-installation>`
@@ -25,10 +26,21 @@ We recommend these installation options in order of preference:
 Linux and macOS: conda-forge installation with PETSc
 -----------------------------------------------------
 
-Create an environment for the conda-forge package::
+With conda, create and activate an EDRIXS environment::
 
     conda create -n edrixs -c conda-forge --strict-channel-priority edrixs
     conda activate edrixs
+
+With Pixi, start a project using the conda-forge channel::
+
+    pixi init --channel conda-forge edrixs-project
+    cd edrixs-project
+
+From that directory, or from an existing Pixi workspace that uses conda-forge,
+add EDRIXS and open a shell in the environment::
+
+    pixi add edrixs
+    pixi shell
 
 Use ``backend='petsc'`` when building operators for the PETSc backend.
 
