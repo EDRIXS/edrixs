@@ -42,7 +42,7 @@ ll = 0
 case = 's'
 norb = 4
 noccu = 2
-basis = edrixs.get_fock_basis_int(norb, noccu)
+basis = edrixs.get_basis(norb, noccu)
 
 ################################################################################
 # Create function to populate and diagonalize matrices
@@ -142,8 +142,10 @@ plt.show()
 # of the single particle states.
 
 def get_single_particle_repesentations(v):
-    # binary occupation vectors, in the same order as ``basis``
-    fock_vectors = np.array(edrixs.get_fock_bin_by_N(norb, noccu))
+    # Row i describes the determinant multiplying v[i, :] in the eigenvectors.
+    states = (basis.decode(i) for i in range(len(basis)))
+    fock_vectors = np.array([[(state >> orbital) & 1 for orbital in range(norb)]
+                             for state in states])
     reps = []
     for i in range(6):
         rep = sum([vec*weight for weight, vec

@@ -9,8 +9,9 @@ dependencies.
 
 **The most powerful version of EDRIXS uses the PETSc backend**, which
 distributes operator construction, diagonalization, and spectra over MPI and is
-needed for large problems. PETSc requires complex PETSc and SLEPc libraries,
-their Python bindings, and MPI. These install only on **Linux and macOS**.
+needed for large problems. The PETSc backend requires PETSc, SLEPc, petsc4py, and
+slepc4py 3.24 or newer, with double-precision complex scalars and MPI.
+These install only on **Linux and macOS**.
 
 We recommend these installation options in order of preference:
 

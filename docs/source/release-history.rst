@@ -26,6 +26,48 @@ Unreleased: Fortran removal
   :func:`~edrixs.manybody_operator.four_fermion` in favor of
   :func:`~edrixs.solvers.build_op` with ``backend='dense'``.
 
+v0.5.0 (2026-12-12)
+--------------------
+
+Fock spaces and operators
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* Add :func:`~edrixs.fock_basis.get_basis` as the standard way to construct a
+  Fock basis. Give alternating group sizes and electron counts, for example
+  ``get_basis(10, 8, 6, 6)`` for :math:`3d^8 2p^6`, and optionally bound the
+  total occupation of selected spin-orbitals with ``orbitals``,
+  ``min_electrons`` and ``max_electrons``. The basis is implicit
+  (``method='combinadic'``) by default; ``method='explicit'`` stores the
+  determinants in the same order. The documentation and examples now use
+  ``get_basis``.
+* Store restricted bases without listing their determinants. With a selection,
+  ``get_basis`` returns a :class:`~edrixs.fock_basis.FockBasisDirectSum`: the
+  direct sum of the allowed fixed-occupation sectors, ordered by increasing
+  holes on the selected orbitals. It is built without enumerating the parent
+  Fock space, and the basis stores only sector metadata.
+  ``restrict_fock_basis(..., method='combinadic')`` builds the same basis and
+  can restrict a direct sum again. Dense, SciPy, and PETSc
+  operators, including those built with Numba, act on it, with hopping between
+  sectors. The Fortran backend rejects it with a clear error.
+* Add a ``basis=`` keyword to ``get_fock_basis_by_NLz``, ``get_fock_basis_by_NSz``,
+  ``get_fock_basis_by_NJz``, ``get_fock_basis_by_N_abelian`` and
+  ``get_fock_basis_by_N_LzSz`` to group the states of any :math:`N`-electron
+  basis, including a restricted one, in that basis's order. These helpers now
+  raise ``ValueError`` unless they receive one label per spin-orbital.
+
+Compatibility and migration
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+* ``FockBasisSpec.from_args`` and ``restrict_fock_basis`` still work as
+  before. ``restrict_fock_basis`` keeps its explicit default, and ``method`` is
+  keyword-only. New code should use ``get_basis``.
+* The PETSc backend requires PETSc, SLEPc, petsc4py and slepc4py 3.24 or newer,
+  the first petsc4py release with ``Mat.setPreallocationCOO``. CI and the
+  installation guide now require these versions.
+
+`Release notes <https://github.com/EDRIXS/edrixs/releases/tag/v0.5.0>`__ |
+`Changes since v0.4.0 <https://github.com/EDRIXS/edrixs/compare/v0.4.0...v0.5.0>`__
+
 v0.4.0 (2026-12-05)
 --------------------
 

@@ -63,9 +63,9 @@ def build_op(emat, umat, lb, rb=None, *, backend='scipy',
     umat : array-like, sparse matrix, or None
         Coefficients of the two-body part. Pass ``None`` when the operator has
         no two-body contribution.
-    lb : FockBasisSpec or FockBasis
+    lb : FockBasisSpec, FockBasis, FockBinByN or FockBasisDirectSum
         Basis metadata or realized basis for the output (left) many-body space.
-    rb : FockBasisSpec, FockBasis, or None, optional
+    rb : FockBasisSpec, FockBasis, FockBinByN, FockBasisDirectSum or None, optional
         Basis metadata or realized basis for the input (right) many-body space.
         When omitted, ``lb`` is
         used for both sides.
@@ -144,6 +144,8 @@ def get_ops(
         Backend-neutral problem definition returned by :mod:`edrixs.models`
         model functions. Both sectors use the full orbital space, with a
         filled initial core. Transitions act directly between these bases.
+        Either sector can use a basis returned by
+        :func:`~edrixs.fock_basis.restrict_fock_basis`.
     backend : {'scipy', 'dense', 'petsc'}, optional
         Backend used for the returned operators. The default is ``'scipy'``.
     basis_method : {'combinadic', 'explicit'}, optional

@@ -1,21 +1,20 @@
 """Disk-cached operator kernels, imported only when Numba is requested."""
 
+from math import comb
+
 import numpy as np
 from numba import njit
+
+# All binomials through 64 orbitals fit in int64; intermediate products in
+# the multiplicative recurrence can overflow long before the result does.
+_BINOMIAL = np.array([[comb(n, k) for k in range(65)] for n in range(65)], dtype=np.int64)
 
 
 @njit(cache=True, inline='always')
 def comb_jit(n, k):
     if k < 0 or k > n:
         return 0
-    if k == 0 or k == n:
-        return 1
-    if k > n - k:
-        k = n - k
-    result = 1
-    for i in range(k):
-        result = (result * (n - i)) // (i + 1)
-    return result
+    return _BINOMIAL[n, k]
 
 
 @njit(cache=True, inline='always')
@@ -31,22 +30,14 @@ def popcount_u64(value):
 def hash_decoder_jit(rank, norb, nocc):
     state = np.uint64(0)
     j = nocc
-    i = norb - 1
-    c = comb_jit(i, j)
-    while i >= 0 and j > 0:
+    for i in range(norb - 1, -1, -1):
+        if j == 0:
+            break
+        c = comb_jit(i, j)
         if c <= rank:
             state |= np.uint64(1) << np.uint64(norb - 1 - i)
             rank -= c
-            old_i, old_j = i, j
-            i -= 1
             j -= 1
-            if j == 0 or i < 0:
-                break
-            c = (c * old_j) // old_i
-        else:
-            if i == 0:
-                break
-            c = (c * (i - j)) // i
             i -= 1
     return state
 
@@ -102,19 +93,52 @@ def encode_combinadic_jit(state, norbs, noccus, offsets, sizes, strides):
 
 
 @njit(cache=True)
-def build_combinadic(
-    rb_norbs, rb_noccus, rb_offsets, rb_sizes, rb_strides,
-    lb_norbs, lb_noccus, lb_offsets, lb_sizes, lb_strides,
-    e_terms, e_vals, u_terms, u_vals, cstart, cend,
-):
+def _decode_basis(index, meta):
+    # Numba resolves the metadata type independently on each side at compile time.
+    if not hasattr(meta, 'sector_offsets'):
+        return decode_combinadic_jit(index, meta[0], meta[1], meta[2], meta[3])
+    sector = np.searchsorted(meta.sector_offsets, index, side='right') - 1
+    packed = decode_combinadic_jit(index - meta.sector_offsets[sector],
+                                   meta.widths, meta.occupations[sector],
+                                   meta.shell_offsets, meta.sizes[sector])
+    if not len(meta.runs):
+        return packed
+    state = np.uint64(0)
+    for phys, local, bits in meta.runs:
+        state |= ((packed >> local) & bits) << phys
+    return state
+
+
+@njit(cache=True)
+def _encode_basis(state, meta):
+    if not hasattr(meta, 'sector_offsets'):
+        return encode_combinadic_jit(state, meta[0], meta[1], meta[2], meta[3], meta[4])
+    key = np.uint64(0)
+    for i in range(len(meta.widths)):
+        count = popcount_u64(state & meta.group_masks[i])
+        key = key * np.uint64(meta.widths[i] + 1) + np.uint64(count)
+    pos = np.searchsorted(meta.sorted_keys, key)
+    if pos == len(meta.sorted_keys) or meta.sorted_keys[pos] != key:
+        return -1
+    sector = meta.sector_indices[pos]
+    packed = state
+    if len(meta.runs):
+        packed = np.uint64(0)
+        for phys, local, bits in meta.runs:
+            packed |= ((state >> phys) & bits) << local
+    rank = encode_combinadic_jit(packed, meta.widths, meta.occupations[sector],
+                                 meta.shell_offsets, meta.sizes[sector], meta.strides[sector])
+    return meta.sector_offsets[sector] + rank
+
+
+@njit(cache=True)
+def build_combinadic(rb_meta, lb_meta, e_terms, e_vals, u_terms, u_vals, cstart, cend):
     rows = []
     cols = []
     vals = []
 
     for column in range(cstart, cend):
-        state0 = decode_combinadic_jit(
-            column, rb_norbs, rb_noccus, rb_offsets, rb_sizes
-        )
+        state0 = _decode_basis(column, rb_meta)
 
         for t in range(e_terms.shape[0]):
             iorb = int(e_terms[t, 0])
@@ -131,9 +155,7 @@ def build_combinadic(
             sign_2 = sign_count_u64(state, iorb)
             state |= bit_i
 
-            row = encode_combinadic_jit(
-                state, lb_norbs, lb_noccus, lb_offsets, lb_sizes, lb_strides
-            )
+            row = _encode_basis(state, lb_meta)
             if row != -1:
                 rows.append(row)
                 cols.append(column)
@@ -171,9 +193,7 @@ def build_combinadic(
             sign_4 = sign_count_u64(state, lorb)
             state |= bit_l
 
-            row = encode_combinadic_jit(
-                state, lb_norbs, lb_noccus, lb_offsets, lb_sizes, lb_strides
-            )
+            row = _encode_basis(state, lb_meta)
             if row != -1:
                 rows.append(row)
                 cols.append(column)

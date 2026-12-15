@@ -137,7 +137,9 @@ defined above and evaluates the Hamiltonian in it.
 
 * ``emat``, ``umat`` -- the one- and two-body coefficients from the first
   stage.  Pass ``None`` for whichever of the two is absent.
-* ``basis`` -- a Fock-basis specification, or a realized basis.
+* ``basis`` -- use the specification returned by a model or construct your own
+  basis with :func:`edrixs.get_basis <edrixs.fock_basis.get_basis>`.
+  See :ref:`fock-basis-conventions` for fixed occupations and ligand-hole cutoffs.
 * ``backend`` -- the representation the operator is returned in.
 
 It returns a zero-argument callable with a ``.backend`` label. Calling it builds
