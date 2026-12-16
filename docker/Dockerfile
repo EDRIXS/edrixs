@@ -15,7 +15,7 @@ RUN pixi lock --check --offline \
     && cat /tmp/activation >> /tmp/entrypoint \
     && printf '\nexec "$@"\n' >> /tmp/entrypoint
 
-FROM ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b AS app
+FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS app
 RUN useradd --create-home --shell /bin/bash mambauser
 COPY --from=build /app/.pixi/envs/container /app/.pixi/envs/container
 COPY --from=build --chmod=0755 /tmp/entrypoint /usr/local/bin/edrixs-entrypoint
