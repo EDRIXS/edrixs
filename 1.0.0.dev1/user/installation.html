@@ -1,0 +1,217 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Installation &mdash; EDRIXS 1.0.0.dev1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
+      <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+      <link rel="stylesheet" type="text/css" href="../_static/sg_gallery.css?v=c83e6b79" />
+      <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
+      <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
+      <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/version-switcher.css?v=23edc989" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=c4f33018"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
+      <script src="../_static/version-switcher.js?v=7c26ac8e"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="EDRIXS and Docker" href="usedocker.html" />
+    <link rel="prev" title="Start here" href="whatisedrixs.html" />
+   
+  <meta name="edrixs-doc-version" content="1.0.0.dev1">
+  <meta name="edrixs-doc-site-root" content="/edrixs/">
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            EDRIXS
+              <img src="../_static/EDRIXS_logo.png" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">EDRIXS User Guide</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="whatisedrixs.html">Start here</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Installation</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#linux-and-macos-conda-forge-installation-with-petsc">Linux and macOS: conda-forge installation with PETSc</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#lighter-pip-installation-without-petsc">Lighter pip installation without PETSc</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#development-with-pixi">Development with Pixi</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="usedocker.html">EDRIXS and Docker</a></li>
+<li class="toctree-l2"><a class="reference internal" href="devcontainer.html">Dev Container</a></li>
+<li class="toctree-l2"><a class="reference internal" href="introduction.html">Introduction to EDRIXS</a></li>
+<li class="toctree-l2"><a class="reference internal" href="conventions.html">Conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="backend.html">Backend</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html">Examples</a></li>
+<li class="toctree-l2"><a class="reference internal" href="papers.html">EDRIXS papers</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../auto_examples/index.html">Pedagogical examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">EDRIXS Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../release-history.html">Release History</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">EDRIXS</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">EDRIXS User Guide</a></li>
+      <li class="breadcrumb-item active">Installation</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/user/installation.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="installation">
+<span id="id1"></span><h1>Installation<a class="headerlink" href="#installation" title="Link to this heading"></a></h1>
+<p>EDRIXS supports three <a class="reference internal" href="backend.html#backend"><span class="std std-ref">backends</span></a>: Dense, SciPy, and PETSc.
+Each uses different matrix representations and numerical methods, with its own
+dependencies.</p>
+<p><strong>The most powerful version of EDRIXS uses the PETSc backend</strong>, which
+distributes operator construction, diagonalization, and spectra over MPI and is
+needed for large problems. The PETSc backend requires PETSc, SLEPc, petsc4py, and
+slepc4py 3.24 or newer, with double-precision complex scalars and MPI.
+These install only on <strong>Linux and macOS</strong>.</p>
+<p>We recommend these installation options in order of preference:</p>
+<ol class="arabic simple">
+<li><p>On Linux or macOS, <a class="reference internal" href="#conda-installation"><span class="std std-ref">install from conda-forge with conda or Pixi</span></a>.</p></li>
+<li><p>On Windows, use the <a class="reference internal" href="usedocker.html#edrixsanddocker"><span class="std std-ref">EDRIXS Docker image</span></a> to run
+the PETSc backend in a container.</p></li>
+<li><p>For smaller problems on Windows, <a class="reference internal" href="#pip-installation"><span class="std std-ref">install with pip</span></a>
+to use the Dense and SciPy backends without PETSc.</p></li>
+</ol>
+<section id="linux-and-macos-conda-forge-installation-with-petsc">
+<span id="conda-installation"></span><h2>Linux and macOS: conda-forge installation with PETSc<a class="headerlink" href="#linux-and-macos-conda-forge-installation-with-petsc" title="Link to this heading"></a></h2>
+<p>With conda, create and activate an EDRIXS environment:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">conda</span> <span class="n">create</span> <span class="o">-</span><span class="n">n</span> <span class="n">edrixs</span> <span class="o">-</span><span class="n">c</span> <span class="n">conda</span><span class="o">-</span><span class="n">forge</span> <span class="o">--</span><span class="n">strict</span><span class="o">-</span><span class="n">channel</span><span class="o">-</span><span class="n">priority</span> <span class="n">edrixs</span>
+<span class="n">conda</span> <span class="n">activate</span> <span class="n">edrixs</span>
+</pre></div>
+</div>
+<p>With Pixi, start a project using the conda-forge channel:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">pixi</span> <span class="n">init</span> <span class="o">--</span><span class="n">channel</span> <span class="n">conda</span><span class="o">-</span><span class="n">forge</span> <span class="n">edrixs</span><span class="o">-</span><span class="n">project</span>
+<span class="n">cd</span> <span class="n">edrixs</span><span class="o">-</span><span class="n">project</span>
+</pre></div>
+</div>
+<p>From that directory, or from an existing Pixi workspace that uses conda-forge,
+add EDRIXS and open a shell in the environment:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">pixi</span> <span class="n">add</span> <span class="n">edrixs</span>
+<span class="n">pixi</span> <span class="n">shell</span>
+</pre></div>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">backend='petsc'</span></code> when building operators for the PETSc backend.</p>
+</section>
+<section id="lighter-pip-installation-without-petsc">
+<span id="pip-installation"></span><h2>Lighter pip installation without PETSc<a class="headerlink" href="#lighter-pip-installation-without-petsc" title="Link to this heading"></a></h2>
+<p>On Windows, in PowerShell:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">py</span> <span class="o">-</span><span class="n">m</span> <span class="n">venv</span> <span class="o">.</span><span class="n">venv</span>
+<span class="o">.</span><span class="n">venv</span>\<span class="n">Scripts</span>\<span class="n">Activate</span><span class="o">.</span><span class="n">ps1</span>
+<span class="n">python</span> <span class="o">-</span><span class="n">m</span> <span class="n">pip</span> <span class="n">install</span> <span class="n">edrixs</span>
+</pre></div>
+</div>
+</section>
+<section id="development-with-pixi">
+<span id="pixidev"></span><h2>Development with Pixi<a class="headerlink" href="#development-with-pixi" title="Link to this heading"></a></h2>
+<p>Development is supported only on Linux and macOS. <a class="reference external" href="https://pixi.sh">Pixi</a>
+manages a locked, reproducible development environment for a source checkout.
+Follow the <a class="reference external" href="https://pixi.prefix.dev/dev/installation/">Pixi installation instructions</a>,
+then clone EDRIXS and change into the checkout:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">git</span> <span class="n">clone</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">github</span><span class="o">.</span><span class="n">com</span><span class="o">/</span><span class="n">EDRIXS</span><span class="o">/</span><span class="n">edrixs</span><span class="o">.</span><span class="n">git</span>
+<span class="n">cd</span> <span class="n">edrixs</span>
+</pre></div>
+</div>
+<p>Pixi reads <code class="docutils literal notranslate"><span class="pre">pixi.toml</span></code> from the checkout. To associate a Pixi environment
+with the folder, run, from inside it:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">pixi</span> <span class="n">install</span> <span class="o">--</span><span class="n">locked</span>
+</pre></div>
+</div>
+<p>This creates the environment in a <code class="docutils literal notranslate"><span class="pre">.pixi</span></code> directory inside the checkout and
+installs EDRIXS from the checkout in editable mode, so your source changes take
+effect without reinstalling. <code class="docutils literal notranslate"><span class="pre">--locked</span></code> installs the exact versions recorded
+in <code class="docutils literal notranslate"><span class="pre">pixi.lock</span></code>. The default environment includes PETSc, SLEPc, and MPI.</p>
+<p>Run commands in the environment with <code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">run</span></code>, or start a shell with the
+environment activated with <code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">shell</span></code>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">pixi</span> <span class="n">run</span> <span class="n">test</span>    <span class="c1"># run the test suite</span>
+<span class="n">pixi</span> <span class="n">shell</span>       <span class="c1"># open a shell with the environment activated</span>
+</pre></div>
+</div>
+<p>Other environments are defined in <code class="docutils literal notranslate"><span class="pre">pixi.toml</span></code>. For example,
+<code class="docutils literal notranslate"><span class="pre">pixi</span> <span class="pre">run</span> <span class="pre">-e</span> <span class="pre">docs</span> <span class="pre">docs</span></code> builds the documentation.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="whatisedrixs.html" class="btn btn-neutral float-left" title="Start here" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="usedocker.html" class="btn btn-neutral float-right" title="EDRIXS and Docker" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2019, Brookhaven National Lab.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

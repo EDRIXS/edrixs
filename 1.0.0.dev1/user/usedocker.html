@@ -1,0 +1,234 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EDRIXS and Docker &mdash; EDRIXS 1.0.0.dev1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
+      <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+      <link rel="stylesheet" type="text/css" href="../_static/sg_gallery.css?v=c83e6b79" />
+      <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-binder.css?v=f4aeca0c" />
+      <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-dataframe.css?v=2082cf3c" />
+      <link rel="stylesheet" type="text/css" href="../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+      <link rel="stylesheet" type="text/css" href="../_static/version-switcher.css?v=23edc989" />
+
+  
+      <script src="../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../_static/documentation_options.js?v=c4f33018"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=f281be69"></script>
+      <script src="../_static/sg-tags.js?v=d80f6fa4"></script>
+      <script src="../_static/version-switcher.js?v=7c26ac8e"></script>
+    <script src="../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Dev Container" href="devcontainer.html" />
+    <link rel="prev" title="Installation" href="installation.html" />
+   
+  <meta name="edrixs-doc-version" content="1.0.0.dev1">
+  <meta name="edrixs-doc-site-root" content="/edrixs/">
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../index.html" class="icon icon-home">
+            EDRIXS
+              <img src="../_static/EDRIXS_logo.png" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">EDRIXS User Guide</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="whatisedrixs.html">Start here</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html">Installation</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">EDRIXS and Docker</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#run-edrixs-in-a-docker-container">Run EDRIXS in a Docker container</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#use-the-docker-image-as-a-dev-container">Use the Docker image as a Dev Container</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#sharing-your-code">Sharing your code</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="devcontainer.html">Dev Container</a></li>
+<li class="toctree-l2"><a class="reference internal" href="introduction.html">Introduction to EDRIXS</a></li>
+<li class="toctree-l2"><a class="reference internal" href="conventions.html">Conventions</a></li>
+<li class="toctree-l2"><a class="reference internal" href="backend.html">Backend</a></li>
+<li class="toctree-l2"><a class="reference internal" href="examples.html">Examples</a></li>
+<li class="toctree-l2"><a class="reference internal" href="papers.html">EDRIXS papers</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../auto_examples/index.html">Pedagogical examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../reference/index.html">EDRIXS Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../release-history.html">Release History</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../index.html">EDRIXS</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="index.html">EDRIXS User Guide</a></li>
+      <li class="breadcrumb-item active">EDRIXS and Docker</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="../_sources/user/usedocker.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="edrixs-and-docker">
+<span id="edrixsanddocker"></span><h1>EDRIXS and Docker<a class="headerlink" href="#edrixs-and-docker" title="Link to this heading"></a></h1>
+<section id="run-edrixs-in-a-docker-container">
+<h2>Run EDRIXS in a Docker container<a class="headerlink" href="#run-edrixs-in-a-docker-container" title="Link to this heading"></a></h2>
+<p>We publish a Docker image containing EDRIXS, OpenMPI, complex PETSc/SLEPc,
+IPython, and JupyterLab, built from a locked conda-forge environment, so you do
+not need to install them yourself. It is the recommended way to use the full
+PETSc version of EDRIXS on Windows, and it works on any OS where
+<a class="reference external" href="https://www.docker.com/">Docker</a> is available. The image is published for
+AMD64 and ARM64 systems.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">latest</span></code> tag tracks the most recent stable release. For reproducible
+work, pin a release tag such as <code class="docutils literal notranslate"><span class="pre">edrixs/edrixs:v0.3.0</span></code>. Available tags are
+listed on <a class="reference external" href="https://hub.docker.com/r/edrixs/edrixs/tags">Docker Hub</a>.</p>
+<p>Follow these steps to use the image:</p>
+<ol class="arabic">
+<li><p>Install <a class="reference external" href="https://www.docker.com/">Docker</a> and start it.</p></li>
+<li><p>Create a directory to store your notebooks and data, and in it create a
+file called <code class="docutils literal notranslate"><span class="pre">docker-compose.yml</span></code> with the following contents:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">services</span><span class="p">:</span>
+  <span class="n">edrixs</span><span class="o">-</span><span class="n">jupyter</span><span class="p">:</span>
+    <span class="n">image</span><span class="p">:</span> <span class="n">edrixs</span><span class="o">/</span><span class="n">edrixs</span><span class="p">:</span><span class="n">latest</span>
+    <span class="n">user</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{UID:-1000}</span><span class="s2">:$</span><span class="si">{GID:-1000}</span><span class="s2">"</span>
+    <span class="n">environment</span><span class="p">:</span>
+      <span class="n">HOME</span><span class="p">:</span> <span class="o">/</span><span class="n">tmp</span>
+    <span class="n">volumes</span><span class="p">:</span>
+      <span class="o">-</span> <span class="o">./</span><span class="p">:</span><span class="o">/</span><span class="n">home</span><span class="o">/</span><span class="n">rixs</span>
+    <span class="n">working_dir</span><span class="p">:</span> <span class="o">/</span><span class="n">home</span><span class="o">/</span><span class="n">rixs</span>
+    <span class="n">ports</span><span class="p">:</span>
+      <span class="o">-</span> <span class="mi">8888</span><span class="p">:</span><span class="mi">8888</span>
+    <span class="n">command</span><span class="p">:</span> <span class="n">jupyter</span> <span class="n">lab</span> <span class="o">--</span><span class="n">ip</span><span class="o">=</span><span class="mf">0.0.0.0</span> <span class="o">--</span><span class="n">port</span><span class="o">=</span><span class="mi">8888</span> <span class="o">--</span><span class="n">no</span><span class="o">-</span><span class="n">browser</span>
+  <span class="n">edrixs</span><span class="o">-</span><span class="n">shell</span><span class="p">:</span>
+    <span class="n">image</span><span class="p">:</span> <span class="n">edrixs</span><span class="o">/</span><span class="n">edrixs</span><span class="p">:</span><span class="n">latest</span>
+    <span class="n">user</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{UID:-1000}</span><span class="s2">:$</span><span class="si">{GID:-1000}</span><span class="s2">"</span>
+    <span class="n">environment</span><span class="p">:</span>
+      <span class="n">HOME</span><span class="p">:</span> <span class="o">/</span><span class="n">tmp</span>
+    <span class="n">volumes</span><span class="p">:</span>
+      <span class="o">-</span> <span class="o">./</span><span class="p">:</span><span class="o">/</span><span class="n">home</span><span class="o">/</span><span class="n">rixs</span>
+    <span class="n">working_dir</span><span class="p">:</span> <span class="o">/</span><span class="n">home</span><span class="o">/</span><span class="n">rixs</span>
+    <span class="n">command</span><span class="p">:</span> <span class="n">bash</span>
+</pre></div>
+</div>
+<p>Your directory is mounted at <code class="docutils literal notranslate"><span class="pre">/home/rixs</span></code> inside the container, so files
+you save there persist after the container stops. The <code class="docutils literal notranslate"><span class="pre">user</span></code> line runs the
+container with your user and group IDs so that it can write to the
+directory. On Linux, if <code class="docutils literal notranslate"><span class="pre">id</span> <span class="pre">-u</span></code> is not 1000, run
+<code class="docutils literal notranslate"><span class="pre">echo</span> <span class="pre">&quot;UID=$(id</span> <span class="pre">-u)&quot;</span> <span class="pre">&gt;</span> <span class="pre">.env;</span> <span class="pre">echo</span> <span class="pre">&quot;GID=$(id</span> <span class="pre">-g)&quot;</span> <span class="pre">&gt;&gt;</span> <span class="pre">.env</span></code> in the same
+directory.</p>
+</li>
+<li><p>Start JupyterLab:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">docker</span> <span class="n">compose</span> <span class="n">up</span> <span class="n">edrixs</span><span class="o">-</span><span class="n">jupyter</span>
+</pre></div>
+</div>
+<p>Open the <code class="docutils literal notranslate"><span class="pre">http://127.0.0.1:8888/lab?token=...</span></code> URL that it prints to
+connect to the Jupyter session. Stop it with <code class="docutils literal notranslate"><span class="pre">Ctrl+C</span></code>.</p>
+</li>
+<li><p>To open a bash shell in the container instead, run:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">docker</span> <span class="n">compose</span> <span class="n">run</span> <span class="o">--</span><span class="n">rm</span> <span class="n">edrixs</span><span class="o">-</span><span class="n">shell</span>
+</pre></div>
+</div>
+<p>From the shell, run <code class="docutils literal notranslate"><span class="pre">ipython</span></code> for an interactive Python session, or run
+scripts in parallel with MPI, for example:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">mpirun</span> <span class="o">-</span><span class="n">np</span> <span class="mi">2</span> <span class="n">python</span> <span class="n">my_script</span><span class="o">.</span><span class="n">py</span>
+</pre></div>
+</div>
+</li>
+</ol>
+<p>The image also contains the EDRIXS examples. To copy them into your directory,
+run <code class="docutils literal notranslate"><span class="pre">cp</span> <span class="pre">-r</span> <span class="pre">/home/mambauser/examples</span> <span class="pre">.</span></code> from the container shell.</p>
+</section>
+<section id="use-the-docker-image-as-a-dev-container">
+<h2>Use the Docker image as a Dev Container<a class="headerlink" href="#use-the-docker-image-as-a-dev-container" title="Link to this heading"></a></h2>
+<p>You can use the EDRIXS Docker image as a <a class="reference external" href="https://containers.readthedocs.io/">Dev Container</a> in VS Code or GitHub Codespaces without
+cloning the full repository. Create a file <code class="docutils literal notranslate"><span class="pre">.devcontainer/devcontainer.json</span></code>
+in your project with the following contents</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"edrixs"</span><span class="p">,</span>
+    <span class="s2">"image"</span><span class="p">:</span> <span class="s2">"edrixs/edrixs:latest"</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>Open the project in VS Code with the <a class="reference external" href="https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers">Dev Containers</a>
+extension installed and choose <strong>Reopen in Container</strong> when prompted.</p>
+<p>See <a class="reference internal" href="devcontainer.html#devcontainer"><span class="std std-ref">Dev Container</span></a> for more details on using Dev Containers with EDRIXS.</p>
+</section>
+<section id="sharing-your-code">
+<h2>Sharing your code<a class="headerlink" href="#sharing-your-code" title="Link to this heading"></a></h2>
+<p>Using Docker is a nice way to straightforwardly share your code with others. The standard way to specify which Docker image is needed to run your code is to include a file named <code class="docutils literal notranslate"><span class="pre">Dockerfile</span></code> with the following contents</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">FROM</span> <span class="n">edrixs</span><span class="o">/</span><span class="n">edrixs</span>
+</pre></div>
+</div>
+<p>You might like to checkout the <a class="reference external" href="https://repo2docker.readthedocs.io/en/latest/">jupyter-repo2docker</a> project, which helps automate the process of building and connecting to docker images. The <a class="reference external" href="https://mybinder.org/">mybinder</a> project might also be helpful as this will open a github repository of notebooks in an executable environment, making your code immediately reproducible by anyone, anywhere.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="installation.html" class="btn btn-neutral float-left" title="Installation" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="devcontainer.html" class="btn btn-neutral float-right" title="Dev Container" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2019, Brookhaven National Lab.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

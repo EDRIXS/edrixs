@@ -1,0 +1,1232 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>edrixs.solvers &mdash; EDRIXS 1.0.0.dev1 documentation</title>
+      <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
+      <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
+      <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+      <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery.css?v=c83e6b79" />
+      <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-binder.css?v=f4aeca0c" />
+      <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-dataframe.css?v=2082cf3c" />
+      <link rel="stylesheet" type="text/css" href="../../_static/sg_gallery-rendered-html.css?v=1277b6f3" />
+      <link rel="stylesheet" type="text/css" href="../../_static/version-switcher.css?v=23edc989" />
+
+  
+      <script src="../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../_static/documentation_options.js?v=c4f33018"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=f281be69"></script>
+      <script src="../../_static/sg-tags.js?v=d80f6fa4"></script>
+      <script src="../../_static/version-switcher.js?v=7c26ac8e"></script>
+    <script src="../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../genindex.html" />
+    <link rel="search" title="Search" href="../../search.html" />
+   
+  <meta name="edrixs-doc-version" content="1.0.0.dev1">
+  <meta name="edrixs-doc-site-root" content="/edrixs/">
+
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="../../index.html" class="icon icon-home">
+            EDRIXS
+              <img src="../../_static/EDRIXS_logo.png" class="logo" alt="Logo"/>
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <ul>
+<li class="toctree-l1"><a class="reference internal" href="../../user/index.html">EDRIXS User Guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../auto_examples/index.html">Pedagogical examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../reference/index.html">EDRIXS Reference</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../release-history.html">Release History</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../index.html">EDRIXS</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">edrixs.solvers</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <h1>Source code for edrixs.solvers</h1><div class="highlight"><pre>
+<span></span><span class="sd">"""Backend-neutral solver interface and deprecated legacy workflows.</span>
+
+<span class="sd">Physical model construction lives in :mod:`edrixs.models`. Numerical operator</span>
+<span class="sd">construction and spectral solvers are implemented in ``*_backend.py`` modules.</span>
+<span class="sd">"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">scipy</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.iostream</span><span class="w"> </span><span class="kn">import</span> <span class="n">write_tensor</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.angular_momentum</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">get_sx</span><span class="p">,</span> <span class="n">get_sy</span><span class="p">,</span> <span class="n">get_sz</span><span class="p">,</span> <span class="n">get_lx</span><span class="p">,</span> <span class="n">get_ly</span><span class="p">,</span> <span class="n">get_lz</span><span class="p">,</span>
+    <span class="n">rmat_to_euler</span><span class="p">,</span> <span class="n">get_wigner_dmat</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.photon_transition</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">get_trans_oper</span><span class="p">,</span> <span class="n">quadrupole_polvec</span><span class="p">,</span> <span class="n">dipole_polvec_xas</span><span class="p">,</span>
+    <span class="n">dipole_polvec_rixs</span><span class="p">,</span> <span class="n">unit_wavevector</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.coulomb_utensor</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_umat_slater</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.manybody_operator</span><span class="w"> </span><span class="kn">import</span> <span class="n">_two_fermion</span><span class="p">,</span> <span class="n">_four_fermion</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.fock_basis</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">FockBasis</span><span class="p">,</span> <span class="n">build_fock_basis</span><span class="p">,</span> <span class="n">get_fock_bin_by_N</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.basis_transform</span><span class="w"> </span><span class="kn">import</span> <span class="n">tmat_r2c</span><span class="p">,</span> <span class="n">cb_op</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">info_atomic_shell</span><span class="p">,</span> <span class="n">slater_integrals_name</span><span class="p">,</span> <span class="n">boltz_dist</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.rixs_utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">scattering_mat</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.soc</span><span class="w"> </span><span class="kn">import</span> <span class="n">atom_hsoc</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.petsc_backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">petsc_backend</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.scipy_backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">scipy_backend</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.dense_backend</span><span class="w"> </span><span class="kn">import</span> <span class="n">dense_backend</span>
+
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="c1"># Backend-neutral staged interface.</span>
+    <span class="s1">'build_op'</span><span class="p">,</span> <span class="s1">'get_ops'</span><span class="p">,</span> <span class="s1">'ed'</span><span class="p">,</span> <span class="s1">'expectation'</span><span class="p">,</span> <span class="s1">'xas'</span><span class="p">,</span> <span class="s1">'rixs'</span><span class="p">,</span>
+
+    <span class="c1"># Legacy dense-Python interface.</span>
+    <span class="s1">'ed_1v1c_py'</span><span class="p">,</span> <span class="s1">'xas_1v1c_py'</span><span class="p">,</span> <span class="s1">'rixs_1v1c_py'</span><span class="p">,</span>
+
+
+<span class="p">]</span>
+
+
+<span class="c1"># -----------------------------------------------------------------------------</span>
+<span class="c1"># Backend-neutral staged interface</span>
+<span class="c1"># -----------------------------------------------------------------------------</span>
+
+
+<div class="viewcode-block" id="build_op">
+<a class="viewcode-back" href="../../reference/solvers.html#edrixs.solvers.build_op">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">build_op</span><span class="p">(</span><span class="n">emat</span><span class="p">,</span> <span class="n">umat</span><span class="p">,</span> <span class="n">lb</span><span class="p">,</span> <span class="n">rb</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s1">'scipy'</span><span class="p">,</span>
+             <span class="n">basis_method</span><span class="o">=</span><span class="s1">'combinadic'</span><span class="p">,</span> <span class="n">use_numba</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">backend_kws</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Prepare a labeled callable that builds a many-body operator.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    emat : array-like or None</span>
+<span class="sd">        Coefficients of the one-body part. Pass ``None`` when the operator has</span>
+<span class="sd">        no one-body contribution.</span>
+<span class="sd">    umat : array-like, sparse matrix, or None</span>
+<span class="sd">        Coefficients of the two-body part. Pass ``None`` when the operator has</span>
+<span class="sd">        no two-body contribution.</span>
+<span class="sd">    lb : FockBasisSpec, FockBasis, FockBinByN or FockBasisDirectSum</span>
+<span class="sd">        Basis metadata or realized basis for the output (left) many-body space.</span>
+<span class="sd">    rb : FockBasisSpec, FockBasis, FockBinByN, FockBasisDirectSum or None, optional</span>
+<span class="sd">        Basis metadata or realized basis for the input (right) many-body space.</span>
+<span class="sd">        When omitted, ``lb`` is</span>
+<span class="sd">        used for both sides.</span>
+<span class="sd">    backend : str, optional</span>
+<span class="sd">        Backend name. The default is ``'scipy'``.</span>
+<span class="sd">    basis_method : {'combinadic', 'explicit'}, optional</span>
+<span class="sd">        Representation used when ``lb``/``rb`` are compact basis specifications.</span>
+<span class="sd">        The default is the implicit combinadic representation.</span>
+<span class="sd">    use_numba : bool, optional</span>
+<span class="sd">        JIT-compile matrix-entry construction. The default is True and requires</span>
+<span class="sd">        Numba. Pass False to use Python construction without Numba.</span>
+<span class="sd">    backend_kws : mapping, optional</span>
+<span class="sd">        Backend-specific construction options. Accepted names, defaults, and</span>
+<span class="sd">        constraints are in the EDRIXS backend keyword reference:</span>
+<span class="sd">        https://edrixs.github.io/edrixs/dev/user/backend.html#backend-options</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    functools.partial</span>
+<span class="sd">        Zero-argument matrix factory with a ``backend`` attribute. Each call</span>
+<span class="sd">        builds a fresh matrix. Coefficient arrays are retained by reference;</span>
+<span class="sd">        later edits affect subsequent builds. Matrix construction and its</span>
+<span class="sd">        backend-specific validation run when the factory is called.</span>
+<span class="sd">    """</span>
+    <span class="k">match</span> <span class="n">backend</span><span class="p">:</span>
+        <span class="k">case</span> <span class="s1">'scipy'</span><span class="p">:</span>
+            <span class="n">build_op_backend</span> <span class="o">=</span> <span class="n">scipy_backend</span><span class="o">.</span><span class="n">build_op_scipy</span>
+        <span class="k">case</span> <span class="s1">'dense'</span><span class="p">:</span>
+            <span class="n">build_op_backend</span> <span class="o">=</span> <span class="n">dense_backend</span><span class="o">.</span><span class="n">build_op_dense</span>
+        <span class="k">case</span> <span class="s1">'petsc'</span><span class="p">:</span>
+            <span class="n">build_op_backend</span> <span class="o">=</span> <span class="n">petsc_backend</span><span class="o">.</span><span class="n">build_op_petsc</span>
+        <span class="k">case</span><span class="w"> </span><span class="k">_</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+                <span class="s2">"Unknown backend </span><span class="si">{!r}</span><span class="s2">; expected 'scipy', 'dense', or 'petsc'"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">backend</span><span class="p">)</span>
+            <span class="p">)</span>
+
+    <span class="n">lb</span> <span class="o">=</span> <span class="n">build_fock_basis</span><span class="p">(</span><span class="n">lb</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">basis_method</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">rb</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">rb</span> <span class="o">=</span> <span class="n">build_fock_basis</span><span class="p">(</span><span class="n">rb</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">basis_method</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">use_numba</span><span class="p">:</span>
+            <span class="n">input_basis</span> <span class="o">=</span> <span class="s1">'explicit'</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">rb</span><span class="p">,</span> <span class="n">FockBasis</span><span class="p">)</span> <span class="k">else</span> <span class="s1">'combinadic'</span>
+            <span class="n">output_basis</span> <span class="o">=</span> <span class="s1">'explicit'</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">lb</span><span class="p">,</span> <span class="n">FockBasis</span><span class="p">)</span> <span class="k">else</span> <span class="s1">'combinadic'</span>
+            <span class="k">if</span> <span class="n">input_basis</span> <span class="o">!=</span> <span class="n">output_basis</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
+                    <span class="s2">"With use_numba=True, the input and output bases must use the same "</span>
+                    <span class="sa">f</span><span class="s2">"representation. The input basis is </span><span class="si">{</span><span class="n">input_basis</span><span class="si">}</span><span class="s2"> and the output "</span>
+                    <span class="sa">f</span><span class="s2">"basis is </span><span class="si">{</span><span class="n">output_basis</span><span class="si">}</span><span class="s2">. Pass basis_method='explicit' when using "</span>
+                    <span class="s2">"a FockBasisSpec with an explicit basis, or pass use_numba=False "</span>
+                    <span class="s2">"to use this combination."</span>
+                <span class="p">)</span>
+
+    <span class="n">factory</span> <span class="o">=</span> <span class="n">partial</span><span class="p">(</span>
+        <span class="n">build_op_backend</span><span class="p">,</span>
+        <span class="n">emat</span><span class="p">,</span>
+        <span class="n">umat</span><span class="p">,</span>
+        <span class="n">lb</span><span class="p">,</span>
+        <span class="n">rb</span><span class="p">,</span>
+        <span class="n">use_numba</span><span class="o">=</span><span class="n">use_numba</span><span class="p">,</span>
+        <span class="n">backend_kws</span><span class="o">=</span><span class="n">backend_kws</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">factory</span><span class="o">.</span><span class="n">backend</span> <span class="o">=</span> <span class="n">backend</span>
+    <span class="k">return</span> <span class="n">factory</span></div>
+
+
+
+<div class="viewcode-block" id="get_ops">
+<a class="viewcode-back" href="../../reference/solvers.html#edrixs.solvers.get_ops">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">get_ops</span><span class="p">(</span>
+    <span class="n">emat_i</span><span class="p">,</span> <span class="n">umat_i</span><span class="p">,</span> <span class="n">basis_i</span><span class="p">,</span> <span class="n">emat_n</span><span class="p">,</span> <span class="n">umat_n</span><span class="p">,</span> <span class="n">basis_n</span><span class="p">,</span> <span class="n">trans_mat</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+    <span class="n">backend</span><span class="o">=</span><span class="s1">'scipy'</span><span class="p">,</span> <span class="n">basis_method</span><span class="o">=</span><span class="s1">'combinadic'</span><span class="p">,</span> <span class="n">use_numba</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+    <span class="n">backend_kws</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Build initial/intermediate Hamiltonians and transition operators.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    emat_i, umat_i, basis_i, emat_n, umat_n, basis_n, trans_mat</span>
+<span class="sd">        Backend-neutral problem definition returned by :mod:`edrixs.models`</span>
+<span class="sd">        model functions. Both sectors use the full orbital space, with a</span>
+<span class="sd">        filled initial core. Transitions act directly between these bases.</span>
+<span class="sd">        Either sector can use a basis returned by</span>
+<span class="sd">        :func:`~edrixs.fock_basis.restrict_fock_basis`.</span>
+<span class="sd">    backend : {'scipy', 'dense', 'petsc'}, optional</span>
+<span class="sd">        Backend used for the returned operators. The default is ``'scipy'``.</span>
+<span class="sd">    basis_method : {'combinadic', 'explicit'}, optional</span>
+<span class="sd">        Basis representation constructed from the model metadata. The default</span>
+<span class="sd">        is ``'combinadic'``.</span>
+<span class="sd">    use_numba : bool, optional</span>
+<span class="sd">        JIT-compile matrix-entry construction. The default is True and requires</span>
+<span class="sd">        Numba. Pass False to use Python construction without Numba.</span>
+<span class="sd">    backend_kws : mapping, optional</span>
+<span class="sd">        Backend-specific operator-construction options. Accepted names,</span>
+<span class="sd">        defaults, and constraints are in the EDRIXS backend keyword reference:</span>
+<span class="sd">        https://edrixs.github.io/edrixs/dev/user/backend.html#backend-options</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    hmat_i, hmat_n, trans_ops</span>
+<span class="sd">        Initial/final Hamiltonian, intermediate Hamiltonian, and transition</span>
+<span class="sd">        labeled factories for the selected numerical backend.</span>
+<span class="sd">        Call a factory to obtain its matrix.</span>
+<span class="sd">    """</span>
+    <span class="n">basis_i</span> <span class="o">=</span> <span class="n">build_fock_basis</span><span class="p">(</span><span class="n">basis_i</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">basis_method</span><span class="p">)</span>
+    <span class="n">basis_n</span> <span class="o">=</span> <span class="n">build_fock_basis</span><span class="p">(</span><span class="n">basis_n</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">basis_method</span><span class="p">)</span>
+
+    <span class="n">hmat_i</span> <span class="o">=</span> <span class="n">build_op</span><span class="p">(</span>
+        <span class="n">emat_i</span><span class="p">,</span> <span class="n">umat_i</span><span class="p">,</span> <span class="n">basis_i</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span>
+        <span class="n">use_numba</span><span class="o">=</span><span class="n">use_numba</span><span class="p">,</span> <span class="n">backend_kws</span><span class="o">=</span><span class="n">backend_kws</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="n">hmat_n</span> <span class="o">=</span> <span class="n">build_op</span><span class="p">(</span>
+        <span class="n">emat_n</span><span class="p">,</span> <span class="n">umat_n</span><span class="p">,</span> <span class="n">basis_n</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span>
+        <span class="n">use_numba</span><span class="o">=</span><span class="n">use_numba</span><span class="p">,</span> <span class="n">backend_kws</span><span class="o">=</span><span class="n">backend_kws</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="n">trans_mat</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">trans_mat</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">trans_mat</span><span class="o">.</span><span class="n">ndim</span> <span class="o">!=</span> <span class="mi">3</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"trans_mat must be a three-dimensional array"</span><span class="p">)</span>
+
+    <span class="n">trans_ops</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">build_op</span><span class="p">(</span>
+            <span class="n">component</span><span class="p">,</span>
+            <span class="kc">None</span><span class="p">,</span>
+            <span class="n">basis_n</span><span class="p">,</span>
+            <span class="n">basis_i</span><span class="p">,</span>
+            <span class="n">backend</span><span class="o">=</span><span class="n">backend</span><span class="p">,</span>
+            <span class="n">use_numba</span><span class="o">=</span><span class="n">use_numba</span><span class="p">,</span> <span class="n">backend_kws</span><span class="o">=</span><span class="n">backend_kws</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="k">for</span> <span class="n">component</span> <span class="ow">in</span> <span class="n">trans_mat</span>
+    <span class="p">]</span>
+    <span class="k">return</span> <span class="n">hmat_i</span><span class="p">,</span> <span class="n">hmat_n</span><span class="p">,</span> <span class="n">trans_ops</span></div>
+
+
+
+<div class="viewcode-block" id="ed">
+<a class="viewcode-back" href="../../reference/solvers.html#edrixs.solvers.ed">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">ed</span><span class="p">(</span><span class="n">hmat_i</span><span class="p">,</span> <span class="n">num_evals</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">shift</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">backend_kws</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Compute low-energy initial states through a numerical backend.</span>
+
+<span class="sd">    Read ``hmat_i.backend`` and pass the factory to that backend.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    hmat_i : labeled operator factory</span>
+<span class="sd">        Initial/final Hamiltonian.</span>
+<span class="sd">    num_evals : int, optional</span>
+<span class="sd">        Number of lowest eigenpairs to return.</span>
+<span class="sd">    shift : float, optional</span>
+<span class="sd">        Real energy offset, normally the final output of a model</span>
+<span class="sd">        constructor. Dense, SciPy, and PETSc ED diagonalize ``hmat_i - shift * I``</span>
+<span class="sd">        and add the offset back to the returned eigenvalues. The supplied</span>
+<span class="sd">        Hamiltonian is not modified. Default zero.</span>
+<span class="sd">    backend_kws : mapping, optional</span>
+<span class="sd">        Backend-specific eigensolver options. Accepted names, defaults, and</span>
+<span class="sd">        constraints are in the EDRIXS backend keyword reference:</span>
+<span class="sd">        https://edrixs.github.io/edrixs/dev/user/backend.html#backend-options</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    eigenvalues, eigenvectors</span>
+<span class="sd">        Lowest retained eigenpairs, with eigenvalues on the original energy</span>
+<span class="sd">        reference even when a nonzero ``shift`` is supplied.</span>
+<span class="sd">    """</span>
+    <span class="n">ed_backend</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s1">'scipy'</span><span class="p">:</span> <span class="n">scipy_backend</span><span class="o">.</span><span class="n">ed_scipy</span><span class="p">,</span>
+        <span class="s1">'dense'</span><span class="p">:</span> <span class="n">dense_backend</span><span class="o">.</span><span class="n">ed_dense</span><span class="p">,</span>
+        <span class="s1">'petsc'</span><span class="p">:</span> <span class="n">petsc_backend</span><span class="o">.</span><span class="n">ed_petsc</span><span class="p">,</span>
+    <span class="p">}[</span><span class="n">hmat_i</span><span class="o">.</span><span class="n">backend</span><span class="p">]</span>
+
+    <span class="k">return</span> <span class="n">ed_backend</span><span class="p">(</span>
+        <span class="n">hmat_i</span><span class="p">,</span>
+        <span class="n">num_evals</span><span class="o">=</span><span class="n">num_evals</span><span class="p">,</span>
+        <span class="n">shift</span><span class="o">=</span><span class="n">shift</span><span class="p">,</span>
+        <span class="n">backend_kws</span><span class="o">=</span><span class="n">backend_kws</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="expectation">
+<a class="viewcode-back" href="../../reference/solvers.html#edrixs.solvers.expectation">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">expectation</span><span class="p">(</span><span class="n">op</span><span class="p">,</span> <span class="n">evecs</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Compute the expectation value of an operator in each of a set of states.</span>
+
+<span class="sd">    .. math::</span>
+
+<span class="sd">        \\langle O \\rangle_k = \\langle v_k | O | v_k \\rangle</span>
+
+<span class="sd">    The operator is applied to the states directly, so the full</span>
+<span class="sd">    :math:`v^{\\dagger} O v` matrix is never formed and sparse and distributed</span>
+<span class="sd">    operators are never converted to dense arrays.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    op : factory or matrix</span>
+<span class="sd">        The operator, either as a factory returned by :func:`build_op` or as a</span>
+<span class="sd">        concrete matrix: a NumPy array, a SciPy sparse matrix or array, a SciPy</span>
+<span class="sd">        ``LinearOperator``, or a ``petsc4py.PETSc.Mat``. A factory is called</span>
+<span class="sd">        once, and a PETSc matrix it builds is destroyed before returning.</span>
+<span class="sd">        The operator is assumed to be Hermitian.</span>
+<span class="sd">    evecs : ndarray or list of petsc4py.PETSc.Vec</span>
+<span class="sd">        The states, as returned by :func:`ed`: an ``(N, k)`` array whose</span>
+<span class="sd">        columns are states, a 1-D array holding a single state, or a list of</span>
+<span class="sd">        PETSc vectors for a PETSc operator.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    values : 1d float ndarray</span>
+<span class="sd">        The real part of :math:`\\langle v_k | O | v_k \\rangle` for each state,</span>
+<span class="sd">        in the order the states were given. The states are not normalized</span>
+<span class="sd">        here; eigenvectors from :func:`ed` already are.</span>
+<span class="sd">    """</span>
+    <span class="n">is_factory</span> <span class="o">=</span> <span class="nb">callable</span><span class="p">(</span><span class="n">op</span><span class="p">)</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">op</span><span class="p">,</span> <span class="s1">'backend'</span><span class="p">)</span>
+    <span class="n">matrix</span> <span class="o">=</span> <span class="n">op</span><span class="p">()</span> <span class="k">if</span> <span class="n">is_factory</span> <span class="k">else</span> <span class="n">op</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="s1">'createVecLeft'</span><span class="p">):</span>  <span class="c1"># petsc4py.PETSc.Mat</span>
+            <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">evecs</span><span class="p">,</span> <span class="s1">'getSize'</span><span class="p">):</span>  <span class="c1"># a single PETSc.Vec</span>
+                <span class="n">evecs</span> <span class="o">=</span> <span class="p">[</span><span class="n">evecs</span><span class="p">]</span>
+            <span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">evecs</span><span class="p">))</span>
+            <span class="n">work</span> <span class="o">=</span> <span class="n">matrix</span><span class="o">.</span><span class="n">createVecLeft</span><span class="p">()</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">psi</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">evecs</span><span class="p">):</span>
+                    <span class="n">matrix</span><span class="o">.</span><span class="n">mult</span><span class="p">(</span><span class="n">psi</span><span class="p">,</span> <span class="n">work</span><span class="p">)</span>
+                    <span class="n">values</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">=</span> <span class="n">work</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">psi</span><span class="p">)</span><span class="o">.</span><span class="n">real</span>  <span class="c1"># dot gives psi^H (O psi)</span>
+            <span class="k">finally</span><span class="p">:</span>
+                <span class="n">work</span><span class="o">.</span><span class="n">destroy</span><span class="p">()</span>
+            <span class="k">return</span> <span class="n">values</span>
+
+        <span class="n">vectors</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">evecs</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">vectors</span><span class="o">.</span><span class="n">ndim</span> <span class="o">==</span> <span class="mi">1</span><span class="p">:</span>
+            <span class="n">vectors</span> <span class="o">=</span> <span class="n">vectors</span><span class="p">[:,</span> <span class="n">np</span><span class="o">.</span><span class="n">newaxis</span><span class="p">]</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">real</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">vectors</span><span class="o">.</span><span class="n">conj</span><span class="p">()</span> <span class="o">*</span> <span class="p">(</span><span class="n">matrix</span> <span class="o">@</span> <span class="n">vectors</span><span class="p">),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">))</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">is_factory</span> <span class="ow">and</span> <span class="nb">hasattr</span><span class="p">(</span><span class="n">matrix</span><span class="p">,</span> <span class="s1">'destroy'</span><span class="p">):</span>
+            <span class="n">matrix</span><span class="o">.</span><span class="n">destroy</span><span class="p">()</span></div>
+
+
+
+<div class="viewcode-block" id="xas">
+<a class="viewcode-back" href="../../reference/solvers.html#edrixs.solvers.xas">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">xas</span><span class="p">(</span><span class="n">eval_i</span><span class="p">,</span> <span class="n">evec_i</span><span class="p">,</span> <span class="n">hmat_n</span><span class="p">,</span> <span class="n">trans_op</span><span class="p">,</span> <span class="n">ominc</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+        <span class="n">gamma_c</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">thin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">phi</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">pol_type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">temperature</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">scatter_axis</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+        <span class="n">backend_kws</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Calculate X-ray absorption spectra through a numerical backend.</span>
+
+<span class="sd">    Backend-neutral physical arguments are passed directly. Numerical</span>
+<span class="sd">    controls belong in ``backend_kws``.</span>
+<span class="sd">    The backend is read from ``hmat_n.backend``. The backend controls matrix</span>
+<span class="sd">    construction and lifetime.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    eval_i : array-like of float, shape (nstate,)</span>
+<span class="sd">        Energies of the retained initial states, normally returned by</span>
+<span class="sd">        :func:`~edrixs.solvers.ed`.</span>
+<span class="sd">    evec_i : backend-owned eigenvector representation</span>
+<span class="sd">        Retained initial-state eigenvectors returned by</span>
+<span class="sd">        :func:`~edrixs.solvers.ed`.  For the ``'dense'`` and ``'scipy'``</span>
+<span class="sd">        backends this is a two-dimensional array whose column ``i`` belongs to</span>
+<span class="sd">        ``eval_i[i]``.</span>
+<span class="sd">    hmat_n : labeled operator factory</span>
+<span class="sd">        Intermediate-state Hamiltonian, normally returned by</span>
+<span class="sd">        :func:`~edrixs.solvers.get_ops`.</span>
+<span class="sd">    trans_op : sequence of labeled operator factories</span>
+<span class="sd">        Transition operators from the initial to the intermediate Hilbert</span>
+<span class="sd">        space.  There must be three components for a dipole transition or five</span>
+<span class="sd">        for a quadrupole transition.</span>
+<span class="sd">    ominc : array-like of float, shape (n_ominc,)</span>
+<span class="sd">        Incident photon-energy grid.</span>
+<span class="sd">    gamma_c : float or array-like of float, optional</span>
+<span class="sd">        Core-hole lifetime broadening.  An array must have the same shape as</span>
+<span class="sd">        ``ominc``.  Default is ``0.1``.</span>
+<span class="sd">    thin, phi : float, optional</span>
+<span class="sd">        Incident and azimuthal angles in radians.  Defaults are ``1.0`` and</span>
+<span class="sd">        ``0.0``, respectively.</span>
+<span class="sd">    pol_type : sequence of tuple or None, optional</span>
+<span class="sd">        Polarization channels.  Each entry is ``(kind, alpha)``, where</span>
+<span class="sd">        ``kind`` is ``'linear'``, ``'left'``, ``'right'``, or ``'isotropic'``</span>
+<span class="sd">        and ``alpha`` is the linear-polarization angle in radians.  The angle</span>
+<span class="sd">        is ignored for circular and isotropic polarization.  The default is</span>
+<span class="sd">        ``[('isotropic', 0.0)]``.</span>
+<span class="sd">    temperature : float, optional</span>
+<span class="sd">        Temperature in kelvin used for the Boltzmann weights of the retained</span>
+<span class="sd">        initial states.  Default is ``1.0``.</span>
+<span class="sd">    scatter_axis : array-like of float, shape (3, 3), or None, optional</span>
+<span class="sd">        Cartesian axes defining the scattering frame.  The identity matrix is</span>
+<span class="sd">        used by default.</span>
+<span class="sd">    backend_kws : mapping or None, optional</span>
+<span class="sd">        Backend-specific solver settings. Accepted names, defaults, and</span>
+<span class="sd">        constraints are in the EDRIXS backend keyword reference:</span>
+<span class="sd">        https://edrixs.github.io/edrixs/dev/user/backend.html#backend-options</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    numpy.ndarray</span>
+<span class="sd">        XAS intensity with shape ``(len(ominc), len(pol_type))``.  When</span>
+<span class="sd">        ``pol_type`` is ``None``, the second dimension has length one.</span>
+
+<span class="sd">    See Also</span>
+<span class="sd">    --------</span>
+<span class="sd">    edrixs.solvers.ed</span>
+<span class="sd">        Compute the retained initial-state eigenpairs.</span>
+<span class="sd">    edrixs.solvers.rixs</span>
+<span class="sd">        Calculate a resonant inelastic X-ray scattering spectrum.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    After constructing the operators and retained eigenstates, calculate an</span>
+<span class="sd">    isotropic spectrum on an incident-energy grid:</span>
+
+<span class="sd">    &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">    &gt;&gt;&gt; import edrixs</span>
+<span class="sd">    &gt;&gt;&gt; ominc = np.linspace(-5.0, 5.0, 201)</span>
+<span class="sd">    &gt;&gt;&gt; spectrum = edrixs.xas(  # doctest: +SKIP</span>
+<span class="sd">    ...     eval_i, evec_i, hmat_n, trans_ops, ominc,</span>
+<span class="sd">    ...     pol_type=[('isotropic', 0.0)]</span>
+<span class="sd">    ... )</span>
+<span class="sd">    """</span>
+    <span class="n">xas_backend</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s1">'scipy'</span><span class="p">:</span> <span class="n">scipy_backend</span><span class="o">.</span><span class="n">xas_scipy</span><span class="p">,</span>
+        <span class="s1">'dense'</span><span class="p">:</span> <span class="n">dense_backend</span><span class="o">.</span><span class="n">xas_dense</span><span class="p">,</span>
+        <span class="s1">'petsc'</span><span class="p">:</span> <span class="n">petsc_backend</span><span class="o">.</span><span class="n">xas_petsc</span><span class="p">,</span>
+    <span class="p">}[</span><span class="n">hmat_n</span><span class="o">.</span><span class="n">backend</span><span class="p">]</span>
+
+    <span class="k">return</span> <span class="n">xas_backend</span><span class="p">(</span>
+        <span class="n">eval_i</span><span class="p">,</span> <span class="n">evec_i</span><span class="p">,</span> <span class="n">hmat_n</span><span class="p">,</span> <span class="n">trans_op</span><span class="p">,</span> <span class="n">ominc</span><span class="p">,</span>
+        <span class="n">gamma_c</span><span class="o">=</span><span class="n">gamma_c</span><span class="p">,</span>
+        <span class="n">thin</span><span class="o">=</span><span class="n">thin</span><span class="p">,</span>
+        <span class="n">phi</span><span class="o">=</span><span class="n">phi</span><span class="p">,</span>
+        <span class="n">pol_type</span><span class="o">=</span><span class="n">pol_type</span><span class="p">,</span>
+        <span class="n">temperature</span><span class="o">=</span><span class="n">temperature</span><span class="p">,</span>
+        <span class="n">scatter_axis</span><span class="o">=</span><span class="n">scatter_axis</span><span class="p">,</span>
+        <span class="n">backend_kws</span><span class="o">=</span><span class="n">backend_kws</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+
+
+<div class="viewcode-block" id="rixs">
+<a class="viewcode-back" href="../../reference/solvers.html#edrixs.solvers.rixs">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">rixs</span><span class="p">(</span><span class="n">eval_i</span><span class="p">,</span> <span class="n">evec_i</span><span class="p">,</span> <span class="n">hmat_i</span><span class="p">,</span> <span class="n">hmat_n</span><span class="p">,</span> <span class="n">trans_op</span><span class="p">,</span> <span class="n">ominc</span><span class="p">,</span> <span class="n">eloss</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+         <span class="n">gamma_c</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">gamma_f</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">thin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">thout</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">phi</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+         <span class="n">pol_type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">scatter_axis</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+         <span class="n">skip_gs</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">return_poles</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">backend_kws</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Calculate resonant inelastic X-ray scattering spectra through a backend.</span>
+
+<span class="sd">    Backend-neutral physical arguments are passed directly. Numerical</span>
+<span class="sd">    controls belong in</span>
+<span class="sd">    ``backend_kws``. The backend is read from ``hmat_i.backend`` and controls</span>
+<span class="sd">    matrix construction and lifetime.</span>
+
+<span class="sd">    If ``skip_gs`` is true, transitions into the retained initial-state</span>
+<span class="sd">    subspace are omitted from the final-state spectrum, matching the legacy</span>
+<span class="sd">    ``skip_gs`` behavior.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    eval_i : array-like of float, shape (nstate,)</span>
+<span class="sd">        Energies of the retained initial states, normally returned by</span>
+<span class="sd">        :func:`~edrixs.solvers.ed`.</span>
+<span class="sd">    evec_i : backend-owned eigenvector representation</span>
+<span class="sd">        Retained initial-state eigenvectors returned by</span>
+<span class="sd">        :func:`~edrixs.solvers.ed`.  For the ``'dense'`` and ``'scipy'``</span>
+<span class="sd">        backends this is a two-dimensional array whose column ``i`` belongs to</span>
+<span class="sd">        ``eval_i[i]``.</span>
+<span class="sd">    hmat_i : labeled operator factory</span>
+<span class="sd">        Initial- and final-state Hamiltonian.</span>
+<span class="sd">    hmat_n : labeled operator factory</span>
+<span class="sd">        Intermediate-state Hamiltonian.  Both Hamiltonians are normally</span>
+<span class="sd">        returned by :func:`~edrixs.solvers.get_ops`.</span>
+<span class="sd">    trans_op : sequence of labeled operator factories</span>
+<span class="sd">        Transition operators from the initial/final Hilbert space to the</span>
+<span class="sd">        intermediate Hilbert space.  There must be three components for a</span>
+<span class="sd">        dipole transition or five for a quadrupole transition.</span>
+<span class="sd">    ominc : array-like of float, shape (n_ominc,)</span>
+<span class="sd">        Incident photon-energy grid.</span>
+<span class="sd">    eloss : array-like of float, shape (n_eloss,)</span>
+<span class="sd">        Energy-loss grid.</span>
+<span class="sd">    gamma_c : float or array-like of float, optional</span>
+<span class="sd">        Core-hole lifetime broadening.  An array must have the same shape as</span>
+<span class="sd">        ``ominc``.  Default is ``0.1``.</span>
+<span class="sd">    gamma_f : float or array-like of float, optional</span>
+<span class="sd">        Final-state broadening.  An array must have the same shape as</span>
+<span class="sd">        ``eloss``.  Default is ``0.01``.</span>
+<span class="sd">    thin, thout, phi : float, optional</span>
+<span class="sd">        Incident, scattered, and azimuthal angles in radians.  Defaults are</span>
+<span class="sd">        ``1.0``, ``1.0``, and ``0.0``, respectively.</span>
+<span class="sd">    pol_type : sequence of tuple or None, optional</span>
+<span class="sd">        Polarization channels.  Each entry is</span>
+<span class="sd">        ``(in_kind, alpha, out_kind, beta)``, where each kind is ``'linear'``,</span>
+<span class="sd">        ``'left'``, or ``'right'`` and ``alpha`` and ``beta`` are the linear</span>
+<span class="sd">        polarization angles in radians.  The angles are ignored for circular</span>
+<span class="sd">        polarization.  Isotropic RIXS polarization is not supported.  The</span>
+<span class="sd">        default is ``[('linear', 0.0, 'linear', 0.0)]``.</span>
+<span class="sd">    temperature : float, optional</span>
+<span class="sd">        Temperature in kelvin used for the Boltzmann weights of the retained</span>
+<span class="sd">        initial states.  Default is ``1.0``.</span>
+<span class="sd">    scatter_axis : array-like of float, shape (3, 3), or None, optional</span>
+<span class="sd">        Cartesian axes defining the scattering frame.  The identity matrix is</span>
+<span class="sd">        used by default.</span>
+<span class="sd">    skip_gs : bool, optional</span>
+<span class="sd">        If True, project the retained initial-state subspace out of the final</span>
+<span class="sd">        states. Default is False.</span>
+<span class="sd">    return_poles : bool, optional</span>
+<span class="sd">        If True, also return the continued-fraction pole data.  Default is</span>
+<span class="sd">        False.</span>
+<span class="sd">    method : str or None, optional</span>
+<span class="sd">        PETSc intermediate solver: pminres (default), msbicg, or a PETSc KSP</span>
+<span class="sd">        type such as gmres. linsys_tol is an absolute residual tolerance.</span>
+<span class="sd">    backend_kws : mapping or None, optional</span>
+<span class="sd">        Backend-specific solver settings. Accepted names, defaults, and</span>
+<span class="sd">        constraints are in the EDRIXS backend keyword reference:</span>
+<span class="sd">        https://edrixs.github.io/edrixs/dev/user/backend.html#backend-options</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    spectrum : numpy.ndarray</span>
+<span class="sd">        RIXS intensity with shape</span>
+<span class="sd">        ``(len(ominc), len(eloss), len(pol_type))``.  When ``pol_type`` is</span>
+<span class="sd">        ``None``, the third dimension has length one.</span>
+<span class="sd">    poles : list of list of dict, optional</span>
+<span class="sd">        Continued-fraction poles indexed first by incident energy and then by</span>
+<span class="sd">        polarization.  Returned together with ``spectrum`` only when</span>
+<span class="sd">        ``return_poles`` is True.</span>
+
+<span class="sd">    See Also</span>
+<span class="sd">    --------</span>
+<span class="sd">    edrixs.solvers.ed</span>
+<span class="sd">        Compute the retained initial-state eigenpairs.</span>
+<span class="sd">    edrixs.solvers.xas</span>
+<span class="sd">        Calculate an X-ray absorption spectrum.</span>
+
+<span class="sd">    Examples</span>
+<span class="sd">    --------</span>
+<span class="sd">    After constructing the operators and retained eigenstates, calculate a</span>
+<span class="sd">    linear-polarization RIXS spectrum:</span>
+
+<span class="sd">    &gt;&gt;&gt; import numpy as np</span>
+<span class="sd">    &gt;&gt;&gt; import edrixs</span>
+<span class="sd">    &gt;&gt;&gt; ominc = np.linspace(-1.0, 1.0, 11)</span>
+<span class="sd">    &gt;&gt;&gt; eloss = np.linspace(0.0, 5.0, 501)</span>
+<span class="sd">    &gt;&gt;&gt; spectrum = edrixs.rixs(  # doctest: +SKIP</span>
+<span class="sd">    ...     eval_i, evec_i, hmat_i, hmat_n, trans_ops, ominc, eloss,</span>
+<span class="sd">    ...     pol_type=[('linear', 0.0, 'linear', 0.0)]</span>
+<span class="sd">    ... )</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">method</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">hmat_i</span><span class="p">,</span> <span class="s1">'backend'</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span> <span class="o">!=</span> <span class="s1">'petsc'</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"method requires operators built with backend='petsc'"</span><span class="p">)</span>
+    <span class="n">rixs_backend</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s1">'scipy'</span><span class="p">:</span> <span class="n">scipy_backend</span><span class="o">.</span><span class="n">rixs_scipy</span><span class="p">,</span>
+        <span class="s1">'dense'</span><span class="p">:</span> <span class="n">dense_backend</span><span class="o">.</span><span class="n">rixs_dense</span><span class="p">,</span>
+        <span class="s1">'petsc'</span><span class="p">:</span> <span class="n">petsc_backend</span><span class="o">.</span><span class="n">rixs_petsc</span><span class="p">,</span>
+    <span class="p">}[</span><span class="n">hmat_i</span><span class="o">.</span><span class="n">backend</span><span class="p">]</span>
+
+    <span class="k">if</span> <span class="n">hmat_i</span><span class="o">.</span><span class="n">backend</span> <span class="o">==</span> <span class="s1">'petsc'</span><span class="p">:</span>
+        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">op</span><span class="p">,</span> <span class="s1">'backend'</span><span class="p">,</span> <span class="s1">'petsc'</span><span class="p">)</span> <span class="o">!=</span> <span class="s1">'petsc'</span> <span class="k">for</span> <span class="n">op</span> <span class="ow">in</span> <span class="p">(</span><span class="n">hmat_n</span><span class="p">,</span> <span class="o">*</span><span class="n">trans_op</span><span class="p">)):</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"PETSc RIXS requires consistent backend='petsc' operators"</span><span class="p">)</span>
+        <span class="n">rixs_backend</span><span class="p">,</span> <span class="n">backend_kws</span> <span class="o">=</span> <span class="n">petsc_backend</span><span class="o">.</span><span class="n">_rixs_method</span><span class="p">(</span><span class="n">method</span><span class="p">,</span> <span class="n">backend_kws</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">rixs_backend</span><span class="p">(</span>
+        <span class="n">eval_i</span><span class="p">,</span> <span class="n">evec_i</span><span class="p">,</span> <span class="n">hmat_i</span><span class="p">,</span> <span class="n">hmat_n</span><span class="p">,</span> <span class="n">trans_op</span><span class="p">,</span> <span class="n">ominc</span><span class="p">,</span> <span class="n">eloss</span><span class="p">,</span>
+        <span class="n">gamma_c</span><span class="o">=</span><span class="n">gamma_c</span><span class="p">,</span>
+        <span class="n">gamma_f</span><span class="o">=</span><span class="n">gamma_f</span><span class="p">,</span>
+        <span class="n">thin</span><span class="o">=</span><span class="n">thin</span><span class="p">,</span>
+        <span class="n">thout</span><span class="o">=</span><span class="n">thout</span><span class="p">,</span>
+        <span class="n">phi</span><span class="o">=</span><span class="n">phi</span><span class="p">,</span>
+        <span class="n">pol_type</span><span class="o">=</span><span class="n">pol_type</span><span class="p">,</span>
+        <span class="n">temperature</span><span class="o">=</span><span class="n">temperature</span><span class="p">,</span>
+        <span class="n">scatter_axis</span><span class="o">=</span><span class="n">scatter_axis</span><span class="p">,</span>
+        <span class="n">skip_gs</span><span class="o">=</span><span class="n">skip_gs</span><span class="p">,</span>
+        <span class="n">return_poles</span><span class="o">=</span><span class="n">return_poles</span><span class="p">,</span>
+        <span class="n">backend_kws</span><span class="o">=</span><span class="n">backend_kws</span><span class="p">,</span>
+    <span class="p">)</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_warn_legacy</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">replacement</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Emit the standard warning for a deprecated legacy solver workflow."""</span>
+    <span class="n">warnings</span><span class="o">.</span><span class="n">warn</span><span class="p">(</span>
+        <span class="s2">"</span><span class="si">{}</span><span class="s2"> is deprecated; use </span><span class="si">{}</span><span class="s2"> instead."</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">replacement</span><span class="p">),</span>
+        <span class="ne">DeprecationWarning</span><span class="p">,</span>
+        <span class="n">stacklevel</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+    <span class="p">)</span>
+
+
+<span class="c1"># -----------------------------------------------------------------------------</span>
+<span class="c1"># Legacy dense-Python workflows</span>
+<span class="c1"># -----------------------------------------------------------------------------</span>
+
+
+<div class="viewcode-block" id="ed_1v1c_py">
+<a class="viewcode-back" href="../../reference/solvers.html#edrixs.solvers.ed_1v1c_py">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">ed_1v1c_py</span><span class="p">(</span><span class="n">shell_name</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">shell_level</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">v_soc</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">c_soc</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+               <span class="n">v_noccu</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">slater</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ext_B</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">on_which</span><span class="o">=</span><span class="s1">'spin'</span><span class="p">,</span>
+               <span class="n">v_cfmat</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">v_othermat</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">loc_axis</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">verbose</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Perform ED for the case of two atomic shells, one valence plus one Core</span>
+<span class="sd">    shell with pure Python solver.</span>
+<span class="sd">    For example, for Ni-:math:`L_3` edge RIXS, they are 3d valence and 2p core shells.</span>
+
+<span class="sd">    It will use scipy.linalg.eigh to exactly diagonalize both the initial and intermediate</span>
+<span class="sd">    Hamiltonians to get all the eigenvalues and eigenvectors, and the transition operators</span>
+<span class="sd">    will be built in the many-body eigenvector basis.</span>
+
+<span class="sd">    This solver is only suitable for small size of Hamiltonian, typically the dimension</span>
+<span class="sd">    of both initial and intermediate Hamiltonian are smaller than 10,000.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    shell_name: tuple of two strings</span>
+<span class="sd">        Names of valence and core shells. The 1st (2nd) string in the tuple is for the</span>
+<span class="sd">        valence (core) shell.</span>
+
+<span class="sd">        - The 1st string can only be 's', 'p', 't2g', 'd', 'f',</span>
+
+<span class="sd">        - The 2nd string can be 's', 'p', 'p12', 'p32', 'd', 'd32', 'd52',</span>
+<span class="sd">          'f', 'f52', 'f72'.</span>
+
+<span class="sd">        For example: shell_name=('d', 'p32') indicates a :math:`L_3` edge transition from</span>
+<span class="sd">        core :math:`p_{3/2}` shell to valence :math:`d` shell.</span>
+<span class="sd">    shell_level: tuple of two float numbers</span>
+<span class="sd">        Energy level of valence (1st element) and core (2nd element) shells.</span>
+
+<span class="sd">        They will be set to zero if not provided.</span>
+<span class="sd">    v_soc: tuple of two float numbers</span>
+<span class="sd">        Spin-orbit coupling strength of valence electrons, for the initial (1st element)</span>
+<span class="sd">        and intermediate (2nd element) Hamiltonians.</span>
+
+<span class="sd">        They will be set to zero if not provided.</span>
+<span class="sd">    c_soc: a float number</span>
+<span class="sd">        Spin-orbit coupling strength of core electrons.</span>
+<span class="sd">    v_noccu: int number</span>
+<span class="sd">        Number of electrons in valence shell.</span>
+<span class="sd">    slater: tuple of two lists</span>
+<span class="sd">        Slater integrals for initial (1st list) and intermediate (2nd list) Hamiltonians.</span>
+<span class="sd">        The order of the elements in each list should be like this:</span>
+
+<span class="sd">        [FX_vv, FX_vc, GX_vc, FX_cc],</span>
+
+<span class="sd">        where X are integers with ascending order, it can be X=0, 2, 4, 6 or X=1, 3, 5.</span>
+<span class="sd">        One can ignore all the continuous zeros at the end of the list.</span>
+
+<span class="sd">        For example, if the full list is: [F0_dd, F2_dd, F4_dd, 0, F2_dp, 0, 0, 0, 0], one can</span>
+<span class="sd">        just provide [F0_dd, F2_dd, F4_dd, 0, F2_dp]</span>
+
+<span class="sd">        All the Slater integrals will be set to zero if slater=None.</span>
+<span class="sd">    ext_B: tuple of three float numbers</span>
+<span class="sd">        Vector of external magnetic field with respect to global :math:`xyz`-axis.</span>
+
+<span class="sd">        They will be set to zero if not provided.</span>
+<span class="sd">    on_which: string</span>
+<span class="sd">        Apply Zeeman exchange field on which sector. Options are 'spin', 'orbital' or 'both'.</span>
+<span class="sd">    v_cfmat: 2d complex array</span>
+<span class="sd">        Crystal field splitting Hamiltonian of valence electrons. The dimension and the orbital</span>
+<span class="sd">        order should be consistent with the type of valence shell.</span>
+
+<span class="sd">        They will be zeros if not provided.</span>
+<span class="sd">    v_othermat: 2d complex array</span>
+<span class="sd">        Other possible Hamiltonian of valence electrons. The dimension and the orbital order</span>
+<span class="sd">        should be consistent with the type of valence shell.</span>
+
+<span class="sd">        They will be zeros if not provided.</span>
+<span class="sd">    loc_axis: 3*3 float array</span>
+<span class="sd">        The local axis with respect to which local orbitals are defined.</span>
+
+<span class="sd">        - x: local_axis[:,0],</span>
+
+<span class="sd">        - y: local_axis[:,1],</span>
+
+<span class="sd">        - z: local_axis[:,2].</span>
+
+<span class="sd">        It will be an identity matrix if not provided.</span>
+<span class="sd">    verbose: int</span>
+<span class="sd">        Level of writing data to files. The eigenvalues (``eval_i.dat`` and</span>
+<span class="sd">        ``eval_n.dat``) will be written if verbose &gt; 0.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    eval_i:  1d float array</span>
+<span class="sd">        The eigenvalues of initial Hamiltonian.</span>
+<span class="sd">    eval_n: 1d float array</span>
+<span class="sd">        The eigenvalues of intermediate Hamiltonian.</span>
+<span class="sd">    trans_op: 3d complex array</span>
+<span class="sd">        The matrices of transition operators in the eigenvector basis.</span>
+<span class="sd">        Their components are defined with respect to the global :math:`xyz`-axis.</span>
+<span class="sd">    """</span>
+    <span class="n">_warn_legacy</span><span class="p">(</span>
+        <span class="s1">'ed_1v1c_py'</span><span class="p">,</span>
+        <span class="s1">'edrixs.models.model_1v1c + edrixs.solvers.get_ops/ed'</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"edrixs &gt;&gt;&gt; Running ED ..."</span><span class="p">)</span>
+    <span class="n">v_name_options</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'s'</span><span class="p">,</span> <span class="s1">'p'</span><span class="p">,</span> <span class="s1">'t2g'</span><span class="p">,</span> <span class="s1">'d'</span><span class="p">,</span> <span class="s1">'f'</span><span class="p">]</span>
+    <span class="n">c_name_options</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'s'</span><span class="p">,</span> <span class="s1">'p'</span><span class="p">,</span> <span class="s1">'p12'</span><span class="p">,</span> <span class="s1">'p32'</span><span class="p">,</span> <span class="s1">'t2g'</span><span class="p">,</span> <span class="s1">'d'</span><span class="p">,</span> <span class="s1">'d32'</span><span class="p">,</span> <span class="s1">'d52'</span><span class="p">,</span> <span class="s1">'f'</span><span class="p">,</span> <span class="s1">'f52'</span><span class="p">,</span> <span class="s1">'f72'</span><span class="p">]</span>
+    <span class="n">v_name</span> <span class="o">=</span> <span class="n">shell_name</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+    <span class="n">c_name</span> <span class="o">=</span> <span class="n">shell_name</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">v_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">v_name_options</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="s2">"NOT supported type of valence shell: "</span><span class="p">,</span> <span class="n">v_name</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">c_name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">c_name_options</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="s2">"NOT supported type of core shell: "</span><span class="p">,</span> <span class="n">c_name</span><span class="p">)</span>
+
+    <span class="n">info_shell</span> <span class="o">=</span> <span class="n">info_atomic_shell</span><span class="p">()</span>
+
+    <span class="c1"># Quantum numbers of angular momentum</span>
+    <span class="n">v_orbl</span> <span class="o">=</span> <span class="n">info_shell</span><span class="p">[</span><span class="n">v_name</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+
+    <span class="c1"># number of orbitals including spin degree of freedom</span>
+    <span class="n">v_norb</span> <span class="o">=</span> <span class="n">info_shell</span><span class="p">[</span><span class="n">v_name</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">c_norb</span> <span class="o">=</span> <span class="n">info_shell</span><span class="p">[</span><span class="n">c_name</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span>
+
+    <span class="c1"># total number of orbitals</span>
+    <span class="n">ntot</span> <span class="o">=</span> <span class="n">v_norb</span> <span class="o">+</span> <span class="n">c_norb</span>
+
+    <span class="n">emat_i</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">ntot</span><span class="p">,</span> <span class="n">ntot</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+    <span class="n">emat_n</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">ntot</span><span class="p">,</span> <span class="n">ntot</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+
+    <span class="c1"># Coulomb interaction</span>
+    <span class="c1"># Get the names of all the required slater integrals</span>
+    <span class="n">slater_name</span> <span class="o">=</span> <span class="n">slater_integrals_name</span><span class="p">((</span><span class="n">v_name</span><span class="p">,</span> <span class="n">c_name</span><span class="p">),</span> <span class="p">(</span><span class="s1">'v'</span><span class="p">,</span> <span class="s1">'c'</span><span class="p">))</span>
+    <span class="n">nslat</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">slater_name</span><span class="p">)</span>
+
+    <span class="n">slater_i</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nslat</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">slater_n</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">nslat</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">slater</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">nslat</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">slater</span><span class="p">[</span><span class="mi">0</span><span class="p">]):</span>
+            <span class="n">slater_i</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="nb">len</span><span class="p">(</span><span class="n">slater</span><span class="p">[</span><span class="mi">0</span><span class="p">])]</span> <span class="o">=</span> <span class="n">slater</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">slater_i</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">slater</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">:</span><span class="n">nslat</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">nslat</span> <span class="o">&gt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">slater</span><span class="p">[</span><span class="mi">1</span><span class="p">]):</span>
+            <span class="n">slater_n</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="nb">len</span><span class="p">(</span><span class="n">slater</span><span class="p">[</span><span class="mi">1</span><span class="p">])]</span> <span class="o">=</span> <span class="n">slater</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">slater_n</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">slater</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">:</span><span class="n">nslat</span><span class="p">]</span>
+
+    <span class="c1"># print summary of slater integrals</span>
+    <span class="nb">print</span><span class="p">()</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"    Summary of Slater integrals:"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"    ------------------------------"</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"    Terms,   Initial Hamiltonian,  Intermediate Hamiltonian"</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">nslat</span><span class="p">):</span>
+        <span class="nb">print</span><span class="p">(</span><span class="s2">"    "</span><span class="p">,</span> <span class="n">slater_name</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="s2">":  </span><span class="si">{:20.10f}{:20.10f}</span><span class="s2">"</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">slater_i</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">slater_n</span><span class="p">[</span><span class="n">i</span><span class="p">]))</span>
+    <span class="nb">print</span><span class="p">()</span>
+
+    <span class="n">case</span> <span class="o">=</span> <span class="n">v_name</span> <span class="o">+</span> <span class="n">c_name</span>
+    <span class="n">umat_i</span> <span class="o">=</span> <span class="n">get_umat_slater</span><span class="p">(</span><span class="n">case</span><span class="p">,</span> <span class="o">*</span><span class="n">slater_i</span><span class="p">)</span>
+    <span class="n">umat_n</span> <span class="o">=</span> <span class="n">get_umat_slater</span><span class="p">(</span><span class="n">case</span><span class="p">,</span> <span class="o">*</span><span class="n">slater_n</span><span class="p">)</span>
+
+    <span class="c1"># SOC</span>
+    <span class="k">if</span> <span class="n">v_soc</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">emat_i</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">,</span> <span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">]</span> <span class="o">+=</span> <span class="n">atom_hsoc</span><span class="p">(</span><span class="n">v_name</span><span class="p">,</span> <span class="n">v_soc</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">emat_n</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">,</span> <span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">]</span> <span class="o">+=</span> <span class="n">atom_hsoc</span><span class="p">(</span><span class="n">v_name</span><span class="p">,</span> <span class="n">v_soc</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
+
+    <span class="c1"># when the core-shell is any of p12, p32, d32, d52, f52, f72,</span>
+    <span class="c1"># do not need to add SOC for core shell</span>
+    <span class="k">if</span> <span class="n">c_name</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">'p'</span><span class="p">,</span> <span class="s1">'d'</span><span class="p">,</span> <span class="s1">'f'</span><span class="p">]:</span>
+        <span class="n">emat_n</span><span class="p">[</span><span class="n">v_norb</span><span class="p">:</span><span class="n">ntot</span><span class="p">,</span> <span class="n">v_norb</span><span class="p">:</span><span class="n">ntot</span><span class="p">]</span> <span class="o">+=</span> <span class="n">atom_hsoc</span><span class="p">(</span><span class="n">c_name</span><span class="p">,</span> <span class="n">c_soc</span><span class="p">)</span>
+
+    <span class="c1"># crystal field</span>
+    <span class="k">if</span> <span class="n">v_cfmat</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">emat_i</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">,</span> <span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">]</span> <span class="o">+=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">v_cfmat</span><span class="p">)</span>
+        <span class="n">emat_n</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">,</span> <span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">]</span> <span class="o">+=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">v_cfmat</span><span class="p">)</span>
+
+    <span class="c1"># other hopping matrix</span>
+    <span class="k">if</span> <span class="n">v_othermat</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">emat_i</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">,</span> <span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">]</span> <span class="o">+=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">v_othermat</span><span class="p">)</span>
+        <span class="n">emat_n</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">,</span> <span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">]</span> <span class="o">+=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">v_othermat</span><span class="p">)</span>
+
+    <span class="c1"># energy of shells</span>
+    <span class="k">if</span> <span class="n">shell_level</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">emat_i</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">,</span> <span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">]</span> <span class="o">+=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">v_norb</span><span class="p">)</span> <span class="o">*</span> <span class="n">shell_level</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">emat_i</span><span class="p">[</span><span class="n">v_norb</span><span class="p">:</span><span class="n">ntot</span><span class="p">,</span> <span class="n">v_norb</span><span class="p">:</span><span class="n">ntot</span><span class="p">]</span> <span class="o">+=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">c_norb</span><span class="p">)</span> <span class="o">*</span> <span class="n">shell_level</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+        <span class="n">emat_n</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">,</span> <span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">]</span> <span class="o">+=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">v_norb</span><span class="p">)</span> <span class="o">*</span> <span class="n">shell_level</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+        <span class="n">emat_n</span><span class="p">[</span><span class="n">v_norb</span><span class="p">:</span><span class="n">ntot</span><span class="p">,</span> <span class="n">v_norb</span><span class="p">:</span><span class="n">ntot</span><span class="p">]</span> <span class="o">+=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="n">c_norb</span><span class="p">)</span> <span class="o">*</span> <span class="n">shell_level</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+
+    <span class="c1"># external magnetic field</span>
+    <span class="k">if</span> <span class="n">v_name</span> <span class="o">==</span> <span class="s1">'t2g'</span><span class="p">:</span>
+        <span class="n">lx</span><span class="p">,</span> <span class="n">ly</span><span class="p">,</span> <span class="n">lz</span> <span class="o">=</span> <span class="n">get_lx</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span> <span class="n">get_ly</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span> <span class="n">get_lz</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+        <span class="n">sx</span><span class="p">,</span> <span class="n">sy</span><span class="p">,</span> <span class="n">sz</span> <span class="o">=</span> <span class="n">get_sx</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="n">get_sy</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="n">get_sz</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+        <span class="n">lx</span><span class="p">,</span> <span class="n">ly</span><span class="p">,</span> <span class="n">lz</span> <span class="o">=</span> <span class="o">-</span><span class="n">lx</span><span class="p">,</span> <span class="o">-</span><span class="n">ly</span><span class="p">,</span> <span class="o">-</span><span class="n">lz</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">lx</span><span class="p">,</span> <span class="n">ly</span><span class="p">,</span> <span class="n">lz</span> <span class="o">=</span> <span class="n">get_lx</span><span class="p">(</span><span class="n">v_orbl</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span> <span class="n">get_ly</span><span class="p">(</span><span class="n">v_orbl</span><span class="p">,</span> <span class="kc">True</span><span class="p">),</span> <span class="n">get_lz</span><span class="p">(</span><span class="n">v_orbl</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+        <span class="n">sx</span><span class="p">,</span> <span class="n">sy</span><span class="p">,</span> <span class="n">sz</span> <span class="o">=</span> <span class="n">get_sx</span><span class="p">(</span><span class="n">v_orbl</span><span class="p">),</span> <span class="n">get_sy</span><span class="p">(</span><span class="n">v_orbl</span><span class="p">),</span> <span class="n">get_sz</span><span class="p">(</span><span class="n">v_orbl</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">ext_B</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">on_which</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'spin'</span><span class="p">:</span>
+            <span class="n">zeeman</span> <span class="o">=</span> <span class="n">ext_B</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">sx</span><span class="p">)</span> <span class="o">+</span> <span class="n">ext_B</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">sy</span><span class="p">)</span> <span class="o">+</span> <span class="n">ext_B</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">sz</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="n">on_which</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'orbital'</span><span class="p">:</span>
+            <span class="n">zeeman</span> <span class="o">=</span> <span class="n">ext_B</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">lx</span> <span class="o">+</span> <span class="n">ext_B</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="n">ly</span> <span class="o">+</span> <span class="n">ext_B</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">*</span> <span class="n">lz</span>
+        <span class="k">elif</span> <span class="n">on_which</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'both'</span><span class="p">:</span>
+            <span class="n">zeeman</span> <span class="o">=</span> <span class="n">ext_B</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">lx</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">sx</span><span class="p">)</span> <span class="o">+</span> <span class="n">ext_B</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">ly</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">sy</span><span class="p">)</span> <span class="o">+</span> <span class="n">ext_B</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">lz</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">sz</span><span class="p">)</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="s2">"Unknown value of on_which"</span><span class="p">,</span> <span class="n">on_which</span><span class="p">)</span>
+        <span class="n">emat_i</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">,</span> <span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">]</span> <span class="o">+=</span> <span class="n">zeeman</span>
+        <span class="n">emat_n</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">,</span> <span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">]</span> <span class="o">+=</span> <span class="n">zeeman</span>
+
+    <span class="n">basis_i</span> <span class="o">=</span> <span class="n">get_fock_bin_by_N</span><span class="p">(</span><span class="n">v_norb</span><span class="p">,</span> <span class="n">v_noccu</span><span class="p">,</span> <span class="n">c_norb</span><span class="p">,</span> <span class="n">c_norb</span><span class="p">)</span>
+    <span class="n">basis_n</span> <span class="o">=</span> <span class="n">get_fock_bin_by_N</span><span class="p">(</span><span class="n">v_norb</span><span class="p">,</span> <span class="n">v_noccu</span><span class="o">+</span><span class="mi">1</span><span class="p">,</span> <span class="n">c_norb</span><span class="p">,</span> <span class="n">c_norb</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">ncfg_i</span><span class="p">,</span> <span class="n">ncfg_n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">basis_i</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">basis_n</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"edrixs &gt;&gt;&gt; Dimension of the initial Hamiltonian: "</span><span class="p">,</span> <span class="n">ncfg_i</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"edrixs &gt;&gt;&gt; Dimension of the intermediate Hamiltonian: "</span><span class="p">,</span> <span class="n">ncfg_n</span><span class="p">)</span>
+
+    <span class="c1"># Build many-body Hamiltonian in Fock basis</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"edrixs &gt;&gt;&gt; Building Many-body Hamiltonians ..."</span><span class="p">)</span>
+    <span class="n">hmat_i</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">ncfg_i</span><span class="p">,</span> <span class="n">ncfg_i</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+    <span class="n">hmat_n</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">ncfg_n</span><span class="p">,</span> <span class="n">ncfg_n</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+    <span class="n">hmat_i</span><span class="p">[:,</span> <span class="p">:]</span> <span class="o">+=</span> <span class="n">_two_fermion</span><span class="p">(</span><span class="n">emat_i</span><span class="p">,</span> <span class="n">basis_i</span><span class="p">,</span> <span class="n">basis_i</span><span class="p">)</span>
+    <span class="n">hmat_i</span><span class="p">[:,</span> <span class="p">:]</span> <span class="o">+=</span> <span class="n">_four_fermion</span><span class="p">(</span><span class="n">umat_i</span><span class="p">,</span> <span class="n">basis_i</span><span class="p">)</span>
+    <span class="n">hmat_n</span><span class="p">[:,</span> <span class="p">:]</span> <span class="o">+=</span> <span class="n">_two_fermion</span><span class="p">(</span><span class="n">emat_n</span><span class="p">,</span> <span class="n">basis_n</span><span class="p">,</span> <span class="n">basis_n</span><span class="p">)</span>
+    <span class="n">hmat_n</span><span class="p">[:,</span> <span class="p">:]</span> <span class="o">+=</span> <span class="n">_four_fermion</span><span class="p">(</span><span class="n">umat_n</span><span class="p">,</span> <span class="n">basis_n</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"edrixs &gt;&gt;&gt; Done !"</span><span class="p">)</span>
+
+    <span class="c1"># Do exact-diagonalization to get eigenvalues and eigenvectors</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"edrixs &gt;&gt;&gt; Exact Diagonalization of Hamiltonians ..."</span><span class="p">)</span>
+    <span class="n">eval_i</span><span class="p">,</span> <span class="n">evec_i</span> <span class="o">=</span> <span class="n">scipy</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">eigh</span><span class="p">(</span><span class="n">hmat_i</span><span class="p">)</span>
+    <span class="n">eval_n</span><span class="p">,</span> <span class="n">evec_n</span> <span class="o">=</span> <span class="n">scipy</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">eigh</span><span class="p">(</span><span class="n">hmat_n</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"edrixs &gt;&gt;&gt; Done !"</span><span class="p">)</span>
+
+    <span class="k">if</span> <span class="n">verbose</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">write_tensor</span><span class="p">(</span><span class="n">eval_i</span><span class="p">,</span> <span class="s1">'eval_i.dat'</span><span class="p">)</span>
+        <span class="n">write_tensor</span><span class="p">(</span><span class="n">eval_n</span><span class="p">,</span> <span class="s1">'eval_n.dat'</span><span class="p">)</span>
+
+    <span class="c1"># Build dipolar transition operators in local-xyz axis</span>
+    <span class="k">if</span> <span class="n">loc_axis</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">local_axis</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">loc_axis</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">local_axis</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+    <span class="n">tmp</span> <span class="o">=</span> <span class="n">get_trans_oper</span><span class="p">(</span><span class="n">case</span><span class="p">)</span>
+    <span class="n">npol</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">m</span> <span class="o">=</span> <span class="n">tmp</span><span class="o">.</span><span class="n">shape</span>
+    <span class="n">tmp_g</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">npol</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">m</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+    <span class="c1"># Transform the transition operators to global-xyz axis</span>
+    <span class="c1"># dipolar transition</span>
+    <span class="k">if</span> <span class="n">npol</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">):</span>
+                <span class="n">tmp_g</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+=</span> <span class="n">local_axis</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">*</span> <span class="n">tmp</span><span class="p">[</span><span class="n">j</span><span class="p">]</span>
+
+    <span class="c1"># quadrupolar transition</span>
+    <span class="k">elif</span> <span class="n">npol</span> <span class="o">==</span> <span class="mi">5</span><span class="p">:</span>
+        <span class="n">alpha</span><span class="p">,</span> <span class="n">beta</span><span class="p">,</span> <span class="n">gamma</span> <span class="o">=</span> <span class="n">rmat_to_euler</span><span class="p">(</span><span class="n">local_axis</span><span class="p">)</span>
+        <span class="n">wignerD</span> <span class="o">=</span> <span class="n">get_wigner_dmat</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="n">alpha</span><span class="p">,</span> <span class="n">beta</span><span class="p">,</span> <span class="n">gamma</span><span class="p">)</span>
+        <span class="n">rotmat</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">tmat_r2c</span><span class="p">(</span><span class="s1">'d'</span><span class="p">),</span> <span class="n">wignerD</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="n">tmat_r2c</span><span class="p">(</span><span class="s1">'d'</span><span class="p">))))</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">5</span><span class="p">):</span>
+            <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">5</span><span class="p">):</span>
+                <span class="n">tmp_g</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+=</span> <span class="n">rotmat</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">*</span> <span class="n">tmp</span><span class="p">[</span><span class="n">j</span><span class="p">]</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="s2">"Have NOT implemented this case: "</span><span class="p">,</span> <span class="n">npol</span><span class="p">)</span>
+
+    <span class="n">tmp2</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">npol</span><span class="p">,</span> <span class="n">ntot</span><span class="p">,</span> <span class="n">ntot</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+    <span class="n">trans_op</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">npol</span><span class="p">,</span> <span class="n">ncfg_n</span><span class="p">,</span> <span class="n">ncfg_i</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">npol</span><span class="p">):</span>
+        <span class="n">tmp2</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="mi">0</span><span class="p">:</span><span class="n">v_norb</span><span class="p">,</span> <span class="n">v_norb</span><span class="p">:</span><span class="n">ntot</span><span class="p">]</span> <span class="o">=</span> <span class="n">tmp_g</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+        <span class="n">trans_op</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">_two_fermion</span><span class="p">(</span><span class="n">tmp2</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">basis_n</span><span class="p">,</span> <span class="n">basis_i</span><span class="p">)</span>
+        <span class="n">trans_op</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">cb_op</span><span class="p">(</span><span class="n">trans_op</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">evec_n</span><span class="p">,</span> <span class="n">evec_i</span><span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"edrixs &gt;&gt;&gt; ED Done !"</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">eval_i</span><span class="p">,</span> <span class="n">eval_n</span><span class="p">,</span> <span class="n">trans_op</span></div>
+
+
+
+<div class="viewcode-block" id="xas_1v1c_py">
+<a class="viewcode-back" href="../../reference/solvers.html#edrixs.solvers.xas_1v1c_py">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">xas_1v1c_py</span><span class="p">(</span><span class="n">eval_i</span><span class="p">,</span> <span class="n">eval_n</span><span class="p">,</span> <span class="n">trans_op</span><span class="p">,</span> <span class="n">ominc</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">gamma_c</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">thin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">phi</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>
+                <span class="n">pol_type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">gs_list</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">scatter_axis</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Calculate XAS for the case of one valence shell plus one core shell with Python solver.</span>
+
+<span class="sd">    This solver is only suitable for small size of Hamiltonian, typically the dimension</span>
+<span class="sd">    of both initial and intermediate Hamiltonian are smaller than 10,000.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    eval_i: 1d float array</span>
+<span class="sd">        The eigenvalues of the initial Hamiltonian.</span>
+<span class="sd">    eval_n: 1d float array</span>
+<span class="sd">        The eigenvalues of the intermediate Hamiltonian.</span>
+<span class="sd">    trans_op: 3d complex array</span>
+<span class="sd">        The transition operators in the eigenstates basis.</span>
+<span class="sd">    ominc: 1d float array</span>
+<span class="sd">        Incident energy of photon.</span>
+<span class="sd">    gamma_c: a float number or a 1d float array with the same shape as ominc.</span>
+<span class="sd">        The core-hole life-time broadening factor. It can be a constant value</span>
+<span class="sd">        or incident energy dependent.</span>
+<span class="sd">    thin: float number</span>
+<span class="sd">        The incident angle of photon (in radian).</span>
+<span class="sd">    phi: float number</span>
+<span class="sd">        Azimuthal angle (in radian), defined with respect to the</span>
+<span class="sd">        :math:`x`-axis of the scattering axis: scatter_axis[:,0].</span>
+<span class="sd">    pol_type: list of tuples</span>
+<span class="sd">        Type of polarization, options can be:</span>
+
+<span class="sd">        - ('linear', alpha), linear polarization, where alpha is the angle between the</span>
+<span class="sd">          polarization vector and the scattering plane in radians.</span>
+
+<span class="sd">        - ('left', 0), left circular polarization.</span>
+
+<span class="sd">        - ('right', 0), right circular polarization.</span>
+
+<span class="sd">        - ('isotropic', 0). isotropic polarization.</span>
+
+<span class="sd">        It will set pol_type=[('isotropic', 0)] if not provided.</span>
+<span class="sd">    gs_list: 1d list of ints</span>
+<span class="sd">        The indices of initial states which will be used in XAS calculations.</span>
+
+<span class="sd">        It will set gs_list=[0] if not provided.</span>
+<span class="sd">    temperature: float number</span>
+<span class="sd">        Temperature (in K) for boltzmann distribution.</span>
+<span class="sd">    scatter_axis: 3*3 float array</span>
+<span class="sd">        The local axis defining the scattering plane. The scattering plane is defined in</span>
+<span class="sd">        the local :math:`zx`-plane.</span>
+
+<span class="sd">        local :math:`x`-axis: scatter_axis[:,0]</span>
+
+<span class="sd">        local :math:`y`-axis: scatter_axis[:,1]</span>
+
+<span class="sd">        local :math:`z`-axis: scatter_axis[:,2]</span>
+
+<span class="sd">        It will be set to an identity matrix if not provided.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    xas: 2d float array</span>
+<span class="sd">        The calculated XAS spectra. The 1st dimension is for the incident energy, and the</span>
+<span class="sd">        2nd dimension is for different polarizations.</span>
+<span class="sd">    """</span>
+    <span class="n">_warn_legacy</span><span class="p">(</span>
+        <span class="s1">'xas_1v1c_py'</span><span class="p">,</span>
+        <span class="s1">'edrixs.models.model_1v1c + edrixs.solvers.get_ops/ed/xas'</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"edrixs &gt;&gt;&gt; Running XAS ..."</span><span class="p">)</span>
+    <span class="n">n_om</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">ominc</span><span class="p">)</span>
+    <span class="n">npol</span><span class="p">,</span> <span class="n">ncfg_n</span> <span class="o">=</span> <span class="n">trans_op</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">trans_op</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">pol_type</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">pol_type</span> <span class="o">=</span> <span class="p">[(</span><span class="s1">'isotropic'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="n">gs_list</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">gs_list</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">scatter_axis</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">scatter_axis</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">scatter_axis</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">scatter_axis</span><span class="p">)</span>
+
+    <span class="n">xas</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">n_om</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">pol_type</span><span class="p">)),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">gamma_core</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_om</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">prob</span> <span class="o">=</span> <span class="n">boltz_dist</span><span class="p">([</span><span class="n">eval_i</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">gs_list</span><span class="p">],</span> <span class="n">temperature</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isscalar</span><span class="p">(</span><span class="n">gamma_c</span><span class="p">):</span>
+        <span class="n">gamma_core</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n_om</span><span class="p">)</span> <span class="o">*</span> <span class="n">gamma_c</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">gamma_core</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">gamma_c</span>
+
+    <span class="n">kvec</span> <span class="o">=</span> <span class="n">unit_wavevector</span><span class="p">(</span><span class="n">thin</span><span class="p">,</span> <span class="n">phi</span><span class="p">,</span> <span class="n">scatter_axis</span><span class="p">,</span> <span class="s1">'in'</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">om</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">ominc</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">it</span><span class="p">,</span> <span class="p">(</span><span class="n">pt</span><span class="p">,</span> <span class="n">alpha</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">pol_type</span><span class="p">):</span>
+            <span class="k">if</span> <span class="n">pt</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">'left'</span><span class="p">,</span> <span class="s1">'right'</span><span class="p">,</span> <span class="s1">'linear'</span><span class="p">,</span> <span class="s1">'isotropic'</span><span class="p">]:</span>
+                <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="s2">"Unknown polarization type: "</span><span class="p">,</span> <span class="n">pt</span><span class="p">)</span>
+            <span class="n">polvec</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">npol</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">pt</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'left'</span> <span class="ow">or</span> <span class="n">pt</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'right'</span> <span class="ow">or</span> <span class="n">pt</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'linear'</span><span class="p">:</span>
+                <span class="n">pol</span> <span class="o">=</span> <span class="n">dipole_polvec_xas</span><span class="p">(</span><span class="n">thin</span><span class="p">,</span> <span class="n">phi</span><span class="p">,</span> <span class="n">alpha</span><span class="p">,</span> <span class="n">scatter_axis</span><span class="p">,</span> <span class="n">pt</span><span class="p">)</span>
+                <span class="k">if</span> <span class="n">npol</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>  <span class="c1"># dipolar transition</span>
+                    <span class="n">polvec</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">pol</span>
+                <span class="k">if</span> <span class="n">npol</span> <span class="o">==</span> <span class="mi">5</span><span class="p">:</span>  <span class="c1"># quadrupolar transition</span>
+                    <span class="n">polvec</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">quadrupole_polvec</span><span class="p">(</span><span class="n">pol</span><span class="p">,</span> <span class="n">kvec</span><span class="p">)</span>
+
+            <span class="c1"># loop over all the initial states</span>
+            <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="n">igs</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">gs_list</span><span class="p">):</span>
+                <span class="k">if</span> <span class="n">pt</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="o">==</span> <span class="s1">'isotropic'</span><span class="p">:</span>
+                    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">npol</span><span class="p">):</span>
+                        <span class="n">xas</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">it</span><span class="p">]</span> <span class="o">+=</span> <span class="p">(</span>
+                            <span class="n">prob</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">trans_op</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="p">:,</span> <span class="n">igs</span><span class="p">])</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="n">gamma_core</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">/</span>
+                                             <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="p">((</span><span class="n">om</span> <span class="o">-</span> <span class="p">(</span><span class="n">eval_n</span><span class="p">[:]</span> <span class="o">-</span> <span class="n">eval_i</span><span class="p">[</span><span class="n">igs</span><span class="p">]))</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span>
+                                             <span class="n">gamma_core</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span>
+                        <span class="p">)</span> <span class="o">/</span> <span class="n">npol</span>
+                <span class="k">else</span><span class="p">:</span>
+                    <span class="n">F_mag</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">ncfg_n</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+                    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">npol</span><span class="p">):</span>
+                        <span class="n">F_mag</span> <span class="o">+=</span> <span class="n">trans_op</span><span class="p">[</span><span class="n">k</span><span class="p">,</span> <span class="p">:,</span> <span class="n">igs</span><span class="p">]</span> <span class="o">*</span> <span class="n">polvec</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
+                    <span class="n">xas</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">it</span><span class="p">]</span> <span class="o">+=</span> <span class="p">(</span>
+                        <span class="n">prob</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">F_mag</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="n">gamma_core</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span>
+                                         <span class="p">((</span><span class="n">om</span> <span class="o">-</span> <span class="p">(</span><span class="n">eval_n</span><span class="p">[:]</span> <span class="o">-</span> <span class="n">eval_i</span><span class="p">[</span><span class="n">igs</span><span class="p">]))</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">gamma_core</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">**</span><span class="mi">2</span><span class="p">))</span>
+                    <span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"edrixs &gt;&gt;&gt; XAS Done !"</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">xas</span></div>
+
+
+
+<div class="viewcode-block" id="rixs_1v1c_py">
+<a class="viewcode-back" href="../../reference/solvers.html#edrixs.solvers.rixs_1v1c_py">[docs]</a>
+<span class="k">def</span><span class="w"> </span><span class="nf">rixs_1v1c_py</span><span class="p">(</span><span class="n">eval_i</span><span class="p">,</span> <span class="n">eval_n</span><span class="p">,</span> <span class="n">trans_op</span><span class="p">,</span> <span class="n">ominc</span><span class="p">,</span> <span class="n">eloss</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span>
+                 <span class="n">gamma_c</span><span class="o">=</span><span class="mf">0.1</span><span class="p">,</span> <span class="n">gamma_f</span><span class="o">=</span><span class="mf">0.01</span><span class="p">,</span> <span class="n">thin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">thout</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">phi</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+                 <span class="n">pol_type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">gs_list</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">temperature</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">scatter_axis</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+                 <span class="n">skip_gs</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""</span>
+<span class="sd">    Calculate RIXS for the case of one valence shell plus one core shell with Python solver.</span>
+
+<span class="sd">    This solver is only suitable for small size of Hamiltonian, typically the dimension</span>
+<span class="sd">    of both initial and intermediate Hamiltonian are smaller than 10,000.</span>
+
+<span class="sd">    Parameters</span>
+<span class="sd">    ----------</span>
+<span class="sd">    eval_i: 1d float array</span>
+<span class="sd">        The eigenvalues of the initial Hamiltonian.</span>
+<span class="sd">    eval_n: 1d float array</span>
+<span class="sd">        The eigenvalues of the intermediate Hamiltonian.</span>
+<span class="sd">    trans_op: 3d complex array</span>
+<span class="sd">        The transition operators in the eigenstates basis.</span>
+<span class="sd">    ominc: 1d float array</span>
+<span class="sd">        Incident energy of photon.</span>
+<span class="sd">    eloss: 1d float array</span>
+<span class="sd">        Energy loss.</span>
+<span class="sd">    gamma_c: a float number or a 1d float array with same shape as ominc.</span>
+<span class="sd">        The core-hole life-time broadening factor. It can be a constant value</span>
+<span class="sd">        or incident energy dependent.</span>
+<span class="sd">    gamma_f: a float number or a 1d float array with same shape as eloss.</span>
+<span class="sd">        The final states life-time broadening factor. It can be a constant value</span>
+<span class="sd">        or energy loss dependent.</span>
+<span class="sd">    thin: float number</span>
+<span class="sd">        The incident angle of photon (in radian).</span>
+<span class="sd">    thout: float number</span>
+<span class="sd">        The scattered angle of photon (in radian).</span>
+<span class="sd">    phi: float number</span>
+<span class="sd">        Azimuthal angle (in radian), defined with respect to the</span>
+<span class="sd">        :math:`x`-axis of scattering axis: scatter_axis[:,0].</span>
+<span class="sd">    pol_type: list of 4-elements-tuples</span>
+<span class="sd">        Type of polarizations. It has the following form:</span>
+
+<span class="sd">        (str1, alpha, str2, beta)</span>
+
+<span class="sd">        where, str1 (str2) can be 'linear', 'left', or 'right' and alpha (beta) is</span>
+<span class="sd">        the angle (in radians) between the linear polarization vector and the scattering plane.</span>
+
+<span class="sd">        ``'isotropic'`` is not supported for RIXS; passing it emits a</span>
+<span class="sd">        :class:`UserWarning` and raises :class:`ValueError`.</span>
+
+<span class="sd">        It will set pol_type=[('linear', 0, 'linear', 0)] if not provided.</span>
+<span class="sd">    gs_list: 1d list of ints</span>
+<span class="sd">        The indices of initial states which will be used in RIXS calculations.</span>
+
+<span class="sd">        It will set gs_list=[0] if not provided.</span>
+<span class="sd">    temperature: float number</span>
+<span class="sd">        Temperature (in K) for boltzmann distribution.</span>
+<span class="sd">    scatter_axis: 3*3 float array</span>
+<span class="sd">        The local axis defining the scattering plane. The scattering plane is defined in</span>
+<span class="sd">        the local :math:`zx`-plane.</span>
+
+<span class="sd">        - local :math:`x`-axis: scatter_axis[:,0]</span>
+
+<span class="sd">        - local :math:`y`-axis: scatter_axis[:,1]</span>
+
+<span class="sd">        - local :math:`z`-axis: scatter_axis[:,2]</span>
+
+<span class="sd">        It will be an identity matrix if not provided.</span>
+<span class="sd">    skip_gs: bool</span>
+<span class="sd">        If True, transitions to the ground state(s) (forming the elastic peak)</span>
+<span class="sd">        are omitted from the calculation.</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    rixs: 3d float array</span>
+<span class="sd">        The calculated RIXS spectra. The 1st dimension is for the incident energy,</span>
+<span class="sd">        the 2nd dimension is for the energy loss and the 3rd dimension is for</span>
+<span class="sd">        different polarizations.</span>
+<span class="sd">    """</span>
+    <span class="n">_warn_legacy</span><span class="p">(</span>
+        <span class="s1">'rixs_1v1c_py'</span><span class="p">,</span>
+        <span class="s1">'edrixs.models.model_1v1c + edrixs.solvers.get_ops/ed/rixs'</span><span class="p">,</span>
+    <span class="p">)</span>
+
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"edrixs &gt;&gt;&gt; Running RIXS ... "</span><span class="p">)</span>
+    <span class="n">n_ominc</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">ominc</span><span class="p">)</span>
+    <span class="n">n_eloss</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">eloss</span><span class="p">)</span>
+    <span class="n">gamma_core</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_ominc</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">gamma_final</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">n_eloss</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isscalar</span><span class="p">(</span><span class="n">gamma_c</span><span class="p">):</span>
+        <span class="n">gamma_core</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n_ominc</span><span class="p">)</span> <span class="o">*</span> <span class="n">gamma_c</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">gamma_core</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">gamma_c</span>
+
+    <span class="k">if</span> <span class="n">np</span><span class="o">.</span><span class="n">isscalar</span><span class="p">(</span><span class="n">gamma_f</span><span class="p">):</span>
+        <span class="n">gamma_final</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">ones</span><span class="p">(</span><span class="n">n_eloss</span><span class="p">)</span> <span class="o">*</span> <span class="n">gamma_f</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">gamma_final</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">gamma_f</span>
+
+    <span class="k">if</span> <span class="n">pol_type</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">pol_type</span> <span class="o">=</span> <span class="p">[(</span><span class="s1">'linear'</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="s1">'linear'</span><span class="p">,</span> <span class="mi">0</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="n">gs_list</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">gs_list</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">scatter_axis</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">scatter_axis</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">eye</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">scatter_axis</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">scatter_axis</span><span class="p">)</span>
+
+    <span class="n">prob</span> <span class="o">=</span> <span class="n">boltz_dist</span><span class="p">([</span><span class="n">eval_i</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">gs_list</span><span class="p">],</span> <span class="n">temperature</span><span class="p">)</span>
+    <span class="n">rixs</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">ominc</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">eloss</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">pol_type</span><span class="p">)),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">npol</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">m</span> <span class="o">=</span> <span class="n">trans_op</span><span class="o">.</span><span class="n">shape</span>
+    <span class="n">trans_emi</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="n">npol</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">n</span><span class="p">),</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">complex128</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">npol</span><span class="p">):</span>
+        <span class="n">trans_emi</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">transpose</span><span class="p">(</span><span class="n">trans_op</span><span class="p">[</span><span class="n">i</span><span class="p">]))</span>
+    <span class="n">polvec_i</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">npol</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+    <span class="n">polvec_f</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">(</span><span class="n">npol</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+
+    <span class="c1"># Calculate RIXS</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">om</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">ominc</span><span class="p">):</span>
+        <span class="n">F_fi</span> <span class="o">=</span> <span class="n">scattering_mat</span><span class="p">(</span><span class="n">eval_i</span><span class="p">,</span> <span class="n">eval_n</span><span class="p">,</span> <span class="n">trans_op</span><span class="p">[:,</span> <span class="p">:,</span> <span class="mi">0</span><span class="p">:</span><span class="nb">max</span><span class="p">(</span><span class="n">gs_list</span><span class="p">)</span><span class="o">+</span><span class="mi">1</span><span class="p">],</span>
+                              <span class="n">trans_emi</span><span class="p">,</span> <span class="n">om</span><span class="p">,</span> <span class="n">gamma_core</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+
+        <span class="k">for</span> <span class="n">j</span><span class="p">,</span> <span class="p">(</span><span class="n">it</span><span class="p">,</span> <span class="n">alpha</span><span class="p">,</span> <span class="n">jt</span><span class="p">,</span> <span class="n">beta</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">pol_type</span><span class="p">):</span>
+            <span class="n">ei</span><span class="p">,</span> <span class="n">ef</span> <span class="o">=</span> <span class="n">dipole_polvec_rixs</span><span class="p">(</span><span class="n">thin</span><span class="p">,</span> <span class="n">thout</span><span class="p">,</span> <span class="n">phi</span><span class="p">,</span> <span class="n">alpha</span><span class="p">,</span> <span class="n">beta</span><span class="p">,</span>
+                                        <span class="n">scatter_axis</span><span class="p">,</span> <span class="p">(</span><span class="n">it</span><span class="p">,</span> <span class="n">jt</span><span class="p">))</span>
+            <span class="c1"># dipolar transition</span>
+            <span class="k">if</span> <span class="n">npol</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
+                <span class="n">polvec_i</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">ei</span>
+                <span class="n">polvec_f</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">ef</span>
+            <span class="c1"># quadrupolar transition</span>
+            <span class="k">elif</span> <span class="n">npol</span> <span class="o">==</span> <span class="mi">5</span><span class="p">:</span>
+                <span class="n">ki</span> <span class="o">=</span> <span class="n">unit_wavevector</span><span class="p">(</span><span class="n">thin</span><span class="p">,</span> <span class="n">phi</span><span class="p">,</span> <span class="n">scatter_axis</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="s1">'in'</span><span class="p">)</span>
+                <span class="n">kf</span> <span class="o">=</span> <span class="n">unit_wavevector</span><span class="p">(</span><span class="n">thout</span><span class="p">,</span> <span class="n">phi</span><span class="p">,</span> <span class="n">scatter_axis</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="s1">'out'</span><span class="p">)</span>
+                <span class="n">polvec_i</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">quadrupole_polvec</span><span class="p">(</span><span class="n">ei</span><span class="p">,</span> <span class="n">ki</span><span class="p">)</span>
+                <span class="n">polvec_f</span><span class="p">[:]</span> <span class="o">=</span> <span class="n">quadrupole_polvec</span><span class="p">(</span><span class="n">ef</span><span class="p">,</span> <span class="n">kf</span><span class="p">)</span>
+            <span class="k">else</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">Exception</span><span class="p">(</span><span class="s2">"Have NOT implemented this type of transition operators"</span><span class="p">)</span>
+            <span class="c1"># scattering magnitude with polarization vectors</span>
+            <span class="n">F_mag</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">eval_i</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">gs_list</span><span class="p">)),</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">complex</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">npol</span><span class="p">):</span>
+                <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">npol</span><span class="p">):</span>
+                    <span class="n">F_mag</span><span class="p">[:,</span> <span class="p">:]</span> <span class="o">+=</span> <span class="n">np</span><span class="o">.</span><span class="n">conj</span><span class="p">(</span><span class="n">polvec_f</span><span class="p">[</span><span class="n">m</span><span class="p">])</span> <span class="o">*</span> <span class="n">F_fi</span><span class="p">[</span><span class="n">m</span><span class="p">,</span> <span class="n">n</span><span class="p">]</span> <span class="o">*</span> <span class="n">polvec_i</span><span class="p">[</span><span class="n">n</span><span class="p">]</span>
+
+            <span class="n">fs_list</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">eval_i</span><span class="p">))</span>
+            <span class="k">if</span> <span class="n">skip_gs</span><span class="p">:</span>
+                <span class="n">fs_list</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">delete</span><span class="p">(</span><span class="n">fs_list</span><span class="p">,</span> <span class="n">gs_list</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">m</span><span class="p">,</span> <span class="n">igs</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">gs_list</span><span class="p">):</span>
+                <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">fs_list</span><span class="p">:</span>
+                    <span class="n">rixs</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="p">:,</span> <span class="n">j</span><span class="p">]</span> <span class="o">+=</span> <span class="p">(</span>
+                        <span class="n">prob</span><span class="p">[</span><span class="n">m</span><span class="p">]</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">F_mag</span><span class="p">[</span><span class="n">n</span><span class="p">,</span> <span class="n">igs</span><span class="p">])</span><span class="o">**</span><span class="mi">2</span> <span class="o">*</span> <span class="n">gamma_final</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span>
+                        <span class="p">((</span><span class="n">eloss</span> <span class="o">-</span> <span class="p">(</span><span class="n">eval_i</span><span class="p">[</span><span class="n">n</span><span class="p">]</span> <span class="o">-</span> <span class="n">eval_i</span><span class="p">[</span><span class="n">igs</span><span class="p">]))</span><span class="o">**</span><span class="mi">2</span> <span class="o">+</span> <span class="n">gamma_final</span><span class="o">**</span><span class="mi">2</span><span class="p">)</span>
+                    <span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"edrixs &gt;&gt;&gt; RIXS Done !"</span><span class="p">)</span>
+
+    <span class="k">return</span> <span class="n">rixs</span></div>
+
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2019, Brookhaven National Lab.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>
