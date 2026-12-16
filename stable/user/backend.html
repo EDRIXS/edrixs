@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Backend &mdash; EDRIXS 0.5.0 documentation</title>
+  <title>Backend &mdash; EDRIXS 0.6.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../_static/plot_directive.css" />
@@ -20,7 +20,7 @@
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=1dd76d02"></script>
+      <script src="../_static/documentation_options.js?v=8fa8b3e9"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -33,7 +33,7 @@
     <link rel="next" title="SciPy backend settings" href="backends/scipy.html" />
     <link rel="prev" title="Conventions" href="conventions.html" />
    
-  <meta name="edrixs-doc-version" content="0.5.0">
+  <meta name="edrixs-doc-version" content="0.6.0">
   <meta name="edrixs-doc-site-root" content="/edrixs/">
 
 </head>
@@ -69,6 +69,7 @@
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Backend</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#preparing-and-using-operators">Preparing and using operators</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#numerical-precision">Numerical precision</a></li>
+<li class="toctree-l3"><a class="reference internal" href="#rixs-with-petsc-operators">RIXS with PETSc operators</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#backend-settings-reference">Backend settings reference</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="backends/scipy.html">SciPy backend settings</a></li>
 <li class="toctree-l4"><a class="reference internal" href="backends/dense.html">Dense backend settings</a></li>
@@ -172,7 +173,26 @@ and iterative solvers are not exact.  If numerical accuracy is a concern,
 repeat the calculation with varied solver settings and check that the result
 is unchanged.  Relevant settings include <code class="docutils literal notranslate"><span class="pre">tol</span></code> or <code class="docutils literal notranslate"><span class="pre">eigval_tol</span></code>,
 <code class="docutils literal notranslate"><span class="pre">maxiter</span></code>, <code class="docutils literal notranslate"><span class="pre">blocksize</span></code> or <code class="docutils literal notranslate"><span class="pre">ncv</span></code>, <code class="docutils literal notranslate"><span class="pre">nkryl</span></code>, and the RIXS <code class="docutils literal notranslate"><span class="pre">linsys_*</span></code>
-options documented below.</p>
+options documented in the <a class="reference internal" href="#backend-options"><span class="std std-ref">Backend settings reference</span></a>.</p>
+</section>
+<section id="rixs-with-petsc-operators">
+<h2>RIXS with PETSc operators<a class="headerlink" href="#rixs-with-petsc-operators" title="Link to this heading"></a></h2>
+<p>For PETSc operators, the <code class="docutils literal notranslate"><span class="pre">method</span></code> argument of <a class="reference internal" href="../reference/solvers.html#edrixs.solvers.rixs" title="edrixs.solvers.rixs"><code class="xref py py-func docutils literal notranslate"><span class="pre">edrixs.solvers.rixs()</span></code></a>
+selects how the intermediate-state linear systems are solved. There are two
+methods:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">'pminres'</span></code> (the default) solves each incident energy independently.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">'msbicg'</span></code> uses numerical optimizations to reuse information between
+incident energies. It is usually more efficient when there are many incident
+energies (more than about 10).</p></li>
+</ul>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">args</span> <span class="o">=</span> <span class="p">(</span><span class="n">eval_i</span><span class="p">,</span> <span class="n">evec_i</span><span class="p">,</span> <span class="n">hmat_i</span><span class="p">,</span> <span class="n">hmat_n</span><span class="p">,</span> <span class="n">trans_ops</span><span class="p">,</span> <span class="n">ominc</span><span class="p">,</span> <span class="n">eloss</span><span class="p">)</span>
+<span class="n">spectrum</span> <span class="o">=</span> <span class="n">edrixs</span><span class="o">.</span><span class="n">rixs</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'pminres'</span><span class="p">)</span>
+<span class="n">spectrum</span> <span class="o">=</span> <span class="n">edrixs</span><span class="o">.</span><span class="n">rixs</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'msbicg'</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Tolerances, batching, and the other MSBiCG settings are described in
+<a class="reference internal" href="backends/petsc.html#petsc-msbicg"><span class="std std-ref">MSBiCG</span></a>.</p>
 </section>
 <section id="backend-settings-reference">
 <span id="backend-options"></span><h2>Backend settings reference<a class="headerlink" href="#backend-settings-reference" title="Link to this heading"></a></h2>

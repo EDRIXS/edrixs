@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PETSc backend settings &mdash; EDRIXS 0.5.0 documentation</title>
+  <title>PETSc backend settings &mdash; EDRIXS 0.6.0 documentation</title>
       <link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../_static/plot_directive.css" />
@@ -20,7 +20,7 @@
   
       <script src="../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../_static/documentation_options.js?v=1dd76d02"></script>
+      <script src="../../_static/documentation_options.js?v=8fa8b3e9"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
@@ -33,7 +33,7 @@
     <link rel="next" title="Examples" href="../examples.html" />
     <link rel="prev" title="Fortran backend settings" href="fortran.html" />
    
-  <meta name="edrixs-doc-version" content="0.5.0">
+  <meta name="edrixs-doc-version" content="0.6.0">
   <meta name="edrixs-doc-site-root" content="/edrixs/">
 
 </head>
@@ -69,6 +69,7 @@
 <li class="toctree-l2 current"><a class="reference internal" href="../backend.html">Backend</a><ul class="current">
 <li class="toctree-l3"><a class="reference internal" href="../backend.html#preparing-and-using-operators">Preparing and using operators</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../backend.html#numerical-precision">Numerical precision</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../backend.html#rixs-with-petsc-operators">RIXS with PETSc operators</a></li>
 <li class="toctree-l3 current"><a class="reference internal" href="../backend.html#backend-settings-reference">Backend settings reference</a><ul class="current">
 <li class="toctree-l4"><a class="reference internal" href="scipy.html">SciPy backend settings</a></li>
 <li class="toctree-l4"><a class="reference internal" href="dense.html">Dense backend settings</a></li>
@@ -308,7 +309,7 @@ Factory-created Hamiltonians are shifted in place.</p>
 <td><p>Maximum final-state Lanczos dimension.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">linsys_tol</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">1e-10</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">1e-08</span></code></p></td>
 <td><p>PETSc KSP absolute tolerance (atol); shifted_pminres defaults to rtol=0.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">linsys_maxiter</span></code></p></td>
@@ -321,23 +322,90 @@ Factory-created Hamiltonians are shifted in place.</p>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ksp_type</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">'shifted_pminres'</span></code></p></td>
-<td><p>Shifted PMINRES (PCNONE, rtol=0), or a PETSc KSP solver type.</p></td>
+<td><p>Deprecated selector. Pass method to rixs, e.g. method=”pminres” or method=”gmres”.</p></td>
 </tr>
 </tbody>
 </table>
-<p>The default solver is <code class="docutils literal notranslate"><span class="pre">shifted_pminres</span></code>. <code class="docutils literal notranslate"><span class="pre">linsys_tol</span></code> sets KSP’s absolute
+<p>The default solver is selected by <code class="docutils literal notranslate"><span class="pre">method='pminres'</span></code>. <code class="docutils literal notranslate"><span class="pre">linsys_tol</span></code> sets KSP’s absolute
 tolerance, <code class="docutils literal notranslate"><span class="pre">atol</span></code>, and the default relative tolerance is zero. Other KSP
 types retain PETSc’s default relative tolerance unless overridden through
 its options database.</p>
 <p>EDRIXS calls KSP’s <code class="docutils literal notranslate"><span class="pre">setFromOptions()</span></code> after applying <code class="docutils literal notranslate"><span class="pre">backend_kws</span></code>.
 Corresponding PETSc options-database entries, such as <code class="docutils literal notranslate"><span class="pre">ksp_atol</span></code>, <code class="docutils literal notranslate"><span class="pre">ksp_rtol</span></code>,
 <code class="docutils literal notranslate"><span class="pre">ksp_max_it</span></code>, and <code class="docutils literal notranslate"><span class="pre">ksp_type</span></code>, take precedence over these settings.</p>
-<p><code class="docutils literal notranslate"><span class="pre">ksp_type</span></code> accepts a PETSc KSP type such as <code class="docutils literal notranslate"><span class="pre">'gmres'</span></code>; the available
+<p>The public <code class="docutils literal notranslate"><span class="pre">method</span></code> argument accepts a PETSc KSP type such as <code class="docutils literal notranslate"><span class="pre">'gmres'</span></code>; the available
 algorithms and their tradeoffs are listed in the <a class="reference external" href="https://petsc.org/release/manual/ksp/#tab-kspdefaults">KSP solver table</a>.</p>
 <p>To select GMRES instead of the default shifted PMINRES, pass:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">backend_kws</span><span class="o">=</span><span class="p">{</span><span class="s1">'ksp_type'</span><span class="p">:</span> <span class="s1">'gmres'</span><span class="p">,</span> <span class="s1">'linsys_tol'</span><span class="p">:</span> <span class="mf">1e-10</span><span class="p">}</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">edrixs</span><span class="o">.</span><span class="n">rixs</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'gmres'</span><span class="p">,</span> <span class="n">backend_kws</span><span class="o">=</span><span class="p">{</span><span class="s1">'linsys_tol'</span><span class="p">:</span> <span class="mf">1e-10</span><span class="p">})</span>
 </pre></div>
 </div>
+<p>The older <code class="docutils literal notranslate"><span class="pre">backend_kws['ksp_type']</span></code> spelling is deprecated.</p>
+<section id="msbicg">
+<span id="petsc-msbicg"></span><h3>MSBiCG<a class="headerlink" href="#msbicg" title="Link to this heading"></a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">method='msbicg'</span></code> shares a solve across incident energies and uses SLEPc
+basis vectors for the batched final-state Lanczos calculation. All ranks
+participate and MSBiCG requires positive core-hole broadening (<code class="docutils literal notranslate"><span class="pre">gamma_c</span></code>):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">spectrum</span> <span class="o">=</span> <span class="n">edrixs</span><span class="o">.</span><span class="n">rixs</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'msbicg'</span><span class="p">,</span>
+                       <span class="n">backend_kws</span><span class="o">=</span><span class="p">{</span><span class="s1">'batch_size'</span><span class="p">:</span> <span class="mi">16</span><span class="p">,</span> <span class="s1">'linsys_tol'</span><span class="p">:</span> <span class="mf">1e-10</span><span class="p">})</span>
+</pre></div>
+</div>
+<p>For MSBiCG, <code class="docutils literal notranslate"><span class="pre">linsys_tol</span></code> (default <code class="docutils literal notranslate"><span class="pre">1e-8</span></code>) bounds the absolute Euclidean
+norm of the recomputed residual for <strong>each</strong> shifted system.
+<code class="docutils literal notranslate"><span class="pre">linsys_maxiter</span></code> (2000) limits iterations per pass and <code class="docutils literal notranslate"><span class="pre">nkryl</span></code> (200)
+limits the final-state Lanczos dimension. Increasing <code class="docutils literal notranslate"><span class="pre">batch_size</span></code> (16)
+shares the seed recurrence across more energies and increases vector memory
+in proportion to the batch width.</p>
+<section id="advanced-msbicg-options">
+<h4>Advanced MSBiCG options<a class="headerlink" href="#advanced-msbicg-options" title="Link to this heading"></a></h4>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">mode</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">'auto'</span></code>; explicit choices are <code class="docutils literal notranslate"><span class="pre">'bicg'</span></code> and <code class="docutils literal notranslate"><span class="pre">'cocg'</span></code>.
+COCG requires a real symmetric Hamiltonian and a real source.
+MSBiCG probes Hermiticity with random vectors. For <code class="docutils literal notranslate"><span class="pre">'auto'</span></code> and <code class="docutils literal notranslate"><span class="pre">'cocg'</span></code>,
+it also checks the imaginary part of the products with real probe vectors.
+This randomized check avoids copying the sparse matrix. <code class="docutils literal notranslate"><span class="pre">'auto'</span></code> selects
+COCG only when both the Hamiltonian and the source pass the reality checks.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">max_reseeds</span></code> (5) limits additional passes on unresolved shifts.
+Failure to meet the absolute tolerance raises <code class="docutils literal notranslate"><span class="pre">RuntimeError</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">seed</span></code> (<code class="docutils literal notranslate"><span class="pre">'central'</span></code>) chooses the incident energy that drives the shared
+recurrence of each batch; the other energies in the batch are solved as
+shifts of it. See <a class="reference internal" href="#msbicg-seed"><span class="std std-ref">Choosing the MSBiCG seed</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">breakdown_tol</span></code> (1e-14) is the relative threshold for unsafe recurrence denominators.</p></li>
+<li><p>Pass a list as <code class="docutils literal notranslate"><span class="pre">diagnostics</span></code> to collect iteration counts, passes and absolute
+residual norms (<code class="docutils literal notranslate"><span class="pre">estimated_absolute</span></code> and <code class="docutils literal notranslate"><span class="pre">true_absolute</span></code>) per solve.
+Each pass records <code class="docutils literal notranslate"><span class="pre">seed_index</span></code>, the zero-based position of its seed within
+the batch.</p></li>
+</ul>
+</section>
+<section id="choosing-the-msbicg-seed">
+<span id="msbicg-seed"></span><h4>Choosing the MSBiCG seed<a class="headerlink" href="#choosing-the-msbicg-seed" title="Link to this heading"></a></h4>
+<p>MSBiCG splits <code class="docutils literal notranslate"><span class="pre">ominc</span></code> into batches of <code class="docutils literal notranslate"><span class="pre">batch_size</span></code> consecutive incident
+energies and solves each batch with one shared recurrence, driven by one seed
+energy. <code class="docutils literal notranslate"><span class="pre">seed</span></code> selects that energy <strong>within each batch</strong>:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">'central'</span></code> (default) uses the middle energy of the batch (the lower of the
+two middle energies when the batch has an even number of energies).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">'first'</span></code> and <code class="docutils literal notranslate"><span class="pre">'last'</span></code> use the first and last energy of the batch.</p></li>
+<li><p>An integer is a zero-based position within every batch, not an index into the
+whole of <code class="docutils literal notranslate"><span class="pre">ominc</span></code>. With <code class="docutils literal notranslate"><span class="pre">batch_size=16</span></code>, <code class="docutils literal notranslate"><span class="pre">seed=3</span></code> seeds the first batch
+at <code class="docutils literal notranslate"><span class="pre">ominc[3]</span></code>, the second at <code class="docutils literal notranslate"><span class="pre">ominc[19]</span></code>, the third at <code class="docutils literal notranslate"><span class="pre">ominc[35]</span></code>, and
+so on. The integer must be less than <code class="docutils literal notranslate"><span class="pre">batch_size</span></code>; if a shorter final batch
+has no such position, its last energy is used.</p></li>
+</ul>
+<p>Positions follow the order of <code class="docutils literal notranslate"><span class="pre">ominc</span></code>, so <code class="docutils literal notranslate"><span class="pre">'last'</span></code> is the highest incident
+energy of each batch only when <code class="docutils literal notranslate"><span class="pre">ominc</span></code> is in ascending order. If a pass
+leaves some energies unresolved, each reseeding pass (<code class="docutils literal notranslate"><span class="pre">max_reseeds</span></code>) ignores
+<code class="docutils literal notranslate"><span class="pre">seed</span></code> and uses the unresolved energy with the largest residual.</p>
+<p>The seed affects how many iterations are needed, not the result: every energy
+is accepted only when its own residual meets <code class="docutils literal notranslate"><span class="pre">linsys_tol</span></code>. As a guide:</p>
+<ul class="simple">
+<li><p>If the spectrum has essentially one pole, it is usually best to seed at the
+incident energy nearest that pole.</p></li>
+<li><p>If the spectrum has many poles, consider seeding at the highest incident
+energy in the batch.</p></li>
+</ul>
+<p>To compare choices, pass a list as <code class="docutils literal notranslate"><span class="pre">diagnostics</span></code> and check <code class="docutils literal notranslate"><span class="pre">iterations</span></code>.</p>
+</section>
+</section>
 </section>
 </section>
 

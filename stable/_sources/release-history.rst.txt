@@ -6,6 +6,27 @@ This page summarizes the user-visible changes in each tagged release.  See the
 `GitHub releases page <https://github.com/EDRIXS/edrixs/releases>`_ for the
 complete release notes and downloadable artifacts.
 
+v0.6.0 (2026-12-15)
+--------------------
+
+PETSc RIXS
+~~~~~~~~~~
+
+* Use ``edrixs.rixs(..., method='msbicg')`` to solve for multiple incident
+  energies together. MSBiCG shares a recurrence across each batch of energies
+  and checks the residual for each energy individually. It requires positive
+  core-hole broadening (``gamma_c``). See :ref:`petsc-msbicg` for batch size,
+  seed selection, and convergence settings.
+* Shifted PMINRES remains the default. To select another PETSc KSP solver,
+  pass its name directly, for example ``method='gmres'``. The older
+  ``backend_kws['ksp_type']`` spelling is deprecated.
+* The default absolute linear-solver tolerance for PETSc RIXS changes from
+  ``1e-10`` to ``1e-8``. Pass ``backend_kws={'linsys_tol': 1e-10}`` to retain
+  the previous tolerance.
+
+`Release notes <https://github.com/EDRIXS/edrixs/releases/tag/v0.6.0>`__ |
+`Changes since v0.5.0 <https://github.com/EDRIXS/edrixs/compare/v0.5.0...v0.6.0>`__
+
 v0.5.0 (2026-12-12)
 --------------------
 
