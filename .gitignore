@@ -1,77 +1,32 @@
-# EDRIXS specific files
-config.in
-coulomb_i.in
-coulomb_n.in
-denmat.dat
-eigvals.dat
-eigvec.*
-fock_i.in
-fock_n.in
-hopping_i.in
-hopping_n.in
-transop_xas.in
+# Output written by solver wrappers and examples
+eval_i.dat
+eval_n.dat
 xas.dat
-xas_poles.*
+rixs*.dat
 
-# Byte-compiled / optimized / DLL files
+# Byte-compiled files
 __pycache__/
 *.py[cod]
-*$py.class
 
-# C extensions
-*.so
-*.o
-*.mod
-*.a
-*.x
-*.dSYM
+# Environments
+.pixi/
+.venv/
+venv/
 
 # Distribution / packaging
-.Python
-env/
 build/
-develop-eggs/
 dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-venv/
 *.egg-info/
-.installed.cfg
-*.egg
 
-# PyInstaller
-#  Usually these files are written by a python script from a template
-#  before PyInstaller builds the exe, so as to inject date/other infos into it.
-*.manifest
-*.spec
-
-# Installer logs
-pip-log.txt
-pip-delete-this-directory.txt
-
-# Unit test / coverage reports
-htmlcov/
+# Test and coverage reports
+.pytest_cache/
+.hypothesis/
 .tox/
+.cache
 .coverage
 .coverage.*
-.cache
-nosetests.xml
 coverage.xml
-*,cover
-.hypothesis/
-
-# Translations
-*.mo
-*.pot
-
-# Django stuff:
-*.log
+htmlcov/
 
 # Sphinx documentation
 docs/build/
@@ -81,28 +36,11 @@ docs/source/sg_execution_times.rst
 # Notebook copies are generated from the Python gallery examples.
 examples/notebooks/
 
-# pytest
-.pytest_cache/
-
-# PyBuilder
-target/
-
-# Editor files
-#mac
+# Editors and OS files
 .DS_Store
 *~
-
-#vim
 *.swp
 *.swo
-
-#pycharm
-.idea/*
-
-.vscode/*
-
-#Ipython Notebook
+.idea/
+.vscode/
 .ipynb_checkpoints
-
-# cibuildwheel artifacts
-wheelhouse/

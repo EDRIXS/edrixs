@@ -7,20 +7,10 @@ repos:
       - id: check-json
       - id: check-symlinks
       - id: end-of-file-fixer
-        exclude: |
-          (?x)^(
-            src/|
-            docs/
-          )
+        exclude: ^docs/
       - id: trailing-whitespace
-        exclude: |
-          (?x)^(
-            src/|
-            docs/
-          )
-  - repo: https://github.com/PyCQA/flake8.git
-    rev: 7.5.0
+        exclude: ^docs/
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.4
     hooks:
-      - id: flake8
-        exclude: ^examples/
-        entry: flake8 --max-line-length=115
+      - id: ruff-check

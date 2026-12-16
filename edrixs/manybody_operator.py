@@ -1,8 +1,10 @@
 __all__ = ['one_fermion_annihilation', 'two_fermion', 'four_fermion',
            'build_opers', 'density_matrix']
 
-import numpy as np
 from collections import defaultdict
+import warnings
+
+import numpy as np
 
 
 def one_fermion_annihilation(iorb, lb, rb):
@@ -57,6 +59,10 @@ def two_fermion(emat, lb, rb=None, tol=1E-10):
 
         <F_{l}|\\sum_{ij}E_{ij}\\hat{f}_{i}^{\\dagger}\\hat{f}_{j}|F_{r}>
 
+    .. deprecated:: Unreleased
+        Use :func:`~edrixs.solvers.build_op` with a Fock basis object and call
+        the returned factory: ``build_op(emat, None, lb, rb, backend='dense')()``.
+
     Parameters
     ----------
     emat: 2d complex array
@@ -74,6 +80,14 @@ def two_fermion(emat, lb, rb=None, tol=1E-10):
     hmat: 2d complex array
         The matrix form of the two-fermionic operator.
     """
+    warnings.warn(
+        "two_fermion is deprecated; use build_op(emat, None, lb, rb, backend='dense')() "
+        "with Fock basis objects instead.", DeprecationWarning, stacklevel=2,
+    )
+    return _two_fermion(emat, lb, rb, tol)
+
+
+def _two_fermion(emat, lb, rb=None, tol=1E-10):
     if rb is None:
         rb = lb
     lb, rb = np.array(lb), np.array(rb)
@@ -115,6 +129,10 @@ def four_fermion(umat, lb, rb=None, tol=1E-10):
         <F_l|\\sum_{ij}U_{ijkl}\\hat{f}_{i}^{\\dagger}\\hat{f}_{j}^{\\dagger}
         \\hat{f}_{k}\\hat{f}_{l}|F_r>
 
+    .. deprecated:: Unreleased
+        Use :func:`~edrixs.solvers.build_op` with a Fock basis object and call
+        the returned factory: ``build_op(None, umat, lb, rb, backend='dense')()``.
+
     Parameters
     ----------
     umat: 4d complex array
@@ -132,6 +150,14 @@ def four_fermion(umat, lb, rb=None, tol=1E-10):
     hmat: 2d complex array
         The matrix form of the four-fermionic operator.
     """
+    warnings.warn(
+        "four_fermion is deprecated; use build_op(None, umat, lb, rb, backend='dense')() "
+        "with Fock basis objects instead.", DeprecationWarning, stacklevel=2,
+    )
+    return _four_fermion(umat, lb, rb, tol)
+
+
+def _four_fermion(umat, lb, rb=None, tol=1E-10):
     if rb is None:
         rb = lb
     lb, rb = np.array(lb), np.array(rb)
@@ -246,26 +272,26 @@ def build_opers(nfermion, coeff, lb, rb=None, tol=1E-10):
         if len(dim) < 2:
             raise Exception("Dimension of coeff should be at least 2 when nfermion=2")
         elif len(dim) == 2:
-            hmat = two_fermion(coeff, lb, rb, tol)
+            hmat = _two_fermion(coeff, lb, rb, tol)
         else:
             tot = np.prod(dim[0:-2])
             hmat_tmp = np.zeros((tot, nl, nr), dtype=complex)
             coeff_tmp = coeff.reshape((tot, dim[-2], dim[-1]))
             for i in range(tot):
-                hmat_tmp[i] = two_fermion(coeff_tmp[i], lb, rb, tol)
+                hmat_tmp[i] = _two_fermion(coeff_tmp[i], lb, rb, tol)
             hmat = hmat_tmp.reshape(dim[0:-2] + (nl, nr))
     if nfermion == 4:
         dim = coeff.shape
         if len(dim) < 4:
             raise Exception("Dimension of coeff should be at least 4 when nfermion=4")
         elif len(dim) == 4:
-            hmat = four_fermion(coeff, lb, rb, tol)
+            hmat = _four_fermion(coeff, lb, rb, tol)
         else:
             tot = np.prod(dim[0:-4])
             hmat_tmp = np.zeros((tot, nl, nr), dtype=complex)
             coeff_tmp = coeff.reshape((tot, dim[-4], dim[-3], dim[-2], dim[-1]))
             for i in range(tot):
-                hmat_tmp[i] = four_fermion(coeff_tmp[i], lb, rb, tol)
+                hmat_tmp[i] = _four_fermion(coeff_tmp[i], lb, rb, tol)
             hmat = hmat_tmp.reshape(dim[0:-4] + (nl, nr))
 
     return hmat

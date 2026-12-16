@@ -23,6 +23,4 @@ def operator_factories(matrices, backend='scipy'):
 def materialize_ops(operators):
     """Obtain concrete matrices for numerical reference calculations."""
     hi, hn, transitions = operators
-    if hi.backend == 'fortran':
-        return operators
     return hi(), hn(), [transition() for transition in transitions]

@@ -36,14 +36,26 @@ env:
 
 jobs:
   smoke-test:
-    name: Build and smoke test
+    name: Build and smoke test (${{ matrix.arch }})
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+          - arch: arm64
+            platform: linux/arm64
     steps:
       - name: Check out the repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || github.ref }}
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Set up QEMU
+        if: matrix.arch == 'arm64'
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -54,24 +66,26 @@ jobs:
           context: .
           file: ./docker/Dockerfile
           target: app
-          platforms: linux/amd64
+          platforms: ${{ matrix.platform }}
           load: true
           push: false
           provenance: false
           tags: edrixs:test
-          cache-from: type=gha,scope=edrixs-app
-          cache-to: type=gha,mode=max,scope=edrixs-app
+          cache-from: type=gha,scope=edrixs-app-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=edrixs-app-${{ matrix.arch }}
 
-      - name: Test Python extension
+      - name: Test Python package
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           docker run --rm --interactive --env RELEASE_TAG edrixs:test python - <<'PY'
           import os
+          import sys
+          from pathlib import Path
           from importlib.metadata import version
 
           import numpy
-          from edrixs import fedrixs
+          import edrixs
           from petsc4py import PETSc
           from slepc4py import SLEPc
 
@@ -80,15 +94,23 @@ jobs:
           assert actual != "0+unknown"
           assert not expected or actual == expected, (actual, expected)
           assert int(numpy.__version__.split(".")[0]) >= 2
+          assert sys.version_info[:2] == (3, 14)
           assert numpy.issubdtype(PETSc.ScalarType, numpy.complexfloating)
-          print(actual, fedrixs.__file__)
+          assert os.getuid() != 0
+          assert Path('/home/mambauser/examples').is_dir()
+          assert not Path('/app/.git').exists()
+          assert '/site-packages/' in edrixs.__file__
+          print(actual, edrixs.__file__)
           print("PETSc", PETSc.Sys.getVersion(), "SLEPc", SLEPc.Sys.getVersion())
           PY
+
+      - name: Test JupyterLab
+        run: docker run --rm edrixs:test jupyter lab --version
 
       - name: Test two-rank MPI execution
         run: |
           docker run --rm edrixs:test mpirun -np 2 python -c \
-            "from mpi4py import MPI; from edrixs import fedrixs; from petsc4py import PETSc; from slepc4py import SLEPc; assert PETSc.COMM_WORLD.getSize() == MPI.COMM_WORLD.size == 2; print(MPI.COMM_WORLD.rank)"
+            "from mpi4py import MPI; import edrixs; from petsc4py import PETSc; from slepc4py import SLEPc; assert PETSc.COMM_WORLD.getSize() == MPI.COMM_WORLD.size == 2; print(MPI.COMM_WORLD.rank)"
 
   publish:
     name: Publish release image
@@ -122,6 +144,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.release_tag }}
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up QEMU

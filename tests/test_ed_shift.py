@@ -132,11 +132,10 @@ def test_shifted_ed_eigenpairs_match_original_hamiltonian(kind, shift):
     assert_array_equal(operator @ np.eye(20), full)
 
 
-@pytest.mark.parametrize('backend', ['dense', 'scipy', 'fortran', 'petsc'])
+@pytest.mark.parametrize('backend', ['dense', 'scipy', 'petsc'])
 @pytest.mark.parametrize('shift', [0, -1e6, 1e6])
 def test_public_ed_passes_shift_and_hamiltonian_to_backend(backend, shift, monkeypatch):
-    operator = (solvers.fortran_backend.FortranDiskOperator()
-                if backend == 'fortran' else object())
+    operator = object()
     result = (np.array([2.]), object())
 
     def solver(actual, **kwargs):
@@ -146,48 +145,12 @@ def test_public_ed_passes_shift_and_hamiltonian_to_backend(backend, shift, monke
 
     module = getattr(solvers, backend + '_backend')
     monkeypatch.setattr(module, 'ed_' + backend, solver)
-    factory = (lambda: operator) if backend != 'fortran' else operator
+
+    def factory():
+        return operator
+
     factory.backend = backend
     assert edrixs.ed(factory, shift=shift) is result
-
-
-@pytest.mark.parametrize('direct', [False, True])
-@pytest.mark.parametrize('shift', [0, -2, 2])
-def test_fortran_ignores_shift_and_continues(direct, shift, tmp_path, monkeypatch):
-    from contextlib import nullcontext
-    import warnings
-    from edrixs.fortran_backend import fortran_backend as backend
-
-    monkeypatch.chdir(tmp_path)
-    calls = []
-
-    def fake_solver(name):
-        assert name == 'ed_fsolver'
-
-        def run(fcomm, rank, size):
-            calls.append(name)
-            (tmp_path / 'eigvals.dat').write_text('1 -0.25\n')
-
-        return run
-
-    monkeypatch.setattr(backend, '_solver', fake_solver)
-    problem = edrixs.model_1v1c(('s', 's'), v_noccu=1)
-    hi, _, _ = edrixs.get_ops(*problem[:7], backend='fortran')
-    expected_warning = (
-        pytest.warns(UserWarning, match='Fortran ED ignores shift')
-        if shift != 0 else nullcontext()
-    )
-    with warnings.catch_warnings():
-        warnings.simplefilter('error')
-        with expected_warning:
-            if direct:
-                energies, vectors = backend.ed_fortran(hi, shift=shift)
-            else:
-                energies, vectors = edrixs.ed(operator_factory(hi, 'fortran'), shift=shift)
-
-    assert calls == ['ed_fsolver']
-    assert_array_equal(energies, [-0.25])
-    assert isinstance(vectors, backend.FortranDiskOperator)
 
 
 @pytest.mark.parametrize('backend', ['dense', 'scipy'])

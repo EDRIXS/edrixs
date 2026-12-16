@@ -52,7 +52,7 @@ def test_ed_petsc_rejects_nonpositive_num_evals(num_evals):
     if HAS_PETSC and HAS_SLEPC:
         pytest.skip("covered by numeric tests when PETSc/SLEPc are present")
     with pytest.raises((ValueError, ImportError)):
-        backend.ed_petsc(operator_factory(object(), 'petsc'), num_evals=num_evals)
+        backend.ed_petsc(operator_factory(np.eye(1), 'petsc'), num_evals=num_evals)
 
 
 def test_rixs_petsc_rejects_unknown_options_before_importing_petsc():

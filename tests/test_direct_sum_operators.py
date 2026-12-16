@@ -172,14 +172,14 @@ def test_restricted_ed_xas_and_rixs_match_explicit(cluster):
 
 
 @pytest.mark.parametrize('initial', [False, True])
-def test_direct_sum_fortran_dispatch_precedes_file_output(cluster, tmp_path, monkeypatch, initial):
+def test_direct_sum_rejects_removed_fortran_backend(cluster, tmp_path, monkeypatch, initial):
     hopping, interaction, si, sn, dipoles = cluster
     monkeypatch.chdir(tmp_path)
     if initial:
         si = restrict_fock_basis(si, [0], 1, method='combinadic')
     else:
         sn = restrict_fock_basis(sn, [0], 1, method='combinadic')
-    with pytest.raises(ValueError, match='FockBasisDirectSum'):
+    with pytest.raises(ValueError, match="Unknown backend 'fortran'"):
         get_ops(hopping, interaction, si, hopping, interaction, sn, dipoles, backend='fortran')
     assert not list(tmp_path.iterdir())
 

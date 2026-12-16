@@ -54,14 +54,18 @@ If you are using the EDRIXS code to do some studies and would like to publish yo
 
 Usage
 -----
-For Linux and macOS, we recommend installing the released edrixs package with
-Mamba in a separate environment:
+The most powerful version of EDRIXS uses the PETSc backend, which requires
+complex PETSc/SLEPc and MPI. These install only on Linux and macOS. On Linux
+and macOS, install the published conda-forge package::
 
-  .. code-block:: bash
+    conda create -n edrixs -c conda-forge --strict-channel-priority edrixs
+    conda activate edrixs
 
-     mamba create --name edrixs_env -c conda-forge --strict-channel-priority \
-         edrixs matplotlib
-     conda activate edrixs_env
+On Windows, use the `EDRIXS Docker image
+<https://edrixs.github.io/edrixs/stable/user/usedocker.html>`_, which includes
+PETSc, SLEPc, and MPI.
 
-For Windows, we recommend Docker. See https://edrixs.github.io/edrixs for the
-complete installation, verification, requirements, and Docker instructions.
+If you do not need PETSc, a lighter installation with only the Dense and SciPy
+backends is available on any OS with ``python -m pip install edrixs`` in a
+Python virtual environment. See the
+`installation guide <https://edrixs.github.io/edrixs/stable/user/installation.html>`_ for details.
