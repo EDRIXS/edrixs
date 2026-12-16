@@ -6,7 +6,7 @@
   <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Release History &mdash; EDRIXS 0+untagged.1.g89186f1 documentation</title>
+  <title>Release History &mdash; EDRIXS 0+untagged.1.g85b61ba documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/plot_directive.css" />
@@ -20,7 +20,7 @@
   
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=740d1685"></script>
+      <script src="_static/documentation_options.js?v=19ca52c8"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>
@@ -63,6 +63,10 @@
 <li class="toctree-l1"><a class="reference internal" href="auto_examples/index.html">Pedagogical examples</a></li>
 <li class="toctree-l1"><a class="reference internal" href="reference/index.html">EDRIXS Reference</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">Release History</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#v0-6-0-2026-12-15">v0.6.0 (2026-12-15)</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#petsc-rixs">PETSc RIXS</a></li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="#v0-5-0-2026-12-12">v0.5.0 (2026-12-12)</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#fock-spaces-and-operators">Fock spaces and operators</a></li>
 <li class="toctree-l3"><a class="reference internal" href="#compatibility-and-migration">Compatibility and migration</a></li>
@@ -135,6 +139,27 @@
 <p>This page summarizes the user-visible changes in each tagged release.  See the
 <a class="reference external" href="https://github.com/EDRIXS/edrixs/releases">GitHub releases page</a> for the
 complete release notes and downloadable artifacts.</p>
+<section id="v0-6-0-2026-12-15">
+<h2>v0.6.0 (2026-12-15)<a class="headerlink" href="#v0-6-0-2026-12-15" title="Link to this heading"></a></h2>
+<section id="petsc-rixs">
+<h3>PETSc RIXS<a class="headerlink" href="#petsc-rixs" title="Link to this heading"></a></h3>
+<ul class="simple">
+<li><p>Use <code class="docutils literal notranslate"><span class="pre">edrixs.rixs(...,</span> <span class="pre">method='msbicg')</span></code> to solve for multiple incident
+energies together. MSBiCG shares a recurrence across each batch of energies
+and checks the residual for each energy individually. It requires positive
+core-hole broadening (<code class="docutils literal notranslate"><span class="pre">gamma_c</span></code>). See <a class="reference internal" href="user/backends/petsc.html#petsc-msbicg"><span class="std std-ref">MSBiCG</span></a> for batch size,
+seed selection, and convergence settings.</p></li>
+<li><p>Shifted PMINRES remains the default. To select another PETSc KSP solver,
+pass its name directly, for example <code class="docutils literal notranslate"><span class="pre">method='gmres'</span></code>. The older
+<code class="docutils literal notranslate"><span class="pre">backend_kws['ksp_type']</span></code> spelling is deprecated.</p></li>
+<li><p>The default absolute linear-solver tolerance for PETSc RIXS changes from
+<code class="docutils literal notranslate"><span class="pre">1e-10</span></code> to <code class="docutils literal notranslate"><span class="pre">1e-8</span></code>. Pass <code class="docutils literal notranslate"><span class="pre">backend_kws={'linsys_tol':</span> <span class="pre">1e-10}</span></code> to retain
+the previous tolerance.</p></li>
+</ul>
+<p><a class="reference external" href="https://github.com/EDRIXS/edrixs/releases/tag/v0.6.0">Release notes</a> |
+<a class="reference external" href="https://github.com/EDRIXS/edrixs/compare/v0.5.0...v0.6.0">Changes since v0.5.0</a></p>
+</section>
+</section>
 <section id="v0-5-0-2026-12-12">
 <h2>v0.5.0 (2026-12-12)<a class="headerlink" href="#v0-5-0-2026-12-12" title="Link to this heading"></a></h2>
 <section id="fock-spaces-and-operators">
