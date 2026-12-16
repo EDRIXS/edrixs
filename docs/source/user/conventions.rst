@@ -61,6 +61,8 @@ When computing XAS or RIXS, the relevant resonant denominator is absorbed
 into the matrix prior to the matrix operations, so a separate ``shift`` is
 not needed.
 
+.. _orbital_ordering:
+
 Default orbital ordering and single-particle bases
 ==================================================
 
@@ -98,8 +100,9 @@ orbital-field terms. Use ``tmat_c2r('t2g')`` for this effective three-orbital
 space and ``tmat_c2r('d')`` for the full five-orbital shell.
 
 Helper functions that return matrices or tensors -- ``get_umat_slater``,
-``get_trans_oper``, ``cf_cubic_d``, ``cf_tetragonal_d``, and
-``cf_trigonal_t2g``, for example -- return them **in this default basis**.
+``get_trans_oper``, and all the ``cf_*`` crystal-field helpers such as
+``cf_cubic_d``, ``cf_trigonal_d``, and ``cf_cubic_f`` -- return them **in this
+default basis**.
 
 .. important::
 
