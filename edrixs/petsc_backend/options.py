@@ -145,7 +145,7 @@ RIXS_OPTIONS = {
         200, 'Maximum final-state Lanczos dimension.', positive_integer
     ),
     'linsys_tol': OptionSpec(
-        1e-10,
+        1e-8,
         'PETSc KSP absolute tolerance (atol); shifted_pminres defaults to rtol=0.',
         positive_real,
     ),
@@ -157,7 +157,7 @@ RIXS_OPTIONS = {
     ),
     'ksp_type': OptionSpec(
         'shifted_pminres',
-        'Shifted PMINRES (PCNONE, rtol=0), or a PETSc KSP solver type.',
+        'Deprecated selector. Pass method to rixs, e.g. method="pminres" or method="gmres".',
         _nonempty_string
     ),
 }

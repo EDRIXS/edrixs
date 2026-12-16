@@ -63,7 +63,28 @@ and iterative solvers are not exact.  If numerical accuracy is a concern,
 repeat the calculation with varied solver settings and check that the result
 is unchanged.  Relevant settings include ``tol`` or ``eigval_tol``,
 ``maxiter``, ``blocksize`` or ``ncv``, ``nkryl``, and the RIXS ``linsys_*``
-options documented below.
+options documented in the :ref:`backend-options`.
+
+RIXS with PETSc operators
+=========================
+
+For PETSc operators, the ``method`` argument of :func:`edrixs.solvers.rixs`
+selects how the intermediate-state linear systems are solved. There are two
+methods:
+
+* ``'pminres'`` (the default) solves each incident energy independently.
+* ``'msbicg'`` uses numerical optimizations to reuse information between
+  incident energies. It is usually more efficient when there are many incident
+  energies (more than about 10).
+
+::
+
+    args = (eval_i, evec_i, hmat_i, hmat_n, trans_ops, ominc, eloss)
+    spectrum = edrixs.rixs(*args, method='pminres')
+    spectrum = edrixs.rixs(*args, method='msbicg')
+
+Tolerances, batching, and the other MSBiCG settings are described in
+:ref:`petsc-msbicg`.
 
 .. _backend-options:
 
